@@ -11,6 +11,8 @@
 - [What is V8 Engine](#what-is-v8-engine)
 - [What is JIT compilation](#what-is-jit-compilation)
 - [Stack Vs Heap Memory Management](#stack-vs-heap-memory-management)
+- [Node.js CPU-intensive tasks ke liye suitable kyun nahi hai?](#nodejs-cpu-intensive-tasks-ke-liye-suitable-kyun-nahi-hai)
+- [Node.js ka architecture kya hai?](#nodejs-ka-architecture-kya-hai)
 ### Node.js Modules
  
 - [What is Built-in modules?](#what-is-built-in-modules)
@@ -19,6 +21,7 @@
 - [What is npm?](#what-is-npm)
 - [What is npx?](#what-is-npx)
 - [What is package.json?](#what-is-packagejson)
+- [What is package-lock.json?](#what-is-package-lockjson)
 - [What is npm ci command?](#what-is-npm-ci-command)
 - [What is npm scripts?](#what-is-npm-scripts)
 - [What is Semantic Versioning?](#what-is-semantic-versioning)
@@ -138,6 +141,43 @@
 - [What is Reverse Proxy?](#what-is-reverse-proxy)
 - [Redis vs MongoDB?](#redis-vs-mongodb)
 - [What is Session storage using Redis?](#what-is-session-storage-using-redis)
+- [Distributed caching kya hai?](#distributed-caching-kya-hai)
+- [Brute-force attack?](#brute-force-attack)
+- [SQL Injection?](#sql-injection)
+- [NoSQL Injection?](#nosql-injection)
+- [TLS ka basic working?](#tls-ka-basic-working)
+- [Secrets/environment variables safely kaise manage karoge?](#secretsenvironment-variables-safely-kaise-manage-karoge)
+- [API security ke best practices?](#api-security-ke-best-practices)
+### Advanced Node.js & Production
+ 
+- [What are the Event Loop phases in Node.js?](#what-are-the-event-loop-phases-in-nodejs)
+- [process.nextTick() vs setImmediate() vs setTimeout()?](#processnexttick-vs-setimmediate-vs-settimeout)
+- [What is the libuv thread pool?](#what-is-the-libuv-thread-pool)
+- [worker_threads vs child_process vs cluster?](#worker_threads-vs-child_process-vs-cluster)
+- [What is the cluster module?](#what-is-the-cluster-module)
+- [What is backpressure in streams, and what does pipe() do?](#what-is-backpressure-in-streams-and-what-does-pipe-do)
+- [fs sync vs async (callback) vs promises?](#fs-sync-vs-async-callback-vs-promises)
+- [What is util.promisify()?](#what-is-utilpromisify)
+- [How do you use environment variables with dotenv?](#how-do-you-use-environment-variables-with-dotenv)
+- [res.send() vs res.json() vs res.end()?](#ressend-vs-resjson-vs-resend)
+- [Common HTTP status codes?](#common-http-status-codes)
+- [What is an idempotent HTTP method?](#what-is-an-idempotent-http-method)
+- [How do you implement pagination in a Node.js API?](#how-do-you-implement-pagination-in-a-nodejs-api)
+- [How do you handle file uploads in Express (multer)?](#how-do-you-handle-file-uploads-in-express-multer)
+- [Session-based auth vs JWT auth?](#session-based-auth-vs-jwt-auth)
+- [What are Mongoose middleware (hooks)?](#what-are-mongoose-middleware-hooks)
+- [What are Mongoose virtuals?](#what-are-mongoose-virtuals)
+- [What does lean() do in Mongoose?](#what-does-lean-do-in-mongoose)
+- [Embedding vs Referencing in MongoDB?](#embedding-vs-referencing-in-mongodb)
+- [SQL vs NoSQL?](#sql-vs-nosql)
+- [What are WebSockets / Socket.IO?](#what-are-websockets-socketio)
+- [What are message queues (BullMQ / RabbitMQ) and why use them?](#what-are-message-queues-bullmq-rabbitmq-and-why-use-them)
+- [How do you validate request data?](#how-do-you-validate-request-data)
+- [How do you test a Node.js / Express API?](#how-do-you-test-a-nodejs-express-api)
+- [How do you log in production?](#how-do-you-log-in-production)
+- [How do you find a memory leak in Node.js?](#how-do-you-find-a-memory-leak-in-nodejs)
+- [What is API versioning?](#what-is-api-versioning)
+- [What is a microservices architecture?](#what-is-a-microservices-architecture)
 
 - Node.js Basics
 ## Fundamentals
@@ -153,7 +193,7 @@ const server = http.createServer((req,res)=>{
     res.writeHead(200,{
         'Content-Type':'text/plain'
     })
-    res.end("hello ,preeti")
+    res.end("Hello, Preeti!")
 })
 server.listen(3000,()=>{
     console.log(`Server is running on http://localhost:3000`)
@@ -218,7 +258,7 @@ Node.js adds APIs such as:
 JavaScript is a programming language. Node.js is a runtime environment that lets JavaScript run outside the browser.
 
 
-# How does Node.js run JavaScript outside the browser?"
+# How does Node.js run JavaScript outside the browser?
 Node.js uses Google's V8 JavaScript engine to execute JavaScript outside the browser. V8 handles JavaScript execution, while Node.js provides additional runtime APIs such as file system, networking, HTTP, timers, and OS access. Node.js also uses an event loop and asynchronous I/O to handle many operations efficiently.
 
 Node.js uses the Google's V8 JavaScript engine to execute JavaScript. First, V8 parses the source code and creates an AST. The Ignition interpreter converts the code into bytecode and executes it. V8 collects runtime feedback, and frequently executed code can be optimized by the TurboFan compiler into optimized machine code. Node.js additionally provides APIs for filesystem, networking, timers and other system operations, along with the event loop for asynchronous operations.
@@ -353,6 +393,8 @@ Node.js is called single-threaded because one main thread executes JavaScript an
 
 # Node.js  advantages and disadvantages?
 
+**Advantages**
+
 ⚡ Asynchronous and Non-blocking I/O
 🔄 Event-driven
 🔁 Event Loop
@@ -365,6 +407,14 @@ Node.js is called single-threaded because one main thread executes JavaScript an
 📈 I/O Scalability
 🔌 Real-time support
 🛠️ Built-in modules
+
+**Disadvantages**
+
+🐢 Not ideal for CPU-intensive work on the main thread — heavy computation blocks the event loop (use worker_threads / child processes / separate services)
+🌀 Callback / async complexity — needs disciplined error handling (Promises, async/await)
+🧵 One crash can take down the whole process — needs process managers (PM2) and graceful error handling
+📦 npm ecosystem quality varies — dependency and supply-chain risk
+🔧 Less built-in structure than "batteries-included" frameworks — architecture decisions are left to you
 
 
 # Node.js    Applications ?
@@ -395,18 +445,34 @@ Node.js is a good choice for I/O-intensive and highly concurrent applications su
                                 Activity notifications
 7. 🖥️ Server-Side Web Applications
 
-- Node.js CPU-intensive tasks ke liye suitable kyun nahi hai?
-- Node.js ka architecture kya hai?
+# Node.js CPU-intensive tasks ke liye suitable kyun nahi hai?
+
+Because JavaScript runs on a single main thread. A long CPU-bound task (image processing, big JSON parsing, crypto loops, heavy calculations) keeps the call stack busy, so the event loop cannot pick up other requests — every other user waits. Solutions: `worker_threads`, `child_process`, a job queue (BullMQ + Redis) or a separate service.
+```js
+app.get("/heavy", (req, res) => {
+  let sum = 0;
+  for (let i = 0; i < 1e10; i++) sum += i; // ❌ blocks the event loop for ALL requests
+  res.send(String(sum));
+});
+```
+
+# Node.js ka architecture kya hai?
+
+Node.js uses a **single-threaded, event-driven, non-blocking I/O** architecture:
+- **V8** executes JavaScript (call stack + heap).
+- **libuv** provides the event loop and a thread pool (default 4 threads) for work like file system, DNS, crypto and compression.
+- **Node APIs / bindings** (fs, http, net, crypto…) connect JavaScript to libuv and the OS.
+- The **event loop** runs callbacks in phases: timers → pending callbacks → poll (I/O) → check (setImmediate) → close callbacks, draining `process.nextTick` and Promise microtasks between them.
 
 ## What is V8 Engine
 V8 is Google’s open-source JavaScript and WebAssembly engine, written in C++, that parses, compiles, and executes JavaScript code.
 
-# What dees JIT compilation 
+# What is JIT compilation
 JIT = Just-In-Time Compilation
 V8 is Google's JavaScript engine. It parses JavaScript, generates an AST, uses the Ignition interpreter to execute bytecode, collects runtime feedback, and can use the TurboFan optimizing compiler to generate optimized machine code for hot code. This runtime optimization approach is called JIT compilation.
 
 
-# Stack Vs Heap  Memory Managment 
+# Stack Vs Heap Memory Management
 The Stack stores fixed-size primitive values and execution frames, while the Heap stores dynamic, complex reference types (objects, arrays, functions).
 
 V8 manages JavaScript memory mainly through the heap and garbage collection. Objects are allocated on the heap, and V8 uses reachability from GC roots to determine which objects are still alive. It uses generational garbage collection, where short-lived objects are handled in the young generation and long-lived objects can be promoted to the old generation. Unreachable objects are eventually reclaimed by the garbage collector.
@@ -525,6 +591,10 @@ npm also uses:  (package.json)   to store project information, dependencies, and
 
 # What is npx?
 npx is a tool for executing package binaries/CLI commands without necessarily installing them globally.
+```js
+npx create-vite@latest my-app   // runs the CLI without a global install
+npx nodemon server.js            // runs the locally installed nodemon from node_modules/.bin
+```
 
 # What is package.json?
 package.json .(what needs?) contains project metadata, scripts, and dependency declarations.
@@ -610,7 +680,7 @@ npm run build
 # What is Semantic Versioning?
 Semantic Versioning (SemVer) is a versioning convention that uses MAJOR.MINOR.PATCH, where MAJOR indicates breaking changes, MINOR indicates backward-compatible features, and PATCH indicates backward-compatible bug fixes.
 
-# What is (^ ) Caret Vs  (~)
+# What is Caret (^) Vs Tilde (~)
 ^ allows compatible minor and patch updates within the same major version, while ~ generally allows only patch updates within the same minor version.
 ```js
 "express": "^5.1.0" //Minor + patch updates allowed, but major version  will  same 
@@ -678,6 +748,10 @@ Not allowed:
                     5.1.1 ✅
                     5.2.0 ✅
                     6.0.0 ✅
+
+// ⚠️ Special case: for 0.x versions ^ is stricter
+"^0.2.3"  → allows 0.2.x only (>=0.2.3 <0.3.0), because in 0.x the minor is treated as breaking
+"^0.0.3"  → allows exactly 0.0.3
 ```
 
 # What is  Dependencies vs devDependencies?
@@ -699,7 +773,7 @@ npm install -D ==   npm install --save-dev
 
 
 # What is CommonJS ?
-CommonJS (CJS) is a synchronous  module system traditionally used by Node.js to organize and reuse JavaScript code . where modules are exported  using require() and module.exports.
+CommonJS (CJS) is a synchronous module system traditionally used by Node.js to organize and reuse JavaScript code, where modules are imported using require() and exported using module.exports.
 ```js
 // math.js
 const add = (a,b)=>a+b
@@ -707,7 +781,7 @@ const add = (a,b)=>a+b
 const subtract = (a, b) => a - b;
 
 module.exports=add; //   assigning add function to the whole  module.exports
-// or 
+// or (these are ALTERNATIVES — in a real file use only one style, the last assignment wins)
 
 module.exports.add = add; // module.exports is an object and we are adding add property  like this 👇
 module.exports ={
@@ -719,7 +793,7 @@ module.exports ={
 module.exports={add,subtract} //object export
 
 // app.js
-const add = requre("./math.js");
+const add = require("./math.js"); // works when math.js did: module.exports = add
 console.log(add(20,30))//50
 
 //multiple import /
@@ -751,13 +825,23 @@ export default subtract;  // default export
 
 // app.js
 import {add} from "./math.js"; // named import 
-import subtract from ".math.js"  // default import 
-console.log(subtract(20-10)) // 10
+import subtract from "./math.js"  // default import 
+console.log(subtract(20,10)) // 10
 console.log(add(20,30))//50
+
+// Note: to use import/export in Node.js, set "type": "module" in package.json or use the .mjs extension.
 ```
 
 # How require()  works ?
 require() is a CommonJS function in Node.js that loads another module and returns the value exported by that module through module.exports.
+
+Steps inside require():
+1. **Resolve** — find the absolute path (core module → relative/absolute file → node_modules lookup, trying .js, .json, .node, index.js).
+2. **Check cache** — if `require.cache[path]` exists, return its `module.exports` immediately.
+3. **Load** — read the file.
+4. **Wrap** — wrap the code in a function: `(function (exports, require, module, __filename, __dirname) { ... })` — that's why these variables exist in every CommonJS file.
+5. **Execute** — run the wrapped function synchronously.
+6. **Cache + return** — store the module in the cache and return `module.exports`.
 
 # What is module.exports ?
 module.exports is a CommonJS object/property in Node.js used to define the value that a module makes available to other files through require().
@@ -767,6 +851,17 @@ module.exports is a CommonJS object/property in Node.js used to define the value
 **exports:** A reference/shortcut to module.exports, mainly used to add properties to the exported object.
 module.exports → actual export
 exports             → shortcut/reference
+```js
+// ✅ works — adds a property to the same object
+exports.add = (a, b) => a + b;
+
+// ❌ does NOT export anything — it only re-points the local `exports` variable
+exports = { add };
+
+// ✅ correct way to export a whole new object/function
+module.exports = { add };
+```
+require() always returns module.exports, never the local `exports` variable.
 
 
 
@@ -799,11 +894,14 @@ module.exports = () => {
 // app.js
 const next = require("./counter.js");
 // console.log(require.cache)
-console.log(next())//0
-console.log(next())//1
+console.log(next())//1   (++count runs before returning)
 console.log(next())//2
-// console.log(require.cache)
-console.log(require.cache.path)
+console.log(next())//3
+// "Module loaded" is printed only ONCE, even if counter.js is required in many files
+
+// require.cache is keyed by the module's absolute path:
+const path = require.resolve("./counter.js");
+console.log(require.cache[path]); // the cached Module object
 
 // manually  Cache   clear  
 // delete require.cache[path];
@@ -897,8 +995,29 @@ const express = require("express");
 # What is 🔄 Circular Dependency
 A circular dependency occurs when modules directly or indirectly depend on each other, forming a dependency cycle such as A → B → A.
 
+In CommonJS, Node.js does not crash — it returns the **partially filled** `module.exports` of the module that is still loading, which can give `undefined` values.
+```js
+// a.js
+exports.loaded = false;
+const b = require("./b");
+console.log("in a, b.loaded =", b.loaded);
+exports.loaded = true;
 
-## http Module
+// b.js
+const a = require("./a");          // a.js is not finished yet!
+console.log("in b, a.loaded =", a.loaded); // false (partial export)
+exports.loaded = true;
+
+// node a.js
+// in b, a.loaded = false
+// in a, b.loaded = true
+```
+Fix: restructure code (move shared logic into a third module), or require lazily inside a function.
+
+
+## http & Core Modules
+
+### http Module
 The Node.js http module is a built-in module that provides APIs for creating HTTP servers and handling HTTP requests and responses. without needing an external framework like Express.
 ```js
 const http = require("http");
@@ -1095,7 +1214,7 @@ os.homedir()
 os.hostname()
 ```
 
-# crypto
+# crypto module
 The crypto module is a built-in Node.js module that provides cryptographic functionality such as hashing, encryption, decryption, digital signatures, and random data generation.
 ```js
 const crypto = require("crypto");
@@ -1106,6 +1225,7 @@ const hash = crypto
   .digest("hex");
 
 console.log(hash);
+// 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824
 ```
 crypto
 ├── Hashing
@@ -1115,7 +1235,7 @@ crypto
 └── Digital signatures
 
 
-# stream
+# stream module
 The stream module provides APIs for handling data as a continuous sequence of chunks instead of loading the entire data into memory at once.
 Streams
 ├── Readable
@@ -1177,6 +1297,8 @@ console.log(buffer.toString());//Hello
 
 
 
+## Express.js
+
 # What is Express js
 Express.js is a lightweight and flexible web framework for Node.js used to build web servers and REST APIs, providing features such as routing, middleware, and request-response handling.
 ```js
@@ -1195,7 +1317,7 @@ app.listen(3000, () => {
 });
 ```
 # how to read  Request body  in express ?
-Express provides built-in middleware  , you must include a body-parsing middleware in your application before your route handlers. By default, req.body is undefined.
+Express provides built-in body-parsing middleware. You must register it before your route handlers — without it, req.body is undefined.
 **Express**
 ```js
 // For parsing application/json (JSON payloads)
@@ -1218,9 +1340,21 @@ req.body          // JSON data
 ```
 # Route parameters?
 Route parameters are dynamic values defined in a URL path using :, used to identify a specific resource.
+```js
+// GET /users/101/posts/5
+app.get("/users/:userId/posts/:postId", (req, res) => {
+  console.log(req.params); // { userId: "101", postId: "5" }  (always strings)
+});
+```
 
 # Query parameters?
 Query parameters are key-value pairs added to the URL after ?, commonly used for filtering, searching, sorting, or pagination.
+```js
+// GET /products?category=laptop&sort=price
+app.get("/products", (req, res) => {
+  console.log(req.query); // { category: "laptop", sort: "price" }
+});
+```
 
 # req.params vs req.query vs req.body
 These  are the common way to recieving data  from the client:
@@ -1242,6 +1376,13 @@ app.get("/users", (req, res) => {
 });
 ```
 req.body contains data sent by the client in the HTTP request body, commonly used with POST, PUT, and PATCH requests.
+```js
+// POST /users   body: { "name": "Priti", "age": 25 }
+app.use(express.json());
+app.post("/users", (req, res) => {
+  console.log(req.body); // { name: "Priti", age: 25 }
+});
+```
 
 # GET vs POST?
 GET is an HTTP method used to retrieve data from the server. Its request body is generally not used for sending data; parameters are commonly sent through the URL/query string.
@@ -1535,17 +1676,17 @@ module.exports = { getUsers };
 Express Router is a mechanism for creating modular, mountable route handlers, allowing related routes and their middleware to be organized separately from the main Express application.
 ```js
 const express = require("express");
-const {getUser} = require("./userController")
+const { getUsers } = require("./userController")
 
 const router = express.Router();
-router.get("/", (req, res) => {
-  res.send("All users");
-});
 
-router.get("/:id", (req, res) => {
+// Paths here are RELATIVE to where the router is mounted ("/users" below)
+router.get("/", getUsers);              // GET /users
+
+router.get("/:id", (req, res) => {      // GET /users/:id
   res.send("Single user");
 });
-router.get("/users", getUsers);
+// Note: specific routes (e.g. "/me") must be defined BEFORE "/:id", otherwise "/:id" matches them first.
 
 module.exports = router;
 
@@ -1560,6 +1701,8 @@ app.use("/users", userRouter);
 app.listen(3000);
 ```
 
+
+## REST & Auth
 
 # What is   REST API
  (Representational State Transfer API)
@@ -1805,7 +1948,7 @@ An HttpOnly cookie is a browser cookie with the HttpOnly attribute that prevents
 ```js
 res.cookie("refreshToken", token, {
   httpOnly: true,
-  secure: true //Secure cookie ko sirf HTTPS connection par send hone ke liye restrict karta hai. (in Production)
+  secure: true, //Secure cookie ko sirf HTTPS connection par send hone ke liye restrict karta hai. (in Production)
 //   SameSite control karta hai ki browser cross-site requests mein cookie kab send kare.
   sameSite: "lax",
   maxAge: 7 * 24 * 60 * 60 * 1000
@@ -1816,7 +1959,7 @@ res.cookie("refreshToken", token, {
 CORS is a browser security mechanism that uses HTTP headers to control whether a web page from one origin is allowed to access resources from another origin.
 
 ```js
-//npm i cors()
+// npm i cors
 const express = require("express");
 const cors = require("cors");
 
@@ -1834,6 +1977,8 @@ app.listen(3000);
 ```
 # What is XSS?
 XSS (Cross-Site Scripting) is a web security vulnerability where an attacker injects malicious client-side script into a trusted web page, causing it to execute in another user's browser.
+
+Prevention: escape/encode output (React does this by default), never insert untrusted HTML (`innerHTML`, `dangerouslySetInnerHTML`) without sanitizing (e.g. DOMPurify), use a Content-Security-Policy header (Helmet), and keep tokens in HttpOnly cookies so injected scripts can't read them.
 
 # What is CSRF?
 CSRF is an attack where a malicious site tricks an authenticated user's browser into sending an unintended request to another trusted website using the user's existing credentials.
@@ -1869,6 +2014,8 @@ HTTP = Communication
 HTTPS = Communication + TLS Security
 
 
+## Process, Errors & Security
+
 # What is Node.js process ?
 The Node.js process object provides information about and control over the current Node.js runtime process, including environment variables, command-line arguments, process information, and process termination.
 
@@ -1887,8 +2034,8 @@ process.exit() immediately terminates the process, so pending asynchronous opera
 ```js
 
 console.log("Starting...");//Starting...
-process.exit(1);//Generally indicates:  Error / Failure
-process.exit(0);//Generally indicates:  Success
+process.exit(1);//Generally indicates:  Error / Failure  → process stops HERE
+// process.exit(0); //Generally indicates:  Success (never reached in this example)
 console.log("This will not execute");
 console.log(process);
 console.log(process.pid);
@@ -1909,7 +2056,7 @@ const password = "mypassword";
 
 const hash = await bcrypt.hash(password, 10);
 
-console.log(hash);//$2b$10$N9qo8uLOickgx2ZMRZoMye...
+console.log(hash);//$2b$10$N9qo8uLOickgx2ZMRZoMye...  (different every time because of the random salt)
 
 // Compare password
 const isMatch = await bcrypt.compare(
@@ -1925,6 +2072,8 @@ bcrypt is a password-hashing algorithm designed to securely hash passwords using
 
 # What is Salt ?
 A salt is a unique, randomly generated value added to a password before hashing to make password hashes harder to crack and prevent identical passwords from producing identical hashes.
+
+With bcrypt you don't store the salt separately — it is embedded inside the hash string (`$2b$10$<22-char salt><hash>`), and `bcrypt.compare()` reads it from there. The `10` is the cost factor (2^10 rounds); higher = slower = harder to brute-force.
 
 
 
@@ -2239,6 +2388,8 @@ app.get("/users", async (req, res) => {
   res.json(users);
 });
 ```
+In **Express 4**, if User.find() rejects here, nobody catches it → unhandled Promise rejection (request hangs; in Node 15+ the process crashes by default). **Express 5** automatically forwards rejected promises from async handlers to next(err).
+
 Better:
 Handle by async/await + try...catch
 ```js
@@ -2264,9 +2415,24 @@ app.use((err, req, res, next) => {
 uncaughtException is an event emitted by Node.js when an exception is thrown and remains uncaught within the event loop, potentially causing the Node.js process to terminate.
 
 uncaughtException handles uncaught synchronous exceptions, while unhandledRejection refers to rejected Promises that have no rejection handler.
+```js
+process.on("uncaughtException", (err) => {
+  console.error("Uncaught Exception:", err);
+  process.exit(1); // app state may be corrupted → log, exit, let PM2/Docker restart
+});
+
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled Rejection:", reason);
+  server.close(() => process.exit(1)); // graceful exit
+});
+
+setTimeout(() => { throw new Error("boom"); });   // → uncaughtException
+Promise.reject(new Error("db failed"));          // → unhandledRejection
+```
+These are a last-resort safety net for logging and shutting down — not a replacement for proper try/catch.
 
 
-# what  should do when  Process crash ?
+# What should you do when Process crashes?
 When a Node.js process crashes, we should log the root cause, gracefully shut down the process and release resources, then use a process manager or container orchestrator to automatically restart it. Unexpected errors such as uncaughtException and unhandledRejection should not be silently ignored.
 1. Error  log 
 2. Graceful shutdown  (Server ko suddenly kill karne ke bajay existing connections/cleanup complete karne do:)
@@ -2346,7 +2512,7 @@ process.on("SIGINT", () => {
 
 ## Database & Node.js
 
-# How Node.js  communicate with MongoDB ?
+# How Node.js communicates with MongoDB?
 Node.js communicates with MongoDB through the MongoDB Node.js Driver or an ODM such as Mongoose, which manages the connection and sends database operations over the MongoDB protocol.
 
 In Node.js, MongoDB communication is handled through the official MongoDB Node.js Driver, which provides MongoClient to establish a connection and methods to perform CRUD operations on MongoDB databases and collections.
@@ -2428,7 +2594,7 @@ async function connectDB() {
 connectDB();
 ```
 
-# CRUD in Node js 
+# CRUD in Node.js
 ```js
 // IMPORT MODULES
 const http = require("http");
@@ -2786,7 +2952,7 @@ const userSchema = new mongoose.Schema({
 // Model
 const User = mongoose.model("User", userSchema);
 
-// Model already registered error
+// Avoid "OverwriteModelError: Cannot overwrite `User` model once compiled" (e.g. hot reload in Next.js):
 const User=  mongoose.models.User ||
   mongoose.model("User", userSchema);
 
@@ -2794,7 +2960,7 @@ const User=  mongoose.models.User ||
 // 1. Create Methods
               Model.create()//mongoose
               Model.insertMany()//mongoose 
-              Model.insertOne()//mongodb
+              // insertOne() → MongoDB native driver: db.collection("users").insertOne()
 // 2. Read Methods
                   Model.find()
                   Model.findOne()
@@ -2824,7 +2990,7 @@ const User=  mongoose.models.User ||
                             lean()
 ```
 
-- # What is populate() in Mongoose?
+# What is populate() in Mongoose?
 populate() is a Mongoose method used to replace referenced MongoDB ObjectIds with the corresponding (actual data ) documents from another collection.
 
 Populate chaining is used to populate multiple references in a query, while nested populate is used when a referenced document itself contains another reference that also needs to be populated.
@@ -2860,11 +3026,12 @@ console.log(post);// gets  exact data
 // Specific fields bhi le sakte ho
 const post = await Post
   .findOne()
-  .populate("author", "name email");// this time we didn't get id 
+  .populate("author", "name email");// selects name & email — _id is STILL included by default (use "name email -_id" to remove it)
 
   {
   "title": "Learn Node.js",
   "author": {
+    "_id": "64abc123",
     "name": "Priti",
     "email": "priti@gmail.com"
   }
@@ -2930,7 +3097,7 @@ const postSchema = new mongoose.Schema({
 const post = await Post
   .findById(postId)
   .populate("author")
-  .populate("category");
+  .populate("category")
   .populate("comments");
 
 // Now getting 
@@ -3037,10 +3204,11 @@ db.users.find({
 });
 
 // Unique Index
-db.user.createIndex({
-  {email:1},
-  {unique:true}
-})
+db.users.createIndex(
+  { email: 1 },
+  { unique: true }
+)
+// Trade-off: indexes speed up reads but use extra storage and slow down writes (every insert/update must update the index).
 ```
 
 
@@ -3073,8 +3241,7 @@ const users = await User.find({ age: 25 })//
 ]
 
 //first matching document
-const users= await User.findOne({age:25});//priti
-//Priti  
+const users= await User.findOne({age:25});// { name: "Priti", age: 25 }  (first match, an object — not an array)
 
 // const user = await User.findOne({
 //   email: "priti@gmail.com"
@@ -3133,7 +3300,7 @@ console.log(result);
 
 
 
-# what is Model.create()  insertMany() in mongoose ?
+# What is Model.create() vs insertMany() in mongoose?
 **Model.create()**
 Creates one or more documents through a Mongoose model and returns the created document(s).
 ```js
@@ -3182,7 +3349,7 @@ console.log(users);
 ```
 
 
-# Model.updateOne()  , Model.updateMany()
+# Model.updateOne() vs Model.updateMany()
 updateOne() updates the first document that matches the filter and returns an update result, not the updated document itself.
 ```js
 const result = await User.updateOne(
@@ -3199,8 +3366,8 @@ console.log(result);
 // Returns 
 {
   acknowledged: true,
-  matchedCount: 1, (kitne documents match hue)
-  modifiedCount: 1  (kitne actually update hue)
+  matchedCount: 1,  // kitne documents match hue
+  modifiedCount: 1  // kitne actually update hue
 }
 ```
 updateMany() updates all documents that match the filter and returns an update result.
@@ -3380,9 +3547,14 @@ const users = await User.find()
 
 User.find(
   { email: "priti@gmail.com" }, // Filter query 
-  { name: 1, email: 1 }         // Projection
-  { password: 0}                   //excluded 
+  { name: 1, email: 1 }         // Projection (include)
 );
+
+User.find(
+  { email: "priti@gmail.com" },
+  { password: 0 }               // Projection (exclude)
+);
+// ⚠️ You can't mix 1 and 0 in one projection (except _id: 0) → error
 ```
 
 
@@ -3554,7 +3726,7 @@ Connection pooling is a mechanism that maintains a set of reusable database conn
 
 
 
-# What Does Database connection pool ?
+# What does Database connection pool do?
 Database connection pooling is important because it reuses a limited number of database connections, reducing connection-creation overhead, improving performance, controlling database resources, and allowing applications to handle concurrent requests efficiently.
 
 1. 🚀 Performance improve
@@ -3593,12 +3765,25 @@ COMMIT vs ROLLBACK
 COMMIT-->> All operations successful → changes permanently save.
 ROLLBACK--->> Any operation fails → transaction ke changes undo.
 
-// it use session  
+```
+```js
+// Mongoose transaction (requires a replica set or sharded cluster — not a standalone mongod)
 const session = await mongoose.startSession();
- session.startTransaction(); 
- session.commitTransaction();
- session.abortTransaction();
- session.endSession();
+try {
+  session.startTransaction();
+
+  await Account.updateOne({ _id: fromId }, { $inc: { balance: -500 } }, { session });
+  await Account.updateOne({ _id: toId },   { $inc: { balance:  500 } }, { session });
+
+  await session.commitTransaction();   // ✅ both saved
+} catch (err) {
+  await session.abortTransaction();    // ❌ both undone
+  throw err;
+} finally {
+  await session.endSession();
+}
+
+// Shortcut: session.withTransaction(async () => { ... }) handles commit/abort/retry for you
 ```
 # What is Helmet ?
 Helmet is an Express.js middleware that improves application security by setting HTTP response headers that protect against common web vulnerabilities.
@@ -3629,7 +3814,7 @@ Without Sharding
 With Sharding
 
 ```js
-Suppose users collection have 30millian user
+Suppose users collection have 30 million users
 Shard 1 → User 1 - 10 million
 Shard 2 → User 10 - 20 million
 Shard 3 → User 20 - 30 million
@@ -3645,7 +3830,7 @@ Shard 3 → User 20 - 30 million
                     Data multiple servers par distribute ho jata hai.
 ```
 
-# shard key ?
+# What is shard key?
 Shard key is the field or combination of fields MongoDB uses to distribute documents across shards.
 
 ```js
@@ -3824,7 +4009,7 @@ if (!cachedData) {
 ```
 
 # What is Redis kya hai?
-Redis (Remote Dictionary Server) is an in-memory database that stores data in RAM instead of disk, making it extremely fast. It is mainly used to cache frequently used data and reduce the load on the main database, which improves system performance and response time.
+Redis (Remote Dictionary Server) is an in-memory key-value data store that keeps data in RAM, making it extremely fast. (It can optionally persist to disk using RDB snapshots or AOF logs, but it is primarily memory-based.) It is mainly used to cache frequently used data and reduce the load on the main database, which improves system performance and response time.
 
 Stores frequently accessed data so applications can retrieve it quickly without querying the main database, improving performance and response time.
 Used to store user sessions for fast authentication and helps manage queues, leaderboards, and analytics in applications requiring quick updates.
@@ -3952,7 +4137,7 @@ await redis.set(
 );
 ```
 
-# Why we used Redis in   Node.js ?
+# Why do we use Redis in Node.js?
 Redis is used with Node.js as a high-speed in-memory data store to reduce database load, improve response time, manage sessions, implement rate limiting, and process background jobs through queues.
 1. ⚡ Faster response
 2. 🗄️Reduce  Database load
@@ -4106,7 +4291,7 @@ MongoDB is primarily a persistent NoSQL document database, while Redis is primar
   stock: 20
 }
 
-// Radis stores data   (where  from fast access )
+// Redis stores data   (key → value, for fast access)
 product:101
     ↓
 {
@@ -4134,20 +4319,508 @@ app.use(session({
 ```
 
 
-- Distributed caching kya hai?
+# Distributed caching kya hai?
+Distributed caching means the cache lives in a **shared, separate store** (like Redis) that all application instances use, instead of each Node.js server keeping its own in-memory cache.
+```js
+// ❌ In-memory cache per server — each instance has different/stale data
+const cache = new Map();
+
+// ✅ Distributed cache — Node 1, Node 2, Node 3 all read/write the same Redis
+await redis.set("user:101", JSON.stringify(user), { EX: 60 });
+```
+Benefits: consistent data across instances, cache survives app restarts, scales independently.
+
+# Brute-force attack?
+A brute-force attack is when an attacker repeatedly tries many passwords (or OTPs/tokens) until one works.
+
+Prevention: rate limiting on login/OTP routes (express-rate-limit + Redis), account lockout or increasing delay after failed attempts, CAPTCHA after several failures, strong password rules, slow password hashing (bcrypt), and 2FA.
+
+# SQL Injection?
+SQL Injection happens when user input is concatenated directly into a SQL query, letting the attacker change the query itself.
+```js
+// ❌ Vulnerable
+const q = `SELECT * FROM users WHERE email = '${req.body.email}'`;
+// input: ' OR '1'='1   → returns ALL users
+
+// ✅ Parameterized query
+db.query("SELECT * FROM users WHERE email = ?", [req.body.email]);
+```
+
+# NoSQL Injection?
+NoSQL Injection happens when attacker-controlled objects (often MongoDB operators like `$ne`, `$gt`, `$where`) are passed straight into a query.
+```js
+// body: { "email": "admin@x.com", "password": { "$ne": null } }
+await User.findOne({ email: req.body.email, password: req.body.password }); // ❌ matches any password!
+
+// ✅ Prevention
+// - validate types/shape (Joi / Zod / express-validator): password must be a string
+// - use mongoose with strictQuery / sanitizeFilter, or express-mongo-sanitize to strip $ and . keys
+// - never compare plain passwords in the query — fetch by email, then bcrypt.compare()
+```
+
+# TLS ka basic working?
+TLS (Transport Layer Security) encrypts data between client and server (it's the "S" in HTTPS).
+```text
+1. Client Hello   → supported TLS versions + cipher suites + random
+2. Server Hello   → chosen cipher + server certificate (public key)
+3. Client verifies the certificate is signed by a trusted CA and matches the domain
+4. Key exchange (e.g. ECDHE) → both sides derive the same symmetric session key
+5. All further data is encrypted with that fast symmetric key
+```
+It provides **encryption** (no eavesdropping), **authentication** (you're talking to the real server) and **integrity** (data can't be modified in transit).
+
+# Secrets/environment variables safely kaise manage karoge?
+- Keep secrets (DB URI, JWT secret, API keys) in environment variables, not in code: `process.env.JWT_SECRET`.
+- Use a `.env` file only for local development (load with `dotenv`) and add `.env` to `.gitignore`; commit a `.env.example` with dummy values.
+- In production, use the platform's secret manager (AWS Secrets Manager / SSM, Azure Key Vault, GCP Secret Manager, Vercel/Render env settings, Kubernetes Secrets).
+- Validate required env vars at startup and fail fast if missing.
+- Rotate secrets periodically and immediately if leaked; never log them.
+
+# API security ke best practices?
+- HTTPS everywhere (TLS)
+- Strong authentication (JWT / sessions) + authorization checks on every protected route (RBAC / permissions)
+- Input validation & sanitization (Joi / Zod) → prevents injection
+- Rate limiting & brute-force protection
+- Security headers with Helmet; strict CORS (only known origins)
+- Hash passwords with bcrypt; store tokens in HttpOnly, Secure, SameSite cookies
+- Don't leak internal errors/stack traces to clients; centralized error handler
+- Least-privilege DB users; keep dependencies updated (`npm audit`)
+- Logging & monitoring of suspicious activity
 
 
-- Brute-force attack?
-- SQL Injection?
-- NoSQL Injection?
-
-- TLS ka basic working?
-- Secrets/environment variables safely kaise manage karoge?
-- API security ke best practices?
 
 
 
 
+## Advanced Node.js & Production
 
+# What are the Event Loop phases in Node.js?
+The Node.js event loop (provided by libuv) runs in phases. Each phase has its own queue of callbacks:
 
-- ===================================================================================
+```text
+   ┌──────────────────────────┐
+┌─>│         timers           │  setTimeout / setInterval callbacks
+│  └────────────┬─────────────┘
+│  ┌────────────┴─────────────┐
+│  │     pending callbacks    │  some system I/O callbacks (e.g. TCP errors)
+│  └────────────┬─────────────┘
+│  ┌────────────┴─────────────┐
+│  │       idle, prepare      │  internal use
+│  └────────────┬─────────────┘
+│  ┌────────────┴─────────────┐
+│  │           poll           │  retrieve new I/O events, run I/O callbacks
+│  └────────────┬─────────────┘
+│  ┌────────────┴─────────────┐
+│  │           check          │  setImmediate callbacks
+│  └────────────┬─────────────┘
+│  ┌────────────┴─────────────┐
+└──┤      close callbacks     │  socket.on("close")
+   └──────────────────────────┘
+
+Between every callback: process.nextTick queue → then Promise microtask queue
+```
+
+# process.nextTick() vs setImmediate() vs setTimeout()?
+- **process.nextTick()** runs right after the current operation, before Promise microtasks and before the event loop continues. Highest priority.
+- **Promise.then()** (microtask) runs after the nextTick queue is empty.
+- **setTimeout(fn, 0)** runs in the **timers** phase (minimum ~1ms delay).
+- **setImmediate()** runs in the **check** phase, right after the poll (I/O) phase.
+
+```js
+console.log("1: sync");
+
+setTimeout(() => console.log("5/6: setTimeout"), 0);
+setImmediate(() => console.log("5/6: setImmediate"));
+
+Promise.resolve().then(() => console.log("4: promise"));
+process.nextTick(() => console.log("3: nextTick"));
+
+console.log("2: sync");
+
+// 1: sync
+// 2: sync
+// 3: nextTick
+// 4: promise
+// setTimeout vs setImmediate order is NOT guaranteed in the main module
+// (depends on process timing) — but inside an I/O callback, setImmediate ALWAYS runs first:
+
+const fs = require("fs");
+fs.readFile(__filename, () => {
+  setTimeout(() => console.log("timeout"), 0);
+  setImmediate(() => console.log("immediate"));
+});
+// immediate
+// timeout
+```
+⚠️ Recursive process.nextTick() can starve the event loop (I/O never runs).
+
+# What is the libuv thread pool?
+libuv keeps a pool of worker threads (default **4**, configurable with `UV_THREADPOOL_SIZE`, max 1024) for operations the OS can't do asynchronously:
+- File system (`fs`) operations
+- DNS lookup (`dns.lookup`)
+- Crypto (`crypto.pbkdf2`, `scrypt`, `randomBytes`)
+- Compression (`zlib`)
+
+Network I/O (HTTP, TCP sockets) does **not** use the thread pool — it uses OS async mechanisms (epoll / kqueue / IOCP).
+
+```js
+// 5 pbkdf2 calls with 4 threads → first 4 finish together, the 5th takes about twice as long
+process.env.UV_THREADPOOL_SIZE = 8; // must be set before the pool is first used
+```
+
+# worker_threads vs child_process vs cluster?
+| | worker_threads | child_process | cluster |
+|---|---|---|---|
+| What | Threads inside the same process | Separate OS process | Multiple Node processes sharing one port |
+| Memory | Separate V8 heap, can share memory (SharedArrayBuffer) | Fully separate | Fully separate |
+| Use for | CPU-heavy JS (image processing, parsing, hashing) | Running other programs/scripts (ffmpeg, python, shell) | Using all CPU cores for an HTTP server |
+| Communication | postMessage | IPC / stdin/stdout | IPC (master ↔ workers) |
+
+```js
+// worker_threads — move CPU work off the main thread
+const { Worker } = require("worker_threads");
+
+app.get("/heavy", (req, res) => {
+  const worker = new Worker("./heavy-task.js", { workerData: { n: 1e9 } });
+  worker.on("message", (result) => res.json({ result }));
+  worker.on("error", (err) => res.status(500).json({ error: err.message }));
+});
+
+// heavy-task.js
+const { parentPort, workerData } = require("worker_threads");
+let sum = 0;
+for (let i = 0; i < workerData.n; i++) sum += i;
+parentPort.postMessage(sum);
+```
+
+# What is the cluster module?
+The cluster module lets you run multiple Node.js processes (one per CPU core) that share the same server port, so a single machine can use all its cores.
+
+```js
+const cluster = require("cluster");
+const os = require("os");
+const express = require("express");
+
+if (cluster.isPrimary) {
+  const cpus = os.cpus().length;
+  for (let i = 0; i < cpus; i++) cluster.fork();
+
+  cluster.on("exit", (worker) => {
+    console.log(`Worker ${worker.process.pid} died, restarting...`);
+    cluster.fork();
+  });
+} else {
+  const app = express();
+  app.get("/", (req, res) => res.send(`Handled by ${process.pid}`));
+  app.listen(3000);
+}
+```
+In production this is usually done with **PM2 cluster mode**: `pm2 start server.js -i max`.
+Because each worker has its own memory, shared state (sessions, cache, rate limits) must live in Redis/DB.
+
+# What is backpressure in streams, and what does pipe() do?
+Backpressure happens when a readable stream produces data faster than the writable stream can consume it. If ignored, data piles up in memory.
+
+`pipe()` (and the safer `stream.pipeline()`) handle backpressure automatically: when `write()` returns false, the readable is paused until the writable emits `drain`.
+
+```js
+const fs = require("fs");
+const zlib = require("zlib");
+const { pipeline } = require("stream/promises");
+
+// Compress a large file without loading it into memory
+await pipeline(
+  fs.createReadStream("big.log"),
+  zlib.createGzip(),          // Transform stream
+  fs.createWriteStream("big.log.gz")
+);
+// pipeline also destroys all streams and forwards errors if any step fails
+
+// Stream a file as an HTTP response
+app.get("/video", (req, res) => {
+  fs.createReadStream("movie.mp4").pipe(res);
+});
+```
+
+# fs sync vs async (callback) vs promises?
+```js
+const fs = require("fs");
+const fsp = require("fs/promises");
+
+// 1. Sync — BLOCKS the event loop (ok for startup scripts/config, never inside request handlers)
+const data1 = fs.readFileSync("a.txt", "utf8");
+
+// 2. Callback — non-blocking
+fs.readFile("a.txt", "utf8", (err, data) => { /* ... */ });
+
+// 3. Promise — non-blocking, works with async/await (preferred in modern code)
+const data3 = await fsp.readFile("a.txt", "utf8");
+```
+
+# What is util.promisify()?
+It converts a Node-style callback function `(err, result) => {}` into a function that returns a Promise.
+```js
+const util = require("util");
+const fs = require("fs");
+
+const readFile = util.promisify(fs.readFile);
+const text = await readFile("a.txt", "utf8");
+```
+
+# How do you use environment variables with dotenv?
+```js
+// .env   (add to .gitignore!)
+PORT=3000
+MONGO_URI=mongodb://127.0.0.1:27017/app
+JWT_SECRET=super-secret
+
+// server.js
+require("dotenv").config();          // loads .env into process.env
+const port = process.env.PORT || 3000;
+
+// Node 20.6+ can also load it natively:
+// node --env-file=.env server.js
+```
+Note: every value in process.env is a **string** (`process.env.PORT === "3000"`).
+
+# res.send() vs res.json() vs res.end()?
+- **res.send(body)** — sends a string, Buffer, or object (objects are sent as JSON); sets Content-Type automatically.
+- **res.json(obj)** — always sends JSON, sets `Content-Type: application/json`, converts `null`/`undefined` properly.
+- **res.end()** — ends the response with no extra processing (from Node's http module); used for empty responses like `res.status(204).end()`.
+
+Only one response can be sent per request — calling a second one throws `Error [ERR_HTTP_HEADERS_SENT]: Cannot set headers after they are sent to the client`. Use `return res.json(...)` to stop execution.
+
+# Common HTTP status codes?
+| Code | Meaning | Typical use |
+|---|---|---|
+| 200 | OK | Successful GET/PUT/PATCH |
+| 201 | Created | Successful POST that created a resource |
+| 204 | No Content | Successful DELETE with no body |
+| 301 / 302 | Redirect | Moved permanently / temporarily |
+| 304 | Not Modified | Cached response is still valid |
+| 400 | Bad Request | Validation failed / malformed input |
+| 401 | Unauthorized | Not logged in / invalid token |
+| 403 | Forbidden | Logged in but not allowed |
+| 404 | Not Found | Resource/route doesn't exist |
+| 409 | Conflict | Duplicate email, version conflict |
+| 422 | Unprocessable Entity | Semantically invalid data |
+| 429 | Too Many Requests | Rate limit exceeded |
+| 500 | Internal Server Error | Unexpected server bug |
+| 502 / 503 / 504 | Bad Gateway / Unavailable / Timeout | Upstream or overload problems |
+
+# What is an idempotent HTTP method?
+An idempotent method gives the same server state no matter how many times the same request is repeated.
+- **Idempotent:** GET, PUT, DELETE, HEAD, OPTIONS
+- **Not idempotent:** POST (each call can create a new resource), PATCH (can be, but not guaranteed — e.g. `{ $inc: { count: 1 } }`)
+
+Safe methods (GET, HEAD) don't change state at all. For payments, clients often send an **Idempotency-Key** header so a retried POST isn't processed twice.
+
+# How do you implement pagination in a Node.js API?
+```js
+// GET /products?page=2&limit=10
+app.get("/products", async (req, res) => {
+  const page = Math.max(parseInt(req.query.page) || 1, 1);
+  const limit = Math.min(parseInt(req.query.limit) || 10, 100); // cap the limit
+  const skip = (page - 1) * limit;
+
+  const [items, total] = await Promise.all([
+    Product.find().sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    Product.countDocuments()
+  ]);
+
+  res.json({ page, limit, total, totalPages: Math.ceil(total / limit), items });
+});
+```
+For very large collections, **cursor-based pagination** (`find({ _id: { $lt: lastId } }).limit(10)`) is faster than skip, because skip still walks over the skipped documents.
+
+# How do you handle file uploads in Express (multer)?
+```js
+const multer = require("multer");
+
+const upload = multer({
+  dest: "uploads/",
+  limits: { fileSize: 2 * 1024 * 1024 },               // 2 MB
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype.startsWith("image/")) return cb(new Error("Only images allowed"));
+    cb(null, true);
+  }
+});
+
+app.post("/avatar", upload.single("avatar"), (req, res) => {
+  console.log(req.file);  // { originalname, mimetype, size, path, ... }
+  console.log(req.body);  // other text fields
+  res.json({ message: "Uploaded" });
+});
+```
+In production, files are usually streamed to cloud storage (S3, Cloudinary) instead of the server's disk.
+
+# Session-based auth vs JWT auth?
+| | Session (cookie + server store) | JWT |
+|---|---|---|
+| Where state lives | Server (Redis/DB), cookie holds only a session ID | Inside the signed token (client side) |
+| Stateless? | No | Yes |
+| Logout / revoke | Easy — delete the session | Hard — token valid until expiry (needs blacklist or short expiry + refresh token) |
+| Scaling | Needs a shared session store (Redis) | Any server can verify with the secret/public key |
+| Size | Small cookie | Larger token sent on every request |
+| Good for | Traditional web apps, same domain | APIs, mobile apps, microservices |
+
+# What are Mongoose middleware (hooks)?
+Hooks are functions that run before (`pre`) or after (`post`) certain operations such as `save`, `validate`, `findOneAndUpdate`, `deleteOne`.
+```js
+userSchema.pre("save", async function (next) {
+  if (!this.isModified("password")) return next(); // only hash when password changed
+  this.password = await bcrypt.hash(this.password, 10);
+  next();
+});
+
+userSchema.post("save", function (doc) {
+  console.log("User saved:", doc._id);
+});
+```
+⚠️ Use a normal `function`, not an arrow function — `this` must be the document. Also, `pre("save")` does **not** run for `updateOne()` / `findByIdAndUpdate()`; those trigger query middleware instead.
+
+# What are Mongoose virtuals?
+Virtuals are computed properties that are not stored in MongoDB.
+```js
+const userSchema = new mongoose.Schema(
+  { firstName: String, lastName: String },
+  { toJSON: { virtuals: true } }   // include virtuals in res.json()
+);
+
+userSchema.virtual("fullName").get(function () {
+  return `${this.firstName} ${this.lastName}`;
+});
+
+const user = new User({ firstName: "Priti", lastName: "Bishnoi" });
+console.log(user.fullName); // "Priti Bishnoi"  (not saved in the DB)
+```
+
+# What does lean() do in Mongoose?
+`lean()` returns plain JavaScript objects instead of full Mongoose documents. It's faster and uses less memory, but you lose document methods (`save()`), getters/setters, and virtuals.
+```js
+const users = await User.find().lean();   // ✅ best for read-only API responses
+```
+
+# Embedding vs Referencing in MongoDB?
+- **Embedding** — store related data inside the same document. One read gets everything; best for data that's read together and doesn't grow unbounded (e.g. address inside user, items inside an order).
+- **Referencing** — store an ObjectId and fetch separately (`populate` / `$lookup`). Best for large or shared data, many-to-many relations, or arrays that can grow without limit (e.g. comments, followers).
+
+```js
+// Embedded
+{ _id: 1, name: "Priti", address: { city: "Delhi", pin: "110001" } }
+
+// Referenced
+{ _id: 10, title: "Post", author: ObjectId("64abc...") }
+```
+Remember the 16 MB document size limit.
+
+# SQL vs NoSQL?
+| | SQL (MySQL, PostgreSQL) | NoSQL (MongoDB) |
+|---|---|---|
+| Data model | Tables, rows, fixed schema | Documents (JSON-like), flexible schema |
+| Relations | JOINs, foreign keys | Embedding or references / $lookup |
+| Transactions | Strong ACID by design | Multi-document ACID supported (replica sets) |
+| Scaling | Mostly vertical (read replicas for reads) | Built for horizontal scaling (sharding) |
+| Best for | Highly relational data, complex queries, finance | Fast-changing schemas, large volume, nested data |
+
+# What are WebSockets / Socket.IO?
+HTTP is request → response. **WebSocket** keeps a single persistent, full-duplex connection open so the server can push data to the client at any time — ideal for chat, live notifications and dashboards.
+```js
+const http = require("http");
+const { Server } = require("socket.io");
+
+const server = http.createServer(app);
+const io = new Server(server, { cors: { origin: "http://localhost:5173" } });
+
+io.on("connection", (socket) => {
+  socket.on("chat:message", (msg) => {
+    io.emit("chat:message", msg);   // broadcast to everyone
+  });
+});
+
+server.listen(3000);
+```
+With multiple server instances, use the **Redis adapter** so events reach clients connected to other instances.
+
+# What are message queues (BullMQ / RabbitMQ) and why use them?
+A message queue lets the API hand off slow work (emails, image processing, reports) to background workers instead of making the user wait.
+```js
+// producer (API)
+const { Queue } = require("bullmq");
+const emailQueue = new Queue("emails", { connection: { host: "127.0.0.1", port: 6379 } });
+
+app.post("/signup", async (req, res) => {
+  const user = await User.create(req.body);
+  await emailQueue.add("welcome", { userId: user._id });   // respond immediately
+  res.status(201).json(user);
+});
+
+// worker (separate process)
+const { Worker } = require("bullmq");
+new Worker("emails", async (job) => sendWelcomeEmail(job.data.userId),
+  { connection: { host: "127.0.0.1", port: 6379 } });
+```
+Benefits: faster responses, retries on failure, load smoothing, decoupled services.
+
+# How do you validate request data?
+Never trust client input. Validate shape and types at the edge of your API, e.g. with Joi or Zod:
+```js
+const { z } = require("zod");
+
+const createUserSchema = z.object({
+  name: z.string().min(2),
+  email: z.string().email(),
+  age: z.number().int().min(18).optional()
+});
+
+const validate = (schema) => (req, res, next) => {
+  const result = schema.safeParse(req.body);
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
+  req.body = result.data;
+  next();
+};
+
+app.post("/users", validate(createUserSchema), createUser);
+```
+
+# How do you test a Node.js / Express API?
+- **Unit tests** — test functions/services in isolation (Jest / Vitest / node:test), mock the DB.
+- **Integration tests** — test routes end-to-end with **Supertest** against an in-memory DB (mongodb-memory-server).
+```js
+const request = require("supertest");
+const app = require("../app"); // export app WITHOUT calling listen()
+
+test("GET /health returns ok", async () => {
+  const res = await request(app).get("/health");
+  expect(res.status).toBe(200);
+  expect(res.body).toEqual({ status: "ok" });
+});
+```
+
+# How do you log in production?
+Use a structured logger such as **pino** or **winston** instead of `console.log`:
+- JSON logs with levels (`info`, `warn`, `error`) and timestamps
+- Request logging middleware (`pino-http` / `morgan`) with a request ID
+- Never log passwords, tokens or full card numbers
+- Ship logs to a central system (ELK, Datadog, CloudWatch, Grafana Loki)
+
+# How do you find a memory leak in Node.js?
+1. Watch memory over time: `process.memoryUsage().heapUsed` or your monitoring tool — a heap that keeps growing after GC is a leak.
+2. Run with `node --inspect server.js`, open `chrome://inspect`, take **heap snapshots** before and after load, and compare which objects keep growing.
+3. Common causes: global arrays/maps that only grow, caches without limits/TTL, event listeners never removed (`MaxListenersExceededWarning`), closures holding large objects, unclosed timers/intervals.
+
+# What is API versioning?
+Versioning lets you change an API without breaking existing clients.
+```js
+app.use("/api/v1/users", userRoutesV1);
+app.use("/api/v2/users", userRoutesV2);
+```
+Other styles: header (`Accept: application/vnd.myapp.v2+json`) or query (`?version=2`). URL versioning is the most common and easiest to debug.
+
+# What is a microservices architecture?
+Instead of one large application (monolith), the system is split into small, independently deployable services (auth, orders, payments, notifications), each owning its own data. They communicate via HTTP/gRPC or asynchronously via message queues/events, usually behind an API gateway.
+
+- ✅ Independent deployment and scaling, team autonomy, fault isolation
+- ❌ More operational complexity (networking, monitoring, distributed transactions, data consistency)
+
+Start with a well-structured monolith; split into services when scaling or team size actually needs it.

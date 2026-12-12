@@ -343,7 +343,7 @@ Click any question below to jump straight to it. Click **Back to top** under eac
 [↑ Back to top](#table-of-contents)
 JavaScript is a high-level, dynamically typed programming language mainly used to add behavior and interactivity to web applications. It runs in browsers using JavaScript engines like V8, and with Node.js it can also run on the server.
 
-**Dynamica type**
+**Dynamic typing**
 JavaScript is dynamically typed because variables don't have a fixed type. The type belongs to the value and is determined at runtime. A variable can hold a number at one point and later hold a string or boolean. JavaScript still has types; the difference is that type checking is dynamic rather than requiring every variable to have a fixed declared type."
 
 ```JS
@@ -366,25 +366,55 @@ console.log(typeof x); // "boolean"
 
 
 ### 2. What are var vs let vs const
+# (warm-up). What is the difference between var, let and const? What is the “temporal dead zone”?
 [↑ Back to top](#table-of-contents)
 var, let, and const are used to declare variables in JavaScript, but they differ mainly in scope, redeclaration, reassignment, and hoisting behavior.
 
-var is a JavaScript keyword used to declare a variable that is function-scoped and can be redeclared and reassigned.
+"var is function-scoped, while let and const are block-scoped. var can be re-declared and re-assigned. let can be re-assigned but not re-declared in the same scope. const can be neither, and it must be given a value when it is declared.
+
+All three are hoisted. var starts as undefined, but let and const are not initialized. The time between the start of the scope and the declaration line is called the Temporal Dead Zone. Reading the variable in that zone throws a ReferenceError.
+
+Also, const makes the binding constant, not the value, so you can still change the properties of a const object."
+
 ```JS
 var name = "Priti";
-name = "Vipin"; // ✅
-var name = "Amit"; // ✅
+name = "Vipin"; // 
+var name = "Amit"; // 
 ```
-let is a JavaScript keyword used to declare a variable that is block-scoped and can be reassigned but not redeclared in the same scope.
+
+
 ```javascript
 let age = 25;
 age = 26; // ✅
 // let age = 27; // ❌
 ```
-const is a JavaScript keyword used to declare a block-scoped variable whose binding cannot be reassigned after initialization.
+
 ```javascript
 const country = "India";
 // country = "USA"; // ❌
+```
+
+```js
+console.log(a) // undefined (var is hoisted with undefined)
+var a=1;
+
+
+console.log(b); // RefrenceError: can not  access 'b' before initialization (TDZ)
+let b=2;
+
+const user = {name:"vipin"};
+user.name="priti";   //allowed: changing a property
+user={} // TypeError:Assignment to  constant variable
+
+
+
+if(true){
+  var x=10;
+  let y=20;
+
+}
+console.log(x) // 10 (var ignores the block )
+console.log(y) ; // RefrenceError (let stays  inside the block)
 ```
 
 
@@ -574,7 +604,17 @@ Callbacks execute
 3
 3
 
-Because let creates block-scoped bindings for the iterations.
+Fix: use `let`. A `for (let ...)` loop creates a fresh binding of `i` for each iteration, so each callback closes over its own `i`:
+```js
+for (let i = 0; i < 3; i++) {
+    setTimeout(() => {
+        console.log(i);
+    }, 1000);
+}
+// 0
+// 1
+// 2
+```
 
 **Scope**
 
@@ -852,11 +892,8 @@ const user = {
 user.name = "Vipin";// This is allowed.  
 // because const prevents reassignment of the binding, not mutation of the object.
 
-// YOU CON"T DO
-const user = {
-    name: "Priti"
-};
-user = {};// YOU CON"T DO
+// YOU CAN'T DO (reassigning the binding)
+user = {}; // TypeError: Assignment to constant variable.
 
 // BUT YOU CAN DO 
 user.name = "Vipin";//user cannot point to another object, but the existing object can be mutated.
@@ -1217,9 +1254,12 @@ Global Scope
     ↓
 Function Scope
     ↓
-Block Scope/Lexical
+Block Scope
     ↓
 Module Scope
+
+(Lexical scope is not a separate "type" of scope — it is the RULE
+ that decides how all these scopes nest, based on where code is written.)
 ```
 Global Scope
 A global variable refers to a variable that is declared outside any function or block {}, so it can be used anywhere in the program, both inside functions and in the main code. 
@@ -1249,7 +1289,7 @@ function myFunction() {
 console.log(x); // Error! (Function scope protected it)
 ```
 
-Block Scope/Lexical scope
+Block Scope
 Block scope in JavaScript means variables declared with let or const inside { } are accessible only within that block, and accessing them before declaration (TDZ) causes a ReferenceError.
 
 ```Variables declared with var do not have block scope. If declared inside a function, they are accessible throughout that function regardless of blocks such as if statements or loops. In classic scripts, a var declared outside any function becomes globally scoped. In ES modules, top-level var is module-scoped.```
@@ -1348,7 +1388,7 @@ NOT :
 
  ```js
  function test() {
-    console.log(x);  Reference Error
+    console.log(x);  // ReferenceError: x is not defined
 }
 
 test();
@@ -1432,7 +1472,7 @@ const counter = outer();
 counter(); // 1
 counter(); // 2
 counter(); // 3
-// JavaScript copies count into inner.
+// JavaScript does NOT copy count into inner — inner keeps a reference to outer's lexical environment, so the same count is updated each time.
 ```
 The JavaScript engine's garbage collector can reclaim objects/environments that are no longer reachable. But because the returned function still has a reference path to the needed lexical environment, that environment remains reachable.
 
@@ -1876,7 +1916,7 @@ Global Execution Context
 └── Lexical Environment
       └── let/const/class bindings
 
-inside text()
+inside test()
 Function Execution Context
 │
 ├── Variable Environment
@@ -2050,10 +2090,10 @@ Boolean Boolean.prototype
 
 - Prototype & Prototype Chain ?
 ```javascript
-let = arr = [1, 2, 3];
+let arr = [1, 2, 3];
 console.log(arr.xyz);
 ```
-javscript search in arr  ? Found ? No Then it check Array.prototype ? Found ? No  --> it check Object.prototype ?Found ? No   -- return Null  and stop . 
+javscript search in arr  ? Found ? No Then it check Array.prototype ? Found ? No  --> it check Object.prototype ?Found ? No   --> reaches null (end of chain) and returns undefined. 
 this is called prototype chain
 ```javascript
 let ar = [];
@@ -2063,7 +2103,7 @@ console.log(Array.prototype.__proto__ === Object.prototype); // true
 
 // Because Array.prototype
 // Object.prototyp
-console.log(Object.prototype.proto);//null undefined
+console.log(Object.prototype.__proto__); // null
 // Because the prototype chain ends there
 ```
 
@@ -2088,7 +2128,7 @@ these are the same ? No
 ```javascript
 function Person(){}
 console.log(Person.prototype)//{}
-console.log(Person.__proto__)// [Function(anonymous)]Object
+console.log(Person.__proto__)// Function.prototype (because Person is a function object)
 
 ```
 
@@ -2101,8 +2141,8 @@ Person
 ├── name
 ├── length
 ├── prototype 
-└── proto****
-A fucntion has both prototype and __proto__ but they mean different things 
+└── __proto__
+A function has both prototype and __proto__ but they mean different things 
 Every normal function automatically gets a property called  prototype
 
 function Person(){}//
@@ -2158,7 +2198,9 @@ p
 // step 2 
 // object.__proto__=Person.prototype (connect the prototype)
 // step 3 
-// Person.call(Object,"vipin")
+// Person.call(newObject,"vipin")  (this → newObject)
+// step 4
+// return newObject (unless the constructor explicitly returns another object)
 ```
 ### 37. Property Shadowing
 
@@ -2566,7 +2608,8 @@ function User(name) {
   this.name = name;
 }
 const user = User("Priti");
-console.log(user);
+console.log(user); // undefined — without new, the function returns nothing.
+// (non-strict: this = globalThis, so it creates a global `name`; strict mode: TypeError because this is undefined)
 
 
 class User {
@@ -2625,9 +2668,9 @@ function Person(name) {
     };
 }
 
-const objP1= Person("Preeti");  // Each object gets its own function: objP1 → sayHello function A
-const objP2= Person("Vipin");  // Each object gets its own function: objP2 → sayHello function B
-const objP3=Person("priti");  //Each object gets its own function: objP2 → sayHello function A
+const objP1= new Person("Preeti");  // Each object gets its own function: objP1 → sayHello function A
+const objP2= new Person("Vipin");  // Each object gets its own function: objP2 → sayHello function B
+const objP3= new Person("priti");  //Each object gets its own function: objP3 → sayHello function C
 ```
 Instead of : 👇
 ```js
@@ -2772,8 +2815,8 @@ const user = {
     }
 };
 
-const greet = user.greet; // Priti  // does not preserve the user receiver.  It simply stores the function in another variable.
-greet()  // undefine
+const greet = user.greet; // does not preserve the user receiver.  It simply stores the function in another variable.
+greet()  // undefined (non-strict: this = global object) — or TypeError in strict mode (this = undefined)
 
 // Now it's a standalone call.
 
@@ -2864,11 +2907,11 @@ Arrow functions take this lexically from their surrounding scope.
 const user = {
     name: "Priti",
     greet: () => {
-        console.log(this.name);//name  is found through lexical scope.
+        console.log(this.name);// undefined — `this` is NOT user here; it is the `this` of the surrounding (module/global) scope.
     }
 };
 
-// user.greet();
+// user.greet(); // undefined  → so don't use arrow functions as object methods when you need `this`.
 
 // Arrow function
 //  ↓
@@ -2892,7 +2935,7 @@ function greet(city) {
 const user = {
   name: "Priti"
 };
-greet.call(user, "Indore"); // Hello fro m  indore
+greet.call(user, "Indore"); // Hello Priti from Indore
 
 greet.call(user, "Indore")
        ↓
@@ -2961,8 +3004,8 @@ const admin = {
     name: "Admin"
 };
 admin.greet = user.greet;
-user.greet();
-admin.greet();
+user.greet();  // Priti
+admin.greet(); // Admin  (object before the dot is admin)
 ```
 ### 54. JavaScript Explicit Binding — call(), apply(), bind()
 
@@ -3551,7 +3594,7 @@ Object.setPrototypeOf(child, anotherObject);
 ### 62. Object.create() vs {}
 
 [↑ Back to top](#table-of-contents)
-Object.create(proto) directly creates an object with its internal [[Prototype]] set to proto, without invoking a constructor. new Constructor() creates a new object whose prototype is Constructor.prototype, invokes the constructor with the new object as this, and returns the resulting object according to the constructor-return rules
+An object literal `{}` always gets `Object.prototype` as its [[Prototype]] (so it inherits toString, hasOwnProperty, etc.). `Object.create(proto)` lets you choose the prototype yourself — `Object.create(Object.prototype)` is equivalent to `{}`, while `Object.create(null)` creates a bare object with no prototype at all (useful as a pure dictionary/map with no inherited keys).
 
 Object.create(proto) creates a brand-new object whose internal [[Prototype]] points to proto.
 
@@ -3706,9 +3749,9 @@ const user = {
   age: 25
 };
 Object.seal(user);
-console.log(Object.isSealed(user));
+console.log(Object.isSealed(user)); // true
 user.name = "Vipin";  // ✅ Allowed
-user.city = "Delhi";  // ❌ Not allowed
+user.city = "Delhi";  // ❌ Not allowed (silently ignored; TypeError in strict mode)
 delete user.age;      // ❌ Not allowed
 
 // Object.freeze()
@@ -3716,10 +3759,12 @@ delete user.age;      // ❌ Not allowed
 // ❌ Delete properties
 // ❌ Modify existing properties
 
-console.log(Object.isFrozen(user));
-user.name = "Vipin";  // ❌
-user.city = "Delhi";  // ❌
-delete user.age;      // ❌
+const frozenUser = { name: "Priti", age: 25 };
+Object.freeze(frozenUser);
+console.log(Object.isFrozen(frozenUser)); // true
+frozenUser.name = "Vipin";  // ❌ (silently ignored; TypeError in strict mode)
+frozenUser.city = "Delhi";  // ❌
+delete frozenUser.age;      // ❌
 
 // Object.freeze() is shallow, not deep.
 
@@ -3783,7 +3828,7 @@ const user = {
 };
 console.log(user.fullName);
 // We don't call it like a function:
-user.fullName();
+// user.fullName(); // ❌ TypeError: user.fullName is not a function (it returns a string)
 user.fullName = "Alice Doe";
 
 // Setters are useful when you want to validate or transform data before storing it
@@ -3919,7 +3964,7 @@ function Person(name) {
 
 const person = new Person("Priti");//JavaScript creates an object whose prototype points to:  Person.prototype
 
-console.log(person instanceof Person); // true  it means "Is Animal.prototype somewhere in dog's prototype chain?"
+console.log(person instanceof Person); // true  it means "Is Person.prototype somewhere in person's prototype chain?"
 console.log(person instanceof Object); // true    because Object.prototype is also in the chain.
 
 // const person = new Person("Priti");//JavaScript creates an object whose prototype points to:
@@ -3929,11 +3974,10 @@ console.log(person instanceof Object); // true    because Object.prototype is al
 
 // Manually Creating the Prototype Relationship
 
-const person = Object.create(Person.prototype);
+const person2 = Object.create(Person.prototype);
 
-console.log(person instanceof Person);
-console.log(person.constructor === Person);
-console.log(person instanceof Person);
+console.log(person2 instanceof Person);        // true  (constructor never ran, but the prototype link exists)
+console.log(person2.constructor === Person);   // true  (constructor is inherited from Person.prototype)
 
 
 function Animal() {}
@@ -3944,9 +3988,9 @@ Dog.prototype = Object.create(Animal.prototype);
 
 const dog = new Dog();
 
-console.log(dog instanceof Dog);
-console.log(dog instanceof Animal);
-console.log(dog instanceof Object);
+console.log(dog instanceof Dog);    // true
+console.log(dog instanceof Animal); // true
+console.log(dog instanceof Object); // true
 ```
 
 
@@ -4211,7 +4255,7 @@ const user = {
     name: "Priti"
 };
 
-console.log(isAdmin(user));//flase
+console.log(isAdmin(user));//false
 
 // BUT
 Object.prototype.admin = true;
@@ -4221,8 +4265,8 @@ console.log(isAdmin(user));//true
 
 // That's why prototype pollution is a security issue.
 
-console.log(Object.hasOwn(user, "isAdmin"));//false   
-console.log("isAdmin" in user);//true   Because in checks the prototype chain too.
+console.log(Object.hasOwn(user, "admin"));//false   
+console.log("admin" in user);//true   Because in checks the prototype chain too.
 
 
 
@@ -4233,8 +4277,8 @@ obj.__proto__.admin = true;
 const user1 = {};
 const user2 = {};
 
-console.log(user1.admin);
-console.log(user2.admin);
+console.log(user1.admin); // true
+console.log(user2.admin); // true
 // obj.__proto__   points to:  Object.prototype
 
 
@@ -4284,7 +4328,7 @@ I prevent prototype pollution by never modifying Object.prototype, validating or
 === → value + type comparison
 ```javascript
 []==false// true  because == performs type coercion but
-[]===false// fasle --   []-object and false- boolean     different types   
+[]===false// false --   []-object and false- boolean     different types   
 10 == 10       // true
 10 === 10      // true
 
@@ -4318,8 +4362,8 @@ console.log("5" + 2);
 console.log("5" - 2);//3 
 //"5" becomes Number 5 
 //5-2=3
-5=="5// true 
-// 5--converted to "5"   5==5
+5=="5" // true 
+// "5" is converted to the number 5  →  5==5  (with == between string and number, the STRING is converted to a number)
 5==="5"//false --because === doesn't perform this coercion.
 ```
 
@@ -4426,7 +4470,7 @@ Both points the same object
 ```
 ```javascript 
  # Mutation 
-inside the  fucntion  :
+inside the  function  :
 user.name="vipin"
 We are modifying the shared object
 Person ──────┐
@@ -4477,7 +4521,7 @@ person ───────┐
 user ─────────┘
 
 inside function
-user={name:"priti"}// 
+user={name:"vipin"}// 
 Now user is Reassigned
 person ─────────────► Object A 
                                                  name: Priti
@@ -4622,7 +4666,7 @@ const user2 = JSON.parse(JSON.stringify(user1));
 // But JSON.parse(JSON.stringify(...)) has limitations and should not be treated as a general-purpose deep-copy solution.
 const user2 = structuredClone(user1);
 user2.address.city="Mumbai";
-console.log(user1.address.city)// "delhi" ffully independent 
+console.log(user1.address.city)// "Delhi" — fully independent 
 
 
 
@@ -4683,7 +4727,7 @@ const user = {
     }
 };
 
-user.greet();
+user.greet(); // undefined — `this` is the outer (module/global) this, not user
 
 // Arrow Functions and arguments
 // Normal functions have their own arguments object:
@@ -4701,7 +4745,7 @@ test(10, 20);
 // }
 // Arrow functions don't have their own arguments.
 const test = () => {
-    console.log(arguments);
+    console.log(arguments); // ReferenceError: arguments is not defined (in ES modules / browser global scope)
 };
 
 // This does not create an arrow-specific arguments.
@@ -4796,10 +4840,11 @@ const copy = {
 };
 
 // Rest Operator (...)
-const function sum(...num){
+function sum(...num){   // rest: collects all arguments into an array
     console.log(num)
 }
 const number = [1,2,3,4,5]
+sum(...number) // spread: expands the array into arguments → [1, 2, 3, 4, 5]
 
 // Rest in Destructuring
 
@@ -4882,7 +4927,7 @@ const {
 } = user;
 
 // Array 
-onst numbers = [10, 20, 30];
+const numbers = [10, 20, 30];
 
 const [a, b, c] = numbers;
 
@@ -4983,8 +5028,8 @@ const {
   age = 18
 } = user;
 
-console.log(name);
-console.log(age);
+console.log(name); // "Guest"  (undefined → default applies)
+console.log(age);  // null     (null → default does NOT apply)
 
 
 // ({ name } = user);
@@ -5163,7 +5208,7 @@ const user = {
     age: 0
 };
 
-console.log(user?.age ?? 18);//18 because 0 is falsy 
+console.log(user?.age ?? 18);//0  — ?? only falls back for null/undefined; 0 is kept (|| would give 18)
 
 
 
@@ -5253,7 +5298,7 @@ console.log(username || "Guest");
 const age = 0;
 
 console.log(age ?? 18);// 0
-console.log(age || 18);
+console.log(age || 18);// 18
 
 
 const user = {
@@ -5274,17 +5319,17 @@ console.log(user.isAdmin || true); //true
 console.log(user.bio || "No bio"); //No bio
 
 
-console.log(false || "JavaScript");
-console.log(false ?? "JavaScript");
+console.log(false || "JavaScript"); // "JavaScript"
+console.log(false ?? "JavaScript"); // false
 
-console.log(0 || 100);
-console.log(0 ?? 100);
+console.log(0 || 100);  // 100
+console.log(0 ?? 100);  // 0
 
-console.log("" || "Default");
-console.log("" ?? "Default");
+console.log("" || "Default"); // "Default"
+console.log("" ?? "Default"); // ""
 
-console.log(NaN || 50);
-console.log(NaN ?? 50);
+console.log(NaN || 50); // 50
+console.log(NaN ?? 50); // NaN
 
 
 // Traditional approach
@@ -5308,7 +5353,7 @@ const username = value ?? "Guest";
 ### 98. What are tagged template literals, and what arguments does the tag function receive?
 A tagged template literal allows a function to process a template literal before the final string is created. The tag function receives the static string portions as its first argument and the evaluated interpolation values as the remaining arguments, commonly captured using ...values.
 
-For example, tag\Hello ${name}!`gives the tag something conceptually equivalent tostrings = ["Hello ", "!"]andvalues = [name]`. The tag can then transform, validate, escape, format, or combine those pieces to produce a final result.
+For example, ``tag`Hello ${name}!` `` gives the tag something conceptually equivalent to `strings = ["Hello ", "!"]` and `values = [name]`. The tag can then transform, validate, escape, format, or combine those pieces to produce a final result.
 
 Tagged templates are used in libraries such as CSS-in-JS solutions and SQL/query builders.
 ```js
@@ -5402,11 +5447,11 @@ c ??= "World";
 d &&= true;
 e ||= 20;
 
-console.log(a);
-console.log(b);
-console.log(c);
-console.log(d);
-console.log(e);
+console.log(a); // 10       (0 is falsy → ||= assigns)
+console.log(b); // ""       ("" is not nullish → ??= keeps it)
+console.log(c); // "World"  (null → ??= assigns)
+console.log(d); // false    (false is falsy → &&= does not assign)
+console.log(e); // 20       (undefined is falsy → ||= assigns)
 ```
 
 ### 100. What's the difference between property shorthand and computed property names?
@@ -5511,14 +5556,14 @@ console.log(user.greet());
 
 const prefix ='user'
 const obj={
-  [`${prefix}_name]:"priti",
-  [`${prefix}_age]:24
+  [`${prefix}_name`]:"priti",
+  [`${prefix}_age`]:24
 }
 console.log(obj)
 // output 👇
 {
-    user_name: "Priti",
-    user_age: 25
+    user_name: "priti",
+    user_age: 24
 }
 
 // computed keys also work with method 
@@ -5612,7 +5657,7 @@ getUser(showUser);
 
 ```javascript
 // 1 login user 
-fucntion loginUser(callback){
+function loginUser(callback){
 setTimeout(()=>{
     console.log("user Logged in")
     const user={
@@ -5638,7 +5683,7 @@ function getUser(user,callback){
 function getOrders(userData,callback){
     setTimeout(()=>{
         console.log("Getting orders...");
-        const order=[
+        const orders=[
             {
                 id:101,
                 product:"laptop",
@@ -5707,7 +5752,7 @@ states: pending, fulfilled, and rejected. resolve() fulfills the Promise, reject
 and .finally() register callbacks to handle those outcomes. Every call to .then() returns a new Promise, which enables
 Promise chaining
 ```javascript 
-let promise = new Promise(); // Promise {pending
+// let promise = new Promise(); // ❌ TypeError: Promise resolver undefined is not a function (executor is required)
 let promise = new Promise((resolve,reject)=>{
     resolve("Pizza Delivered");
 })
@@ -5720,7 +5765,7 @@ promise.then((result)=>{
 //}
 // after resolve  
 // Promise{
-//state:"Fullfilled"
+//state:"fulfilled"
 // value:"pizza Delivered"
 //}
 // then() return a new promise 
@@ -5771,6 +5816,7 @@ loginUser((user) => {
     });
   });
 });
+// Promise version — here each function (loginUser, getUser, ...) must RETURN a Promise instead of taking a callback
 loginUser()
   .then((user) => getUser(user))
   .then((userData) => getOrders(userData))
@@ -5790,10 +5836,10 @@ let p1= Promise.resolve("user");
 let p2= Promise.resolve("oder");
 let p3 = Promise.resolve("message");
 Promise.all([p1,p2,p3]).then((result)=>{
-    console.log(result)
-}).catch(err){
+    console.log(result) // ["user", "oder", "message"]
+}).catch((err)=>{
     console.log(err)
-}
+})
 //everyone must finish successfully
 // if one Promise fails everything fails
 // JavaScript doesn't wait for the remaining results once it knows the combined Promise must reject
@@ -5813,12 +5859,12 @@ Promise.allSettled()
 let p1= Promise.resolve("user");
 let p2= Promise.reject("oder");// fails
 let p3 = Promise.resolve("message");
-Promise.allSettled([p1,p2,p3])then((result) => console.log(result));
+Promise.allSettled([p1,p2,p3]).then((result) => console.log(result));
 // 
 [
-{ status: "fulfilled", value: "User" },
-{ status: "rejected", reason: "ERROR" },
-{ status: "fulfilled", value: "Order" }
+{ status: "fulfilled", value: "user" },
+{ status: "rejected", reason: "oder" },
+{ status: "fulfilled", value: "message" }
 ]
 // ````nothing fails you recieve the status of evry Promise```
 
@@ -5828,8 +5874,7 @@ let p1 = new Promise((resolve) => {
 setTimeout(() => resolve("A Promise"), 3000);
 });
 let p2= new Promise(
-(resolve) => setTimeout(() => resolve("B Promise")),
-1000
+(resolve) => setTimeout(() => resolve("B Promise"), 1000)
 );
 Promise.race([p1, p2]).then((result) => console.log(result));
 // outpiut- B Promise
@@ -5841,15 +5886,15 @@ Promise.any()// Any First success wins, ignore Failures
 let pr1 = Promise.reject("Serve 1");
 let pr2 = Promise.resolve("SErver2 ");
 let pr3 = Promise.resolve("Server 3");
-Promise.any([pr1, pr2, pr3]).then((res) => console.log(res));//server 2
+Promise.any([pr1, pr2, pr3]).then((res) => console.log(res));// "SErver2 "  (first FULFILLED promise)
 
 // it ignored server 1 because it failed
 //what if all fail?   
 // Promise.any([
-// Promise.reject("SA")
+// Promise.reject("SA"),
 // Promise.reject("AA")
-// ])
-//AggregateError
+// ]).catch(err => console.log(err)) 
+//AggregateError: All promises were rejected
 
 Promise.all() waits for all Promises to fulfill. If even one Promise rejects, the returned Promise rejects immediately with that rejection reason.
 
@@ -6013,9 +6058,9 @@ async function main() {
 }
 console.log("C");
 main();
+//C      ← printed first, because main() is called after this line
 //1
-//c
-//priti
+//Priti  ← after 2 seconds
 //3
 ```
 
@@ -6036,7 +6081,7 @@ console.log("end");
 //end 
 // Timer
 ```
-There are 6 important parts
+There are 5 important parts
          -Call Stack
          -Web APIs (browser/node APIs)
          -Callback Queue
@@ -6079,7 +6124,7 @@ setTimeout(()=>{},2000)
 // After 2 sec  The Browser says Timer finished
 //The Callback is not Directly pushed into the Call Stack ,instead it goes to Callback Queue
 console.log("Timer")
-// Event Loop continusely ask  ,if Yes  Moves the callback  into the Callback Queue   Then Call Stack Execute it
+// Event Loop continuously asks "Is the Call Stack empty?" If yes, it moves the callback FROM the Callback Queue INTO the Call Stack, which then executes it
 // >Execute setTimeout() does NOT execute the callback after exactly 2000 ms.
 // It means
 // "Wait at least 2000 ms, then put the callback into the Callback Queue."
@@ -6536,7 +6581,7 @@ console.log(product);
 cart.get(101);
 cart.delete(101);
 cart.has(101);
-cart.size()
+cart.size   // size is a property, not a method (cart.size() → TypeError)
 cart.clear()
 // Map(2) {
 //   101 => { name: 'Laptop', quantity: 1, price: 50000 },
@@ -6678,7 +6723,7 @@ a={
 b={
   name:"priti"
 }
-a==b   / // false
+a==b   // false
 // Therefore :
 weakSet.add(a);
 
@@ -6811,10 +6856,10 @@ const users = [
 
 const generator = batches(users, 3);
 
-console.log(generator.next().value);
-console.log(generator.next().value);
-console.log(generator.next().value);
-console.log(generator.next().value);
+console.log(generator.next().value); // [1, 2, 3]
+console.log(generator.next().value); // [4, 5, 6]
+console.log(generator.next().value); // [7, 8, 9]
+console.log(generator.next().value); // [10]
 ```
 ### 132. What is a Generator Function, and how is it different from a normal function?
 
@@ -6881,9 +6926,9 @@ async function* numbers() {
 async function main() {
     const iterator = numbers();
 
-    console.log(await iterator.next());
-    console.log(await iterator.next());
-    console.log(await iterator.next());
+    console.log(await iterator.next()); // { value: 10, done: false }
+    console.log(await iterator.next()); // { value: 20, done: false }
+    console.log(await iterator.next()); // { value: undefined, done: true }
 }
 
 main();
@@ -14667,7 +14712,7 @@ type Params = [
 ];// Parameters returns a tuple, not an object.
 
 // use it like 
-onst args: Parameters<typeof createUser> = [
+const args: Parameters<typeof createUser> = [
   "Priti",
   25,
   true

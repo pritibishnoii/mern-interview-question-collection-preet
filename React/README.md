@@ -1,68 +1,278 @@
 # React Interview Question Collection
-1. [What is React](#what-is-react)
-2. [What is JSX](#what-is-jsx)
-  [What is the Virtual DOM, and how does React use it to update the UI?](#what-is-the-virtual-dom-and-how-does-react-use-it-to-update-the-UI)
-3. [What is Declarative/Imperative Syntax](#what-is-declarativeimperative-syntax)
-4. [Components in React](#components-in-react)
-5. [Component vs HTML Element](#component-vs-html-element)
-6. [React Element vs DOM Element](#react-element-vs-dom-element)
-7. [React Element vs React Component](#react-element-vs-react-component)
-8. [React Elements Are Immutable](#react-elements-are-immutable)
-9. [JSX and React Element](#jsx-and-react-element)
-10. [Why Do We Use JSX?](#why-do-we-use-jsx)
-11. [What is Babel](#what-is-babel)
-12. [Props vs State](#props-vs-state)
-13. [What Happens When Parent Props Change?](#what-happens-when-parent-props-change)
-14. [What if the Prop Doesn't Change?](#what-if-the-prop-doesnt-change)
-15. [How to prevent Child Render](#how-to-prevent-child-render)
-16. [Can React.memo prevent child re-render when props change?"](#can-reactmemo-prevent-child-re-render-when-props-change)
-17. [Controlled vs Uncontrolled Components](#controlled-vs-uncontrolled-components)
-18. [useState](#usestate)
-19. [What is React batching ?](#what-is-react-batching)
-20. [Functional State Updates ⭐\*\*](#functional-state-updates)
-21. [useEffect](#useeffect)
-22. [useLayoutEffect](#uselayouteffect)
-23. [useRef](#useref)
-24. [useMemo](#usememo)
-25. [useCallback](#usecallback)
-26. [useReducer](#usereducer)
-27. [Prop Drilling](#prop-drilling)
-28. [Context API](#context-api)
-29. [State Lifting in React](#state-lifting-in-react)
-30. [Why Do We Lift State?](#why-do-we-lift-state)
-31. [Keys in React](#keys-in-react)
-32. [Why Do We Need Keys?](#why-do-we-need-keys)
-33. [Why Not Use Array Index?](#why-not-use-array-index)
-34. [What Happens When Key Changes?](#what-happens-when-key-changes)
-35. [Custom Hooks](#custom-hooks)
-36. [Component Lifecycle](#component-lifecycle)
-37. [Lifecycle methods](#lifecycle-methods)
-38. [What is Virtual DOM](#what-is-virtual-dom)
-39. [How Virtual Dom Works](#how-virtual-dom-works)
-40. [  [How does React's reconciliation algorithm work, and why does it use keys?]](#reconciliation)
 
-41. [React Fiber](#react-fiber)
-42. [Fiber tree vs DOM tree?](#fiber-tree-vs-dom-tree)
-43. [What is a Fiber Node?](#what-is-a-fiber-node)
-44. [Forms](#forms)
-45. [Code Splitting](#code-splitting)
-46. [How can you implement code splitting in React?](#how-can-you-implement-code-splitting-in-react)
-47. [Lazy Loading](#lazy-loading)
-48. [Why do we use Suspense with React.lazy()?](#why-do-we-use-suspense-with-reactlazy)
-49. [Error Boundaries](#error-boundaries)
-50. [Can Error Boundaries be created using functional components?](#can-error-boundaries-be-created-using-functional-components)
-51. [Higher-Order Component](#higher-order-component)
-52. [What-is-nullish-coalescing-operator-(?? )](#What-is-nullish-coalescing-operator)
-53. [What is Redux](#what-is-redux-)
-53. [What is Redux Components](#what-is-redux-components)
+## Table of Contents
 
-#  React Collection
+### React Basics & JSX
+
+- [What is React?](#what-is-react)
+- [What is a React Fragment, and why would you use it instead of a <div>](#what-is-a-react-fragment-and-why-would-you-use-it-instead-of-a-div)
+- [What is the Virtual DOM, and how does React use it to update the UI?](#what-is-the-virtual-dom-and-how-does-react-use-it-to-update-the-ui)
+- [What is Declarative/Imperative  Syntax](#what-is-declarativeimperative-syntax)
+- [Why do you no longer need import React from 'react' in JSX files with React 17+?](#why-do-you-no-longer-need-import-react-from-react-in-jsx-files-with-react-17)
+
+### Components & Props
+
+- [Components in React](#components-in-react)
+- [What is a functional component?](#what-is-a-functional-component)
+- [What is a class component?](#what-is-a-class-component)
+- [Component vs HTML Element](#component-vs-html-element)
+- [Why did React move from class components to functional components?](#why-did-react-move-from-class-components-to-functional-components)
+- [Does a functional component have an instance?](#does-a-functional-component-have-an-instance)
+- [Where is Hook state stored?](#where-is-hook-state-stored)
+- [What are props in React, and why are they read-only?](#what-are-props-in-react-and-why-are-they-read-only)
+- [Are props mutable?](#are-props-mutable)
+- [React Element vs DOM Element](#react-element-vs-dom-element)
+- [React Element vs React Component](#react-element-vs-react-component)
+- [React Elements Are Immutable](#react-elements-are-immutable)
+- [JSX and React Element](#jsx-and-react-element)
+- [Why Do We Use JSX ? What is JSX](#why-do-we-use-jsx-what-is-jsx)
+- [What is Babel](#what-is-babel)
+- [Props vs State](#props-vs-state)
+- [What Happens When Parent Props Change?](#what-happens-when-parent-props-change)
+- [What if the Prop Doesn't Change?](#what-if-the-prop-doesnt-change)
+- [How to prevent Child Render](#how-to-prevent-child-render)
+- [Can React.memo prevent child re-render when props change?"](#can-reactmemo-prevent-child-re-render-when-props-change)
+- [What are default props in React?](#what-are-default-props-in-react)
+- [What is the difference between defaultProps and default parameters?](#what-is-the-difference-between-defaultprops-and-default-parameters)
+
+### Forms & Events
+
+- [Controlled vs Uncontrolled Components](#controlled-vs-uncontrolled-components)
+- [What is a controlled component in React, and how is it different from an uncontrolled component?](#what-is-a-controlled-component-in-react-and-how-is-it-different-from-an-uncontrolled-component)
+- [Explain PropTypes.](#explain-proptypes)
+- [What is the difference between PropTypes and TypeScript?](#what-is-the-difference-between-proptypes-and-typescript)
+- [What is props.children in React, and is it always an array?](#what-is-propschildren-in-react-and-is-it-always-an-array)
+- [Synthetic Events in React](#synthetic-events-in-react)
+- [What is a SyntheticEvent in React, and how is it different from a native event?](#what-is-a-syntheticevent-in-react-and-how-is-it-different-from-a-native-event)
+- [Why do we use e.preventDefault() when handling form submission in React?](#why-do-we-use-epreventdefault-when-handling-form-submission-in-react)
+- [Handling Multiple Inputs in React](#handling-multiple-inputs-in-react)
+- [How would you handle multiple form inputs using a single onChange handler?"](#how-would-you-handle-multiple-form-inputs-using-a-single-onchange-handler)
+
+### Hooks
+
+- [useState](#usestate)
+- [Why Does Hook Call Order Matter?](#why-does-hook-call-order-matter)
+- [Don't mutate state directly](#dont-mutate-state-directly)
+- [Why shouldn't you mutate React state directly?"](#why-shouldnt-you-mutate-react-state-directly)
+- [Why does reference matter?](#why-does-reference-matter)
+- [State Object Is Not Automatically Merged](#state-object-is-not-automatically-merged)
+- [useState vs Normal JavaScript Variable](#usestate-vs-normal-javascript-variable)
+- [Functional State Updates ⭐](#functional-state-updates)
+- [State Is Preserved Even Though the Component Function Runs Again](#state-is-preserved-even-though-the-component-function-runs-again)
+- [Lazy Initial State](#lazy-initial-state)
+- [What is React batching ?](#what-is-react-batching)
+- [What is automatic batching in React 18, and how is it different from React 17?](#what-is-automatic-batching-in-react-18-and-how-is-it-different-from-react-17)
+- [useEffect](#useeffect)
+- [When exactly does the cleanup function of useEffect run?"](#when-exactly-does-the-cleanup-function-of-useeffect-run)
+- [Does cleanup run after every render?](#does-cleanup-run-after-every-render)
+- [Does cleanup automatically prevent all memory leaks?](#does-cleanup-automatically-prevent-all-memory-leaks)
+- [Why do we need to include dependencies in useEffect?](#why-do-we-need-to-include-dependencies-in-useeffect)
+- [useLayoutEffect](#uselayouteffect)
+- [⚛️ Race Conditions in JavaScript + React useEffect](#race-conditions-in-javascript-react-useeffect)
+- [How would you prevent a race condition in useEffect when fetching data based on a changing dependency?](#how-would-you-prevent-a-race-condition-in-useeffect-when-fetching-data-based-on-a-changing-dependency)
+- [useRef](#useref)
+- [What is the difference between useRef and useState?](#what-is-the-difference-between-useref-and-usestate)
+- [Why do we need forwardRef in React?](#why-do-we-need-forwardref-in-react)
+- [What is useImperativeHandle?](#what-is-useimperativehandle)
+- [What is a callback ref, and when is it called?](#what-is-a-callback-ref-and-when-is-it-called)
+- [Explain callback refs in React](#explain-callback-refs-in-react)
+- [What is React.memo, how does it work, and when would you use it?](#what-is-reactmemo-how-does-it-work-and-when-would-you-use-it)
+- [useMemo](#usememo)
+- [What is the difference between useMemo and useCallback?"](#what-is-the-difference-between-usememo-and-usecallback)
+- [useCallback  >>> useCallback memoizes the function reference, not the result of calling the function.](#usecallback-usecallback-memoizes-the-function-reference-not-the-result-of-calling-the-function)
+- [What is Referential Equality?](#what-is-referential-equality)
+- [Mutation vs New Object](#mutation-vs-new-object)
+- [Explain referential equality and why it matters in React."](#explain-referential-equality-and-why-it-matters-in-react)
+- [Why does {} === {} return false in JavaScript?](#why-does-return-false-in-javascript)
+- [=== vs Object.is()](#vs-objectis)
+- [Why shouldn't we use useMemo, useCallback, and React.memo everywhere?](#why-shouldnt-we-use-usememo-usecallback-and-reactmemo-everywhere)
+- [useReducer](#usereducer)
+- [What is useReducer, and when would you use it instead of useState?](#what-is-usereducer-and-when-would-you-use-it-instead-of-usestate)
+- [Action Objects — useReducer & Complex State](#action-objects-usereducer-complex-state)
+- [What is an action in useReducer, and why do we use type and payload?](#what-is-an-action-in-usereducer-and-why-do-we-use-type-and-payload)
+- [Why use useReducer + Context instead of just Context or useState?"](#why-use-usereducer-context-instead-of-just-context-or-usestate)
+- [Lazy Initialization in useReducer](#lazy-initialization-in-usereducer)
+- [Why would you use the third argument of useReducer instead of calculating the initial state directly?](#why-would-you-use-the-third-argument-of-usereducer-instead-of-calculating-the-initial-state-directly)
+- [What are the Rules of Hooks?](#what-are-the-rules-of-hooks)
+- [Why can't React Hooks be called conditionally?](#why-cant-react-hooks-be-called-conditionally)
+
+### Sharing State: Prop Drilling, Custom Hooks & Context
+
+- [Prop Drilling](#prop-drilling)
+- [What is a Custom Hook, and how is its state isolated between components?"](#what-is-a-custom-hook-and-how-is-its-state-isolated-between-components)
+- [How would you implement a usePrevious custom Hook?](#how-would-you-implement-a-useprevious-custom-hook)
+- [What is useDebounce?](#what-is-usedebounce)
+- [What is debouncing?](#what-is-debouncing)
+- [Why use debounce in search?](#why-use-debounce-in-search)
+- [Why do we use clearTimeout?](#why-do-we-use-cleartimeout)
+- [useFetch Hook custom hook](#usefetch-hook-custom-hook)
+- [How would you implement a useFetch custom hook, and how would you prevent race conditions?](#how-would-you-implement-a-usefetch-custom-hook-and-how-would-you-prevent-race-conditions)
+- [How would you implement a useLocalStorage custom hook?](#how-would-you-implement-a-uselocalstorage-custom-hook)
+- [Context API](#context-api)
+- [What is createContext() and what is the purpose of its default value?](#what-is-createcontext-and-what-is-the-purpose-of-its-default-value)
+- [How does React Context Provider know which components need to re-render when the Context value changes?](#how-does-react-context-provider-know-which-components-need-to-re-render-when-the-context-value-changes)
+- [What is useContext?](#what-is-usecontext)
+- [What is the difference between Context API and useContext?](#what-is-the-difference-between-context-api-and-usecontext)
+- [Why does a component re-render when a Context value changes, even if it only uses one property of the context?](#why-does-a-component-re-render-when-a-context-value-changes-even-if-it-only-uses-one-property-of-the-context)
+- [State Lifting in React](#state-lifting-in-react)
+- [Why Do We Lift State?](#why-do-we-lift-state)
+
+### Lists & Keys
+
+- [Keys in React](#keys-in-react)
+- [Why Do We Need Keys?](#why-do-we-need-keys)
+- [Why Not Use Array Index?](#why-not-use-array-index)
+- [Why not use index as key?](#why-not-use-index-as-key)
+- [What Happens When Key Changes?](#what-happens-when-key-changes)
+- [Why are keys important in React lists, and why should we avoid using array index as a key?](#why-are-keys-important-in-react-lists-and-why-should-we-avoid-using-array-index-as-a-key)
+- [Why are keys important in React?](#why-are-keys-important-in-react)
+- [Why not use index as key?](#why-not-use-index-as-key-1)
+- [Custom Hooks](#custom-hooks)
+- [When would you use Context vs Redux/Zustand?](#when-would-you-use-context-vs-reduxzustand)
+- [What is React Hook Form?](#what-is-react-hook-form)
+- [Why is React Hook Form more performant than controlled forms?](#why-is-react-hook-form-more-performant-than-controlled-forms)
+
+### Component Lifecycle
+
+- [Component Lifecycle](#component-lifecycle-1)
+- [Lifecycle methods](#lifecycle-methods)
+
+### Rendering Internals: Virtual DOM, Reconciliation & Fiber
+
+- [What is Virtual DOM](#what-is-virtual-dom)
+- [How Virtual Dom Works](#how-virtual-dom-works)
+- [Reconciliation](#reconciliation)
+- [How does React's reconciliation algorithm work, and why does it use keys?](#how-does-reacts-reconciliation-algorithm-work-and-why-does-it-use-keys)
+- [Why is using array index as a key sometimes bad?](#why-is-using-array-index-as-a-key-sometimes-bad)
+- [What does JSX compile into?](#what-does-jsx-compile-into)
+- [Explain React.createElement.](#explain-reactcreateelement)
+- [Why can't you use if directly inside JSX, and how do you conditionally render elements in React?](#why-cant-you-use-if-directly-inside-jsx-and-how-do-you-conditionally-render-elements-in-react)
+- [Expression vs Statement](#expression-vs-statement)
+- [Conditional Rendering](#conditional-rendering)
+- [React Fiber](#react-fiber)
+- [Why was this necessary?](#why-was-this-necessary)
+- [What exactly is a Fiber?](#what-exactly-is-a-fiber)
+- [Fiber tree vs DOM tree?](#fiber-tree-vs-dom-tree)
+- [What is a Fiber Node?](#what-is-a-fiber-node)
+
+### Forms, Code Splitting & Suspense
+
+- [Forms](#forms)
+- [Code Splitting](#code-splitting)
+- [How can you implement code splitting in React?](#how-can-you-implement-code-splitting-in-react)
+- [Lazy Loading](#lazy-loading)
+- [Why do we use Suspense with React.lazy()?](#why-do-we-use-suspense-with-reactlazy)
+
+### Component Patterns & Error Boundaries
+
+- [What is Component Composition?](#what-is-component-composition)
+- [Why does React favor composition over inheritance? Explain with an example.](#why-does-react-favor-composition-over-inheritance-explain-with-an-example)
+- [Error Boundaries](#error-boundaries)
+- [Can Error Boundaries be created using functional components?](#can-error-boundaries-be-created-using-functional-components)
+- [Higher-Order Component](#higher-order-component)
+- [What is the Render Props Pattern and why is it useful?"](#what-is-the-render-props-pattern-and-why-is-it-useful)
+- [What is Nullish Coalescing Operator](#what-is-nullish-coalescing-operator)
+- [Compound Components](#compound-components)
+- [What are Compound Components in React, and how do they work internally?](#what-are-compound-components-in-react-and-how-do-they-work-internally)
+- [Component Pattern: Parent Controls Child](#component-pattern-parent-controls-child)
+- [What is a controlled component in React, and how is it different from an uncontrolled component?](#what-is-a-controlled-component-in-react-and-how-is-it-different-from-an-uncontrolled-component-1)
+- [What is Container/Presentational Pattern](#what-is-containerpresentational-pattern)
+- [What is the Container/Presentational pattern in React, and why would you use it?](#what-is-the-containerpresentational-pattern-in-react-and-why-would-you-use-it)
+- [How does route-based code splitting work in React?](#how-does-route-based-code-splitting-work-in-react)
+- [How does Suspense work for data fetching internally?](#how-does-suspense-work-for-data-fetching-internally)
+
+### Redux & Redux Toolkit
+
+- [What is Redux ?](#what-is-redux)
+- [What is Redux  Components](#what-is-redux-components)
+- [What are the three principles of Redux, and why are they important?](#what-are-the-three-principles-of-redux-and-why-are-they-important)
+- [What is createSlice and how does it work?](#what-is-createslice-and-how-does-it-work)
+- [What does createSlice() actually return?](#what-does-createslice-actually-return)
+- [createAsyncThunk](#createasyncthunk)
+- [What problem does createAsyncThunk solve?](#what-problem-does-createasyncthunk-solve)
+- [What does "thunk" actually mean?](#what-does-thunk-actually-mean)
+- [How do useSelector and useDispatch work internally?"](#how-do-useselector-and-usedispatch-work-internally)
+- [RTK Query](#rtk-query)
+- [Query vs Mutation](#query-vs-mutation)
+- [Query ,Mutation , chache](#query-mutation-chache)
+- [useGetUsersQuery() fetch data every time the component renders?"](#usegetusersquery-fetch-data-every-time-the-component-renders)
+- [What is RTK Query and how does it work?](#what-is-rtk-query-and-how-does-it-work)
+- [providesTags vs invalidatesTags](#providestags-vs-invalidatestags)
+- [Why use configureStore() instead of Redux's createStore()?](#why-use-configurestore-instead-of-reduxs-createstore)
+- [What does configureStore() do in Redux Toolkit?](#what-does-configurestore-do-in-redux-toolkit)
+
+### React Router v6
+
+- [React Router v6](#react-router-v6-1)
+- [What is BrowserRouter?](#what-is-browserrouter)
+- [Routes](#routes)
+- [Route](#route)
+- [Dynamic Routes — :id](#dynamic-routes-id)
+- [What is the difference between BrowserRouter, Routes, and Route in React Router v6?"](#what-is-the-difference-between-browserrouter-routes-and-route-in-react-router-v6)
+- [What is useNavigate()?](#what-is-usenavigate)
+- [navigate() vs window.location](#navigate-vs-windowlocation)
+- [Why not simply use window.location.href?](#why-not-simply-use-windowlocationhref)
+- [What is useNavigate() in React Router v6, and how is it different from useHistory() in React Router v5?](#what-is-usenavigate-in-react-router-v6-and-how-is-it-different-from-usehistory-in-react-router-v5)
+- [Passing State During Navigation](#passing-state-during-navigation)
+- [What is the difference between useParams() and useLocation() in React Router v6?](#what-is-the-difference-between-useparams-and-uselocation-in-react-router-v6)
+- [Nested Routes & <Outlet /> — React Router v6](#nested-routes-outlet-react-router-v6)
+- [What is <Outlet /> in React Router v6, and how does it work with nested routes?](#what-is-outlet-in-react-router-v6-and-how-does-it-work-with-nested-routes)
+- [What is a Protected Route?](#what-is-a-protected-route)
+- [How would you implement a protected route in React Router v6?](#how-would-you-implement-a-protected-route-in-react-router-v6)
+- [React Router v6 — <Link> & <NavLink>](#react-router-v6-link-navlink)
+- [What is <Link>?](#what-is-link)
+- [What is <NavLink>?](#what-is-navlink)
+- [What is the difference between <Link> and <NavLink> in React Router?](#what-is-the-difference-between-link-and-navlink-in-react-router)
+
+### React + TypeScript
+
+- [React + TypeScript](#react-typescript-1)
+- [What Does : Props Actually Mean?](#what-does-props-actually-mean)
+- [interface vs type](#interface-vs-type)
+- [Why Prefer interface for Component Props?](#why-prefer-interface-for-component-props)
+- [How do you type props in a React functional component using TypeScript?](#how-do-you-type-props-in-a-react-functional-component-using-typescript)
+- [Does React use the interface at runtime?](#does-react-use-the-interface-at-runtime)
+- [When should you explicitly type useState, and when can TypeScript infer the type?](#when-should-you-explicitly-type-usestate-and-when-can-typescript-infer-the-type)
+- [What is the difference between useRef and useState, and why doesn't changing ref.current cause a re-render?"](#what-is-the-difference-between-useref-and-usestate-and-why-doesnt-changing-refcurrent-cause-a-re-render)
+- [What is the difference between event.target and event.currentTarget in React?](#what-is-the-difference-between-eventtarget-and-eventcurrenttarget-in-react)
+- [How do you type event handlers in React with TypeScript?"](#how-do-you-type-event-handlers-in-react-with-typescript)
+- [What are generic components in React + TypeScript, and why would you use them?](#what-are-generic-components-in-react-typescript-and-why-would-you-use-them)
+- [What problem do Generic Components solve?](#what-problem-do-generic-components-solve)
+- [. Generic Constraints](#generic-constraints)
+- [React.FC vs Function Declarations](#reactfc-vs-function-declarations)
+- [What is the difference between React.FC and a normal function declaration in TypeScript?](#what-is-the-difference-between-reactfc-and-a-normal-function-declaration-in-typescript)
+- [Why React.ReactNode for children?](#why-reactreactnode-for-children)
+
+### Modern React (18 / 19) & Advanced Concepts
+
+- [What is React.StrictMode?](#what-is-reactstrictmode)
+- [What are Portals in React?](#what-are-portals-in-react)
+- [What are concurrent rendering and transitions (useTransition)?](#what-are-concurrent-rendering-and-transitions-usetransition)
+- [What is useDeferredValue?](#what-is-usedeferredvalue)
+- [What is useId?](#what-is-useid)
+- [What is useSyncExternalStore?](#what-is-usesyncexternalstore)
+- [What is the use() API in React 19?](#what-is-the-use-api-in-react-19)
+- [What are Actions, useActionState and useFormStatus (React 19)?](#what-are-actions-useactionstate-and-useformstatus-react-19)
+- [What is useOptimistic (React 19)?](#what-is-useoptimistic-react-19)
+- [CSR vs SSR vs SSG vs ISR?](#csr-vs-ssr-vs-ssg-vs-isr)
+- [What is hydration, and what causes hydration errors?](#what-is-hydration-and-what-causes-hydration-errors)
+- [What are React Server Components (RSC)?](#what-are-react-server-components-rsc)
+- [What is list virtualization (windowing)?](#what-is-list-virtualization-windowing)
+- [How do you find and fix performance problems in React?](#how-do-you-find-and-fix-performance-problems-in-react)
+- [What is TanStack Query (React Query), and how is it different from Redux?](#what-is-tanstack-query-react-query-and-how-is-it-different-from-redux)
+- [What is Zustand?](#what-is-zustand)
+- [How do you test React components?](#how-do-you-test-react-components)
+- [Why shouldn't you define a component inside another component?](#why-shouldnt-you-define-a-component-inside-another-component)
+- [What is the difference between useEffect and event handlers for side effects?](#what-is-the-difference-between-useeffect-and-event-handlers-for-side-effects)
+- [What are Higher-Order Components vs Render Props vs Custom Hooks?](#what-are-higher-order-components-vs-render-props-vs-custom-hooks)
+
+## React Basics & JSX
 # What is React?
 React is a JavaScript library developed by Meta for building interactive user interfaces. It uses a component-based and declarative approach, allowing developers to build reusable UI components. React manages UI updates based on changes in state and props and uses an in-memory UI representation to efficiently determine updates to the browser DOM.
 
 # What is a React Fragment, and why would you use it instead of a <div>
 
-A React Fragment allows a component to return multiple elements/Fiver Tree without adding an extra DOM node. It is useful when I need to group elements logically for React but don't want to change the resulting HTML structure. The shorthand syntax is <>...</>, while the full syntax is <React.Fragment>...</React.Fragment>. The full syntax is important when rendering fragments inside a list because it supports the key prop, whereas the shorthand does not.
+A React Fragment allows a component to return multiple elements without adding an extra DOM node. It is useful when I need to group elements logically for React but don't want to change the resulting HTML structure. The shorthand syntax is <>...</>, while the full syntax is <React.Fragment>...</React.Fragment>. The full syntax is important when rendering fragments inside a list because it supports the key prop, whereas the shorthand does not.
 
 Internally, React represents the Fragment in its element/Fiber tree, but it doesn't create a corresponding DOM element. Its children are reconciled normally and committed directly into the parent DOM structure.
 
@@ -132,6 +342,7 @@ button.addEventListener("click", () => {
 });
 ```
 **you explicitly tell JavaScript:**
+```text
                                     1. Get the button
                                         ↓
                                     2. Listen for click
@@ -139,6 +350,7 @@ button.addEventListener("click", () => {
                                     3. Increase count
                                         ↓
                                     4. Change button text
+```
 
 
 ```JS
@@ -154,13 +366,15 @@ function Counter() {
 }
 ```
 ***You describe WHAT the UI should be.**
-                        You
-                        ↓
-                        Desired UI
-                        ↓
-                        React
-                        ↓
-                        DOM updates
+```text
+You
+↓
+Desired UI
+↓
+React
+↓
+DOM updates
+```
 
 
 
@@ -196,6 +410,8 @@ const element = _jsx("h1", {
     children: "Hello"
 });
 ```
+
+## Components & Props
 
 # Components in React
 Components are the fundamental building blocks of React applications. A component encapsulates a piece of UI and its related logic, can receive data through props, manage local state, and compose with other components to build larger interfaces. Modern React primarily uses function components with Hooks.
@@ -325,7 +541,7 @@ React then uses the new render result during reconciliation.
 
 # JSX and React Element
 
-JSX stands for JavaScript XML. It is a syntax extension for JavaScript that allows us to write HTML-like markup inside JavaScript. JSX makes React UI code easier to read and is transformed into JavaScript representations of React elements.SX itself is not HTML.
+JSX stands for JavaScript XML. It is a syntax extension for JavaScript that allows us to write HTML-like markup inside JavaScript. JSX makes React UI code easier to read and is transformed into JavaScript representations of React elements. JSX itself is not HTML (e.g. `className` instead of `class`, `htmlFor` instead of `for`, camelCase events like `onClick`).
 
 ```js
 function User() {
@@ -403,7 +619,8 @@ function User({ name }) {
     // Props are read-only from the receiving component's perspective.
     // The parent can provide a different prop on a later render: setName("priti");
     //If the value needs to change, the parent should generally provide a new prop. 
-  return <h2>Hello {name}</h2>; // ❌ Don't mutate props
+  // name = "x"; // ❌ Don't mutate props
+  return <h2>Hello {name}</h2>;
 }
 
 function App() {
@@ -504,9 +721,11 @@ The parent re-renders for some other reason.
 
 By default, the child may also be rendered again:
 
-                Parent renders
-                    ↓
-                Child renders
+```text
+Parent renders
+    ↓
+Child renders
+```
 Even if:    name = "Priti"    has the same value.
 
 
@@ -525,13 +744,15 @@ const Child = React.memo(function Child({ name }) {
   return <h2>{name}</h2>;
 });
 ```
-                Parent re-renders
-                    ↓
-                Props unchanged
-                    ↓
-                React.memo
-                    ↓
-                Child render can be skipped
+```text
+Parent re-renders
+    ↓
+Props unchanged
+    ↓
+React.memo
+    ↓
+Child render can be skipped
+```
 ```js 
 // Child.js
 import { useState } from "react";
@@ -727,12 +948,12 @@ function Button({ label = "Click" }) {
     return <button>{label}</button>;
 }
 
-<Button />
-            <Button label={undefined} />
-            <Button label={null} />
-            <Button label="" />
-            <Button label={0} />
-            <Button label={false} />
+<Button />                    // "Click"  (prop omitted → undefined → default used)
+<Button label={undefined} />  // "Click"
+<Button label={null} />       // empty button  (null does NOT trigger the default)
+<Button label="" />           // empty button
+<Button label={0} />          // "0"
+<Button label={false} />      // empty button  (false renders nothing)
 
 // Multiple Default props
 function Card({
@@ -768,10 +989,12 @@ function Button({ label = "Click" }) {
 }
 
 
-// Or DO THIS 
-const result = value || "Default";
-const result = value ?? "Default";
+// Or handle null explicitly inside the component:
+const text = label ?? "Click";   // null/undefined → "Click"
+const text2 = label || "Click";  // any falsy ("", 0, false, null) → "Click"
 ```
+
+## Forms & Events
 
 # Controlled vs Uncontrolled Components
 A controlled component is a React form element whose current value is controlled by React state.
@@ -1128,9 +1351,9 @@ button.addEventListener("click", (event) => {
 In React:
 ```js
 function App() {
-    function handleClick(event) {
-        console.log(event);
-         console.log("Type:", e.type);
+    function handleClick(e) {
+        console.log(e);
+        console.log("Type:", e.type);
         console.log("Target:", e.target);
         console.log("Current Target:", e.currentTarget);
            console.log("Native event:", e.nativeEvent);
@@ -1192,6 +1415,7 @@ If the email input triggers the event, e.target.name is "email" and e.target.val
 I use the functional updater because the new object depends on the previous state, which makes the update safe when React batches multiple state updates.
 
 ```js
+function SignupForm() {
 const [form, setForm] = useState({
   name: "",
   email: "",
@@ -1262,7 +1486,7 @@ const [form, setForm] = useState({
 
 
 
-## HOOKS 
+## Hooks
 Hooks are special React functions that let function components use React features such as state, effects, context, refs, and other React functionality without using class components.
 
 
@@ -1548,22 +1772,22 @@ next = 3
 
 // Final :  State = 3 
 
-function Counter() {
+function Profile() {
   const [user, setUser] = useState({
-  name: "Priti",
-  age: 25
-});
+    name: "Priti",
+    age: 25
+  });
 
+  function updateAge() {
+    setUser((prev) => ({
+      ...prev,
+      age: prev.age + 1
+    }));
+  }
 
- function updateAge() {
-  setUser((prev) => ({
-    ...prev,
-    age: 26
-  }));
-}
   return (
-    <button onClick={increment}>
-      {count}
+    <button onClick={updateAge}>
+      {user.name} is {user.age}
     </button>
   );
 }
@@ -1605,6 +1829,14 @@ function handleClick() {
   setCount((prev) => prev + 1);
   setCount((prev) => prev + 1);
 }
+// count increases by 3
+
+function handleClickWrong() {
+  setCount(count + 1);
+  setCount(count + 1);
+  setCount(count + 1);
+}
+// count increases by only 1 — all three read the same `count` snapshot from this render
 ```
 
 # State Is Preserved Even Though the Component Function Runs Again
@@ -1811,7 +2043,7 @@ function App() {
 # useEffect
 useEffect is a React Hook used to synchronize a component with external systems such as APIs, timers, browser APIs, event listeners, subscriptions, or other non-React code. The Effect callback is executed after React commits the UI.
 
-If there is no dependency array, the Effect runs after every completed render. If the dependency array is empty, it runs after the initial mount for that component instance. If dependencies are provided, React compares each dependency with its previous value using Object.is(), and the Effect re-runs when at least one dependency changes.
+If there is no dependency array, the Effect runs after every completed render. If the dependency array is empty, it runs after the initial mount for that component instance. (In development with `<StrictMode>`, React intentionally runs setup → cleanup → setup once more on mount to help you find missing cleanups — this does not happen in production.) If dependencies are provided, React compares each dependency with its previous value using Object.is(), and the Effect re-runs when at least one dependency changes.
 
 An Effect can return a cleanup function. React runs that cleanup before running the Effect again when dependencies change, and when the component unmounts. This is important for removing event listeners, clearing timers, cancelling subscriptions, and cleaning up external resources.
 
@@ -2057,7 +2289,9 @@ For DOM access, React assigns the DOM node to ref.current during the commit proc
 
 
 # Why do we need forwardRef in React?
-ref is treated specially by React and isn't automatically passed through function components like normal props. When we create reusable components such as an Input or Button, the parent may need imperative access to the underlying DOM node—for example, to call focus(). React.forwardRef allows the component to receive the parent's ref as a second argument and attach it to the desired child DOM element.
+ref is treated specially by React (up to React 18) and isn't automatically passed through function components like normal props.
+
+**React 19 note:** function components can now receive `ref` as a normal prop — `function Input({ ref, ...props }) { return <input ref={ref} {...props} /> }` — so `forwardRef` is no longer needed for new code (it still works). When we create reusable components such as an Input or Button, the parent may need imperative access to the underlying DOM node—for example, to call focus(). React.forwardRef allows the component to receive the parent's ref as a second argument and attach it to the desired child DOM element.
 ```js
 // forwardRef allows a parent to pass a ref through a function component so the child can attach that ref to a specific DOM element, enabling imperative operations like focus() on reusable components.
 const Input = forwardRef((props, ref) => {
@@ -2297,22 +2531,30 @@ function ProductList({ products }) {
 Without useMemo
 
 Every render:
-                    Component renders
-                        ↓
-                    filter() runs
-                        ↓
-                    Thousands of products processed
+```text
+Component renders
+    ↓
+filter() runs
+    ↓
+Thousands of products processed
+```
 
 With useMemo:
-                        Component renders
-                                       ↓
-                        Check products/search
-                                       ↓
-                                  Changed?
-                                ┌────┴────┐
-                                Yes               No
-                                ↓                   ↓
-                            Calculate      Return cached result
+```text
+          Component renders
+                  │
+                  ▼
+      Compare [products, search]
+        with previous render
+                  │
+              Changed?
+           ┌──────┴──────┐
+          Yes            No
+           │              │
+           ▼              ▼
+      Run filter()   Return cached
+      & cache it        result
+```
 
 # What is the difference between useMemo and useCallback?"
 useMemo memoizes a computed value, whereas useCallback memoizes a function reference.
@@ -2402,13 +2644,15 @@ A !== B
 Because functions are objects/references in JavaScript.
 
 Therefore React.memo sees:
-                                    Previous prop:
-                                    onClick → function A
+```text
+Previous prop:
+onClick → function A
 
-                                    New prop:
-                                    onClick → function B
+New prop:
+onClick → function B
 
-                                    A !== B
+A !== B
+```
 
 So the child renders again.
 
@@ -3171,7 +3415,7 @@ function useCounter() {
 }
 
 function App() {
-    const [count, increment] = useCounter();
+    const { count, increment } = useCounter(); // the Hook returns an OBJECT, so destructure with { }
 
     return <button onClick={increment}>
             {count}
@@ -3215,15 +3459,19 @@ Therefore:
 ```
 
 
+## Sharing State: Prop Drilling, Custom Hooks & Context
+
 # Prop Drilling
 Prop drilling is the process of passing data through multiple intermediate components via props, even when those intermediate components do not need the data themselves, just to reach a deeply nested child component.
-                          App
-                            ↓
-                          Parent
-                            ↓
-                          Child
-                            ↓
-                        GrandChild
+```text
+  App
+    ↓
+  Parent
+    ↓
+  Child
+    ↓
+GrandChild
+```
 
 ```js
 function App() {
@@ -3383,7 +3631,7 @@ I would also handle AbortError separately so that intentional request cancellati
 
 For manual refetching, I can maintain a refresh counter and include it in the effect dependencies. Calling refetch increments that counter, causing the effect to execute again.
 ```js
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 function useFetch(url) {
     const [data, setData] = useState(null);
@@ -3391,24 +3639,34 @@ function useFetch(url) {
     const [error, setError] = useState(null);
     const [refreshIndex, setRefreshIndex] = useState(0);
 
-  const refetch = useCallback(() => {
+    const refetch = useCallback(() => {
         setRefreshIndex(prev => prev + 1);
     }, []);
 
     useEffect(() => {
-      // const controller = new AbortController();
-        fetch(url)
-            .then(res => res.json())
+        const controller = new AbortController();
+
+        setLoading(true);
+        setError(null);
+
+        fetch(url, { signal: controller.signal })
+            .then(res => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`); // fetch does not reject on 404/500
+                return res.json();
+            })
             .then(result => {
                 setData(result);
+                setLoading(false);
             })
             .catch(err => {
+                if (err.name === "AbortError") return; // request was cancelled on purpose
                 setError(err);
-            })
-            .finally(() => {
                 setLoading(false);
             });
-    }, [url,refreshIndex]);
+
+        // cleanup: cancel the old request when url changes or the component unmounts
+        return () => controller.abort();
+    }, [url, refreshIndex]);
 
     return {
         data,
@@ -3467,13 +3725,12 @@ import { useEffect, useState } from "react";
 
 function useLocalStorage(key, initialValue) {
   const [value, setValue] = useState(() => {
-    const storedValue = localStorage.getItem(key);
-
-    if (storedValue !== null) {
-      return JSON.parse(storedValue);
+    try {
+      const storedValue = localStorage.getItem(key);
+      return storedValue !== null ? JSON.parse(storedValue) : initialValue;
+    } catch {
+      return initialValue; // malformed JSON or storage unavailable
     }
-
-    return initialValue;
   });
 
   useEffect(() => {
@@ -3509,16 +3766,22 @@ function App() {
 # Context API
 Context API is a built-in React mechanism that allows data to be shared with components deep in the component tree without manually passing props through every intermediate component.
 
-```js
-                                  App
-                                    ↓
-                            Context Provider
-                                    ↓
-                    ┌───────┼───────┐
-                    ↓              ↓              ↓
-                        Parent   Child   Profile
-                                        ↓
-                                useContext()
+```text
+                 App
+                  │
+                  ▼
+          Context.Provider  (value)
+                  │
+       ┌──────────┼──────────┐
+       ▼          ▼          ▼
+    Parent      Child      Header
+                  │
+                  ▼
+               Profile
+                  │
+                  ▼
+         useContext(Context)  ← reads value directly,
+                                no props passed down
 ```
 
 # What is createContext() and what is the purpose of its default value?
@@ -3671,8 +3934,10 @@ Context re-renders happen because useContext makes a component dependent on the 
 
 # State Lifting in React
 If two or more components need to share the same state, move that state to their closest common parent and pass the state down through props and updates up through callback functions.
-       Parent
-        /      \
+```text
+Parent
+ /      \
+```
   Child A  Child B
 
   State lifting is the process of moving shared state from child components to their closest common ancestor. We do this when multiple components need to read or modify the same piece of data. The common parent becomes the single source of truth, passes the current state down through props, and passes callback functions down so children can request state updates. When the parent updates the state using setState, React schedules a re-render and the updated value flows back down to the children.
@@ -3764,27 +4029,29 @@ function Preview({ name }) {
 }
 export default Parent;
 ```
-```js
-                        Parent
-                            │
-                        name = ""
-                            │
-          ┌────────┴────────┐
-          ↓                                  ↓
-    NameInput                     Preview
-          │                                  │
-     setName()                          │
-          │                                  │
-          └───────┬─────────┘
-                          ↓
-                    Parent State
-                          ↓
-                    New name
-                          ↓
-                Both children update
+```text
+               Parent
+           state: name = ""
+                  │
+        ┌─────────┴─────────┐
+        ▼                   ▼
+    NameInput            Preview
+  props: name,         props: name
+         setName
+        │
+   user types →
+   setName("Priti")
+        │
+        ▼
+   Parent state updates → Parent re-renders
+        │
+        ├──────────────►  NameInput gets new name
+        └──────────────►  Preview gets new name
 ```
+## Lists & Keys
+
 # Keys in React
-In React, keys are special, string attributes that you must include when rendering dynamic lists of elements. They give list items a stable identity, allowing React's virtual DOM reconciliation algorithm to identify which items have changed, been added, or been removed
+In React, keys are special attributes (strings or numbers) that you must include when rendering dynamic lists of elements. They only need to be unique among siblings, not globally. They give list items a stable identity, allowing React's virtual DOM reconciliation algorithm to identify which items have changed, been added, or been removed
 
 The key attribute must be placed directly on the outermost element inside your loop (usually inside .map())
 
@@ -3799,7 +4066,7 @@ function Users() {
   return (
     <ul>
       {users.map((user) => (
-        <li key={user.id}>//it gives each list item a stable identity.
+        <li key={user.id}> {/* gives each list item a stable identity */}
           {user.name}
         </li>
       ))}
@@ -3814,13 +4081,17 @@ Suppose previous list is:
 3 → Preeti
 
 Now Vipin  is removed:
-                                1 → Priti
-                                3 → Preeti
+```text
+1 → Priti
+3 → Preeti
+```
 
 With stable keys, React can understand:
-                                                key 1 → same Priti
-                                                key 3 → same Preeti
-                                                key 2 → removed
+```text
+key 1 → same Priti
+key 3 → same Preeti
+key 2 → removed
+```
 
 This helps React reconcile the list correctly.
 
@@ -3837,16 +4108,20 @@ users.map((user, index) => (
 ```
 This can be problematic when the list can be:
 
-                    Reordered
-                    Inserted into
-                    Deleted from
+```text
+Reordered
+Inserted into
+Deleted from
+```
 Index 0 → Priti
 Index 1 → Vipin
 Index 2 → Preeti
 
 Remove Priti:
-            Index 0 → Vipin
-            Index 1 → Preeti
+```text
+Index 0 → Vipin
+Index 1 → Preeti
+```
 
 The indexes changed even though Vipin and Preeti are the same logical items.
 
@@ -3861,17 +4136,19 @@ becomes:
 <User key={2} />
 ```
 React can interpret this as:
-                                    Old component
-                                        ↓
-                                    {key = 1}
-                                        ↓
-                                    Removed
+```text
+Old component
+    ↓
+{key = 1}
+    ↓
+Removed
 
-                                    New component
-                                        ↓
-                                    {key = 2}
-                                        ↓
-                                    Created
+New component
+    ↓
+{key = 2}
+    ↓
+Created
+```
             
 So changing a component's key can cause React to remount that component, which means its local state is reset.
 
@@ -4031,7 +4308,7 @@ const [name, setName] = useState("");
 />
 ```
 
-# # Why is React Hook Form more performant than controlled forms?
+# Why is React Hook Form more performant than controlled forms?
 React Hook Form is generally more performant because it primarily uses uncontrolled inputs and refs rather than storing every input value in React state. In a traditional controlled form, every onChange updates React state, which can cause component re-renders on every keystroke. React Hook Form lets the DOM maintain input values and uses refs plus its internal form store to track fields and perform validation. As a result, ordinary typing doesn't require the entire form component tree to re-render. React Hook Form still causes renders when subscribed form state, such as errors or other relevant metadata, changes, but it minimizes unnecessary rendering compared with a fully controlled approach.
 
 useForm() creates the form-management system.
@@ -4124,6 +4401,8 @@ function RegistrationForm() {
 ```
 
 
+
+## Component Lifecycle
 
 # Component Lifecycle
 Component Lifecycle is the sequence of stages a React component goes through during its existence: mounting, updating, and unmounting.
@@ -4284,10 +4563,12 @@ componentDidMount()
 
 Runs after the component has been mounted into the DOM.
 Common uses:
-                    API calls
-                    Event subscriptions
-                    Timers
-                    DOM operations
+```text
+API calls
+Event subscriptions
+Timers
+DOM operations
+```
 ```js
 componentDidMount() {
   console.log("Component mounted");
@@ -4349,6 +4630,8 @@ componentWillUnmount() {
 }
 ```
 React lifecycle methods are special methods available in class components that execute during mounting, updating, and unmounting. Important methods include constructor, render, componentDidMount, shouldComponentUpdate, componentDidUpdate, and componentWillUnmount. In modern React, function components and Hooks are preferred over class lifecycle methods.
+
+## Rendering Internals: Virtual DOM, Reconciliation & Fiber
 
 # What is Virtual DOM
 Virtual DOM is an in-memory representation of the UI used by React. It is a lightweight JavaScript representation of the elements that React wants to render in the browser.   When state or props change, React creates a new UI representation, compares it with the previous one during reconciliation, determines the necessary changes, and then commits those changes to the Real DOM
@@ -4647,21 +4930,26 @@ showDiv = false
 // Mount <span>
 
 
-// Initially:
-          
-                    New Element
-                             |
-        ┌─────────┴─────────┐
-        |                                        |
-    Same Type                Different Type
-        |                                       |
-    Reuse node               Destroy old
-        |                                      |
-    Update props            Create new
-        |
-    Check children
-        |
-    Keys help
+// Decision tree for each element:
+```
+```text
+                 New element
+                      │
+        Same type (and same key) as before?
+            ┌─────────┴─────────┐
+           Yes                  No
+            │                   │
+            ▼                   ▼
+     Reuse Fiber/DOM      Unmount old subtree
+     (state kept)         (state lost)
+            │                   │
+            ▼                   ▼
+     Update changed       Mount new subtree
+     props                from scratch
+            │
+            ▼
+     Reconcile children
+     (keys match list items)
 ```
 
 ```js
@@ -4980,16 +5268,21 @@ function App() {
     </div>
   );
 }
-                Fiber(App)
-                    │
-                    ▼
-                Fiber(div)
-                   /      \
-                 ▼        ▼
-            Fiber(h1)  Fiber(p)
-fiber.child
-fiber.sibling
-fiber.return
+```
+```text
+   Fiber(App)
+       │ child
+       ▼
+   Fiber(div)
+       │ child
+       ▼
+   Fiber(h1) ──sibling──► Fiber(p)
+       │                     │
+       └──── return ─────────┴──► Fiber(div)
+
+fiber.child   → first child
+fiber.sibling → next sibling
+fiber.return  → parent
 ```
 
 **Fiber Node Contains:**
@@ -5052,7 +5345,7 @@ memoizedProps:
 memoizedState:
 // Stores component state.
 const [count, setCount] = useState(0);
-Fiber:
+Fiber (simplified — for function components memoizedState is really a linked list of Hook objects, one per Hook call, in call order):
         fiber.memoizedState = {
         count: 0
         };
@@ -5100,6 +5393,8 @@ flags:
 ```
 
 
+
+## Forms, Code Splitting & Suspense
 
 # Forms
 Forms in React are used to collect, manage, validate, and submit user input such as text, email, password, checkbox, radio buttons, and select values.
@@ -5151,13 +5446,15 @@ function App() {
 }
 ```
 Suppose your application has:
-                                        src/
-                                        ├── App.jsx
-                                        ├── pages/
-                                        │   ├── Home.jsx
-                                        │   ├── Dashboard.jsx
-                                        │   ├── Profile.jsx
-                                        │   └── Settings.jsx
+```text
+src/
+├── App.jsx
+├── pages/
+│   ├── Home.jsx
+│   ├── Dashboard.jsx
+│   ├── Profile.jsx
+│   └── Settings.jsx
+```
 
 ```js
 // Instead of:
@@ -5205,6 +5502,8 @@ Because the lazy component is loaded asynchronously. While React is waiting for 
 
 
 
+
+## Component Patterns & Error Boundaries
 
 # What is Component Composition?
 Component composition means building a complex UI by combining smaller components instead of creating one huge component or relying on inheritance.
@@ -5269,11 +5568,9 @@ React prefers composition because we can build reusable components by passing be
 
 # Error Boundaries
 Error Boundary is a React component that catches JavaScript errors in its child component tree and displays a fallback UI instead of allowing the entire UI to crash.
-
-```An Error Boundary is a React component that catches errors during rendering and lifecycle execution in its child component tree and displays a fallback UI instead of allowing the affected React UI to crash.```
-
+> An Error Boundary is a React component that catches errors during rendering and lifecycle execution in its child component tree and displays a fallback UI instead of allowing the affected React UI to crash.
 # Can Error Boundaries be created using functional components?
-Traditionally, React's built-in Error Boundary mechanism requires a class component using methods such as:
+**No — not with a plain function component.** React's built-in Error Boundary mechanism still requires a class component using methods such as:
 
 getDerivedStateFromError()    --This method is used to update state when an error occurs.
 componentDidCatch()
@@ -5327,7 +5624,20 @@ function App() {
   );
 }
 
+// In practice, most projects use the `react-error-boundary` package,
+// which wraps this class so you can use it from function components:
+import { ErrorBoundary } from "react-error-boundary";
+
+<ErrorBoundary fallback={<p>Something went wrong</p>}>
+  <Dashboard />
+</ErrorBoundary>
 ```
+**Error Boundaries do NOT catch:**
+- errors inside event handlers (use try/catch there)
+- errors in async code (setTimeout, promises) outside rendering
+- errors during server-side rendering
+- errors thrown inside the error boundary itself
+
 
 # Higher-Order Component
 A Higher-Order Component is a function that accepts a React component and returns a new enhanced component with additional behavior or functionality. HOCs are mainly used for reusing cross-cutting component logic such as authentication, permissions, loading states, logging, and feature access.
@@ -5482,10 +5792,12 @@ But imagine:
 
 Tabs
  ├── Header
- │    └── Tab
- │
- └── Content
-      └── Panel
+```text
+│    └── Tab
+│
+└── Content
+     └── Panel
+```
 
 Now you may have to pass:
 
@@ -5746,6 +6058,7 @@ This improves separation of concerns, testability, readability, and reusability.
 In modern React, custom hooks have reduced the need for dedicated container components because hooks allow us to extract stateful and side-effect logic without introducing another component. However, the underlying separation between behavior and presentation is still a useful design principle.
 
 
+```text
 Container Component
        │
        │ data + callbacks
@@ -5754,6 +6067,7 @@ Presentational Component
        │
        ▼
       UI
+```
   
 This is a React Component Pattern used to separate what the component does from what the component looks like.
 
@@ -5905,8 +6219,10 @@ function App() {
 ```
 
 
+## Redux & Redux Toolkit
+
 # What is Redux ?
-React-Redux is a tool that helps you manage the state (data) of your React app in one central place. This makes your app easier to maintain and debug as it grows.
+Redux is a predictable state-management library that keeps your application's global state in one central store. **React-Redux** is the official binding library that connects that store to React components (`Provider`, `useSelector`, `useDispatch`). Today Redux is written with **Redux Toolkit (RTK)**, which removes most of the boilerplate. This makes your app easier to maintain and debug as it grows.
 
 It is based on three fundamental principles:
 
@@ -5960,7 +6276,7 @@ const cartSlice = createSlice({
   }
 });
 ```
-6. Dispatch
+5. Dispatch
 Dispatch is used to send an action to the Redux store. This triggers the reducer to update the state.
 ```js
 store.dispatch(addToCart(product));
@@ -5993,7 +6309,8 @@ Third, changes are made through pure reducer functions. A reducer receives the p
 These principles make state changes predictable and traceable. Because changes happen through dispatched actions and reducers, Redux can support powerful debugging techniques such as action history and time-travel debugging.
 
 Redux Toolkit follows these same principles while reducing boilerplate. For example, createSlice generates action creators and reducers, while Immer allows mutation-style syntax that still produces immutable state updates.
-store.getState();
+
+`store.getState()` returns the current state tree.
 
 # What is createSlice and how does it work?
 createSlice is a Redux Toolkit API that simplifies Redux state management by generating action creators and a reducer from a single configuration object containing a slice name, initial state, and reducer functions.
@@ -6495,6 +6812,7 @@ const {
 } = useGetPostsQuery();
 ```
 
+```text
 createApi()
      ↓
 Define endpoints
@@ -6503,6 +6821,7 @@ Generate hooks
      ↓
 Components call hooks
      ↓
+```
 RTK Query manages server state
 
 ```js
@@ -6801,6 +7120,8 @@ function Posts() {
 }
 ```
 
+
+## React Router v6
 
 # React Router v6
 BrowserRouter, Routes & Route — React Router v6
@@ -7110,9 +7431,11 @@ function App() {
 ```
 
 if we have query param :
+```text
 {
     id: "42",
     category: "mobile"
+```
 }
 ```js
 const location = useLocation();
@@ -7276,8 +7599,13 @@ I would use the replace prop so the unauthorized protected route isn't left in t
 
 In a real application, I would also handle the loading state while authentication is being determined, because user === null could initially mean that authentication hasn't finished checking rather than that the user is definitely logged out.
 ```js
+import { Navigate } from "react-router-dom";
 
 function ProtectedRoute({ children }) {
+  const { user, loading } = useAuth(); // e.g. from an AuthContext
+
+  if (loading) return <p>Checking session...</p>; // don't redirect before auth is known
+
   if (!user) {
     return <Navigate to="/login" replace />;
   }
@@ -7372,7 +7700,6 @@ You can use a function for className.
 >
   About
 </NavLink>
-`
 ```
 
 The function receives:
@@ -7391,6 +7718,8 @@ The function receives:
 
 
 
+
+## React + TypeScript
 
 # React + TypeScript
 With TypeScript
@@ -7438,6 +7767,7 @@ There is no Props interface at runtime.
 
 So:
 
+```text
 TypeScript
      ↓
 Checks your code
@@ -7446,6 +7776,7 @@ Compile / transpile
      ↓
 JavaScript
      ↓
+```
 Browser
 
 The browser doesn't know what an interface is.
@@ -7501,7 +7832,7 @@ function App() {
 
 # interface vs type
 # Why Prefer interface for Component Props?
-Prefer interface for component props because it supports declaration merging.
+Both `interface` and `type` work fine for props — it's mostly a team convention. `interface` is often preferred for object shapes because it can be extended with `extends` and supports declaration merging, and its error messages are usually clearer. Use `type` when you need unions, intersections or mapped types (e.g. `type Status = "idle" | "loading"`).
 ```js
 interface User {
   name: string;
@@ -7679,16 +8010,17 @@ function LoginForm() {
 ```
 
 
-Event	                                                    Type
-Input change	                              React.ChangeEvent<HTMLInputElement>
-Form submit	                                React.FormEvent<HTMLFormElement>
-Button click	                                React.MouseEvent<HTMLButtonElement>
-Mouse enter	                                React.MouseEvent<HTMLDivElement>
-Keyboard event	                          React.KeyboardEvent<HTMLInputElement>
-Focus	                                          React.FocusEvent<HTMLInputElement>
-Select change	                              React.ChangeEvent<HTMLSelectElement>
-Checkbox change	                        React.ChangeEvent<HTMLInputElement>
-Textarea change	                           React.ChangeEvent<HTMLTextAreaElement>
+| Event | Type |
+|---|---|
+| Input change | `React.ChangeEvent<HTMLInputElement>` |
+| Form submit | `React.FormEvent<HTMLFormElement>` |
+| Button click | `React.MouseEvent<HTMLButtonElement>` |
+| Mouse enter | `React.MouseEvent<HTMLDivElement>` |
+| Keyboard event | `React.KeyboardEvent<HTMLInputElement>` |
+| Focus | `React.FocusEvent<HTMLInputElement>` |
+| Select change | `React.ChangeEvent<HTMLSelectElement>` |
+| Checkbox change | `React.ChangeEvent<HTMLInputElement>` |
+| Textarea change | `React.ChangeEvent<HTMLTextAreaElement>` |
 
 
 # What is the difference between event.target and event.currentTarget in React?
@@ -7916,7 +8248,7 @@ React.FC is a TypeScript type that describes a React function component. It can 
 
 Historically, React.FC implicitly included children through React's TypeScript definitions, but that behavior was removed in the React 18 typings. Therefore, if a component accepts children, we should explicitly add children?: React.ReactNode to its props.
 
-In modern React TypeScript code, I generally prefer explicitly typed function parameters, and when useful, an explicit return type such as JSX.Element | null, because the props and return behavior are more obvious.
+In modern React TypeScript code, I generally prefer explicitly typed function parameters, and when useful, an explicit return type such as `React.JSX.Element | null` (React 19 types removed the global `JSX` namespace, so use `React.JSX.Element` instead of plain `JSX.Element`), because the props and return behavior are more obvious.
 
 Style A — React.FC
 ```js
@@ -8013,3 +8345,399 @@ not:
 children?: JSX.Element;
 
 ```
+
+
+## Modern React (18 / 19) & Advanced Concepts
+
+# What is React.StrictMode?
+`<StrictMode>` is a development-only tool that helps find bugs early. It renders nothing visible and has **no effect in production**.
+
+In development it:
+- renders components **twice** to catch impure render logic
+- runs Effects **setup → cleanup → setup** on mount to catch missing cleanups
+- warns about deprecated APIs
+```js
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+
+createRoot(document.getElementById("root")).render(
+  <StrictMode>
+    <App />
+  </StrictMode>
+);
+```
+That's why `console.log` inside a component or an Effect can appear twice in development.
+
+# What are Portals in React?
+A Portal renders a component's children into a **different DOM node** (outside the parent's DOM hierarchy) while keeping it in the same React tree — so context and event bubbling still work through the React parent.
+
+Used for modals, tooltips, dropdowns and toasts that must escape `overflow: hidden` or `z-index` stacking of their parent.
+```js
+import { createPortal } from "react-dom";
+
+function Modal({ children, onClose }) {
+  return createPortal(
+    <div className="backdrop" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        {children}
+      </div>
+    </div>,
+    document.getElementById("modal-root")   // <div id="modal-root"></div> in index.html
+  );
+}
+```
+A click inside the portal still bubbles to React ancestors (by React tree, not DOM tree).
+
+# What are concurrent rendering and transitions (useTransition)?
+React 18 can prepare multiple versions of the UI and **interrupt** less important rendering work. `useTransition` marks a state update as **non-urgent**, so urgent updates (typing, clicking) stay responsive.
+```js
+import { useState, useTransition } from "react";
+
+function SearchPage({ allItems }) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState(allItems);
+  const [isPending, startTransition] = useTransition();
+
+  function handleChange(e) {
+    setQuery(e.target.value);                 // urgent: input must update immediately
+
+    startTransition(() => {                   // non-urgent: can be interrupted
+      setResults(allItems.filter((i) => i.includes(e.target.value)));
+    });
+  }
+
+  return (
+    <>
+      <input value={query} onChange={handleChange} />
+      {isPending && <p>Updating list…</p>}
+      <List items={results} />
+    </>
+  );
+}
+```
+
+# What is useDeferredValue?
+`useDeferredValue` gives you a **lagging copy** of a value. React first re-renders with the old value (fast), then re-renders in the background with the new value. Useful when you don't control the state setter (e.g. a value coming from props).
+```js
+function SearchResults({ query }) {
+  const deferredQuery = useDeferredValue(query);
+  const isStale = query !== deferredQuery;
+
+  return (
+    <div style={{ opacity: isStale ? 0.5 : 1 }}>
+      <SlowList query={deferredQuery} />
+    </div>
+  );
+}
+```
+**useTransition vs useDeferredValue:** useTransition wraps the *state update*; useDeferredValue wraps the *value*. Neither delays by a fixed time like debounce — React renders as soon as it can.
+
+# What is useId?
+`useId` generates a **stable, unique ID** that is the same on the server and the client — safe for SSR hydration. Use it to connect labels and inputs or ARIA attributes. Don't use it for list keys.
+```js
+function EmailField() {
+  const id = useId();
+  return (
+    <>
+      <label htmlFor={id}>Email</label>
+      <input id={id} type="email" />
+    </>
+  );
+}
+```
+
+# What is useSyncExternalStore?
+It lets a component safely subscribe to an **external store** (browser APIs, Redux-like stores) without tearing during concurrent rendering. Libraries like React-Redux and Zustand use it internally.
+```js
+function subscribe(callback) {
+  window.addEventListener("online", callback);
+  window.addEventListener("offline", callback);
+  return () => {
+    window.removeEventListener("online", callback);
+    window.removeEventListener("offline", callback);
+  };
+}
+
+function useOnlineStatus() {
+  return useSyncExternalStore(subscribe, () => navigator.onLine);
+}
+```
+
+# What is the use() API in React 19?
+`use(resource)` reads the value of a **Promise** or a **Context** during render. If the promise isn't resolved yet, the component suspends and the nearest `<Suspense>` shows its fallback. Unlike other Hooks, `use` **can be called inside conditions and loops**.
+```js
+import { use, Suspense } from "react";
+
+function Comments({ commentsPromise }) {
+  const comments = use(commentsPromise);       // suspends until resolved
+  return comments.map((c) => <p key={c.id}>{c.text}</p>);
+}
+
+function Page({ commentsPromise }) {
+  return (
+    <Suspense fallback={<p>Loading comments…</p>}>
+      <Comments commentsPromise={commentsPromise} />
+    </Suspense>
+  );
+}
+
+// use() with context — allowed after an early return / inside if
+function Heading({ show }) {
+  if (!show) return null;
+  const theme = use(ThemeContext);
+  return <h1 className={theme}>Hello</h1>;
+}
+```
+⚠️ Don't create the promise inside the same component on every render — pass it from a parent, a cache, or a framework.
+
+# What are Actions, useActionState and useFormStatus (React 19)?
+React 19 lets you pass an **async function** to a form's `action` prop. React handles pending state, errors and form reset for you.
+```js
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
+
+async function saveName(prevState, formData) {
+  const name = formData.get("name");
+  if (!name) return { error: "Name is required" };
+  await api.updateName(name);
+  return { error: null, success: true };
+}
+
+function SubmitButton() {
+  const { pending } = useFormStatus();       // reads status of the parent <form>
+  return <button disabled={pending}>{pending ? "Saving…" : "Save"}</button>;
+}
+
+function NameForm() {
+  const [state, formAction, isPending] = useActionState(saveName, { error: null });
+
+  return (
+    <form action={formAction}>
+      <input name="name" />
+      <SubmitButton />
+      {state.error && <p>{state.error}</p>}
+    </form>
+  );
+}
+```
+
+# What is useOptimistic (React 19)?
+`useOptimistic` shows the expected result **immediately** while an async request is in progress, and automatically falls back to the real state when it finishes (or fails).
+```js
+function Messages({ messages, sendMessage }) {
+  const [optimisticMessages, addOptimistic] = useOptimistic(
+    messages,
+    (current, newText) => [...current, { text: newText, sending: true }]
+  );
+
+  async function formAction(formData) {
+    const text = formData.get("text");
+    addOptimistic(text);          // UI updates instantly
+    await sendMessage(text);      // real request
+  }
+
+  return (
+    <>
+      {optimisticMessages.map((m, i) => (
+        <p key={i}>{m.text} {m.sending && <small>(sending…)</small>}</p>
+      ))}
+      <form action={formAction}>
+        <input name="text" />
+      </form>
+    </>
+  );
+}
+```
+
+# CSR vs SSR vs SSG vs ISR?
+| | How HTML is produced | Pros | Cons | Example |
+|---|---|---|---|---|
+| **CSR** (Client-Side Rendering) | Browser downloads JS, React builds the UI | Simple hosting, rich interactivity | Slower first paint, weaker SEO | Vite + React SPA |
+| **SSR** (Server-Side Rendering) | Server renders HTML on **every request** | Fast first paint, SEO, fresh data | Server cost, slower TTFB under load | Next.js dynamic pages |
+| **SSG** (Static Site Generation) | HTML generated at **build time** | Fastest, CDN-cacheable | Data can go stale; rebuild to update | Blogs, docs |
+| **ISR** (Incremental Static Regeneration) | Static pages re-generated in the background after a time | Static speed + periodic freshness | Slightly stale data | Next.js `revalidate` |
+
+# What is hydration, and what causes hydration errors?
+**Hydration** is when React on the client attaches event handlers and state to HTML that was already rendered on the server, instead of re-creating the DOM.
+```js
+import { hydrateRoot } from "react-dom/client";
+hydrateRoot(document.getElementById("root"), <App />);
+```
+A **hydration mismatch** happens when the client's first render produces different HTML than the server, e.g.:
+- using `Date.now()`, `Math.random()` or `new Date().toLocaleString()` during render
+- reading `window` / `localStorage` during render (doesn't exist on the server)
+- invalid HTML nesting such as `<p><div></div></p>`
+
+Fix: render the same output on both sides and move browser-only logic into `useEffect` (which only runs on the client).
+
+# What are React Server Components (RSC)?
+Server Components run **only on the server** (at build or request time). Their code is never sent to the browser, so they can access the database or file system directly and reduce JS bundle size. Client Components (marked with `"use client"`) run in the browser and can use state, effects and event handlers.
+```js
+// app/products/page.jsx  — Server Component (default in Next.js App Router)
+import AddToCart from "./AddToCart";
+
+export default async function ProductsPage() {
+  const products = await db.product.findMany();   // runs on the server only
+  return products.map((p) => (
+    <div key={p.id}>
+      {p.name} <AddToCart id={p.id} />
+    </div>
+  ));
+}
+
+// app/products/AddToCart.jsx — Client Component
+"use client";
+import { useState } from "react";
+
+export default function AddToCart({ id }) {
+  const [added, setAdded] = useState(false);
+  return <button onClick={() => setAdded(true)}>{added ? "Added" : "Add"}</button>;
+}
+```
+| Server Component | Client Component |
+|---|---|
+| No useState / useEffect / event handlers | Can use all Hooks and events |
+| Can be `async` and fetch data directly | Fetches via effects / libraries |
+| Code not shipped to the browser | Code shipped to the browser |
+| Can render Client Components | Cannot import Server Components (can receive them as children) |
+
+# What is list virtualization (windowing)?
+Rendering 10,000 rows creates 10,000 DOM nodes and is slow. **Virtualization** renders only the rows visible in the viewport (plus a small buffer) and swaps them as you scroll.
+```js
+import { FixedSizeList as List } from "react-window";
+
+function BigList({ items }) {
+  return (
+    <List height={500} itemCount={items.length} itemSize={40} width="100%">
+      {({ index, style }) => (
+        <div style={style}>{items[index].name}</div>   // style positions the row
+      )}
+    </List>
+  );
+}
+```
+Libraries: `react-window`, `react-virtuoso`, `@tanstack/react-virtual`.
+
+# How do you find and fix performance problems in React?
+1. **Measure first** with the React DevTools **Profiler** — record an interaction and see which components rendered, why, and how long they took.
+2. Common fixes:
+   - keep state as **local** as possible (lift it only when needed) so fewer components re-render
+   - `React.memo` + stable props (`useMemo` / `useCallback`) for expensive children
+   - split large contexts; memoize the Provider `value`
+   - virtualize long lists
+   - code-split routes and heavy components with `lazy()`
+   - avoid creating components inside other components (it remounts them every render)
+   - use `useTransition` / `useDeferredValue` for heavy, non-urgent updates
+3. Measure again to confirm the improvement.
+
+```js
+// The <Profiler> API can also log render timings programmatically
+<Profiler id="Sidebar" onRender={(id, phase, actualDuration) => {
+  console.log(id, phase, actualDuration);
+}}>
+  <Sidebar />
+</Profiler>
+```
+
+# What is TanStack Query (React Query), and how is it different from Redux?
+TanStack Query manages **server state** (data that lives on the server): fetching, caching, deduplication, background refetching, retries, pagination and cache invalidation. Redux/Zustand manage **client state** (UI state you own: theme, modals, cart draft).
+```js
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+
+function Users() {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["users"],
+    queryFn: () => fetch("/api/users").then((r) => r.json()),
+    staleTime: 60_000          // treat data as fresh for 1 minute
+  });
+
+  const queryClient = useQueryClient();
+  const addUser = useMutation({
+    mutationFn: (user) => fetch("/api/users", { method: "POST", body: JSON.stringify(user) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["users"] }) // refetch list
+  });
+
+  if (isLoading) return <p>Loading…</p>;
+  if (error) return <p>{error.message}</p>;
+  return data.map((u) => <p key={u.id}>{u.name}</p>);
+}
+```
+RTK Query (covered above) solves the same problem inside the Redux ecosystem.
+
+# What is Zustand?
+Zustand is a small state-management library: a store is a hook, there's no Provider, and components subscribe to **slices** of state with selectors, so they re-render only when that slice changes.
+```js
+import { create } from "zustand";
+
+const useCartStore = create((set) => ({
+  items: [],
+  addItem: (item) => set((state) => ({ items: [...state.items, item] })),
+  clear: () => set({ items: [] })
+}));
+
+function CartCount() {
+  const count = useCartStore((state) => state.items.length); // subscribes only to this
+  return <span>{count}</span>;
+}
+```
+
+# How do you test React components?
+Use **React Testing Library (RTL)** with Jest or Vitest. Test what the **user sees and does**, not implementation details (state names, internal functions).
+```js
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import Counter from "./Counter";
+
+test("increments the count when clicked", async () => {
+  render(<Counter />);
+
+  const button = screen.getByRole("button", { name: /count: 0/i });
+  await userEvent.click(button);
+
+  expect(screen.getByRole("button", { name: /count: 1/i })).toBeInTheDocument();
+});
+```
+- `getBy…` throws if not found, `queryBy…` returns null, `findBy…` waits (async)
+- Prefer queries by role / label / text over test IDs
+- Mock network calls with **MSW** (Mock Service Worker)
+
+# Why shouldn't you define a component inside another component?
+Because every render of the parent creates a **new component function**. React sees a different `type`, so it unmounts the old one and mounts a new one — losing its state and focus, and wasting work.
+```js
+function Parent() {
+  // ❌ new Input type every render → input loses focus on every keystroke
+  function Input() {
+    const [v, setV] = useState("");
+    return <input value={v} onChange={(e) => setV(e.target.value)} />;
+  }
+  return <Input />;
+}
+
+// ✅ define it at module level
+function Input() { /* ... */ }
+function Parent() { return <Input />; }
+```
+
+# What is the difference between useEffect and event handlers for side effects?
+- Put logic in an **event handler** when it is caused by a specific user action (submit, click, "buy").
+- Use an **Effect** only to **synchronize** with something external because the component is displayed (subscriptions, connecting to a socket, syncing with a non-React widget).
+
+Common mistakes React's docs call out: using an Effect to compute derived data (just calculate it during render), to reset state on a prop change (use a `key` instead), or to send a POST request after a button click (do it in the handler).
+```js
+// ❌ unnecessary Effect + extra render
+const [fullName, setFullName] = useState("");
+useEffect(() => setFullName(first + " " + last), [first, last]);
+
+// ✅ derive during render
+const fullName = first + " " + last;
+```
+
+# What are Higher-Order Components vs Render Props vs Custom Hooks?
+All three share logic between components:
+| Pattern | How | Downsides |
+|---|---|---|
+| **HOC** | `withAuth(Component)` returns a wrapped component | Wrapper hell, prop name collisions, harder to type |
+| **Render Props** | `<Mouse render={(pos) => …} />` | Deep nesting ("callback pyramids") |
+| **Custom Hooks** | `const pos = useMouse()` | Can't render UI by themselves (just logic) |
+
+In modern React, **custom Hooks** are the default choice for sharing stateful logic; HOCs and render props are still used by some libraries.
