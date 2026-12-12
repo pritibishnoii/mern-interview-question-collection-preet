@@ -28,4 +28,7 @@ for(var i=0;i<3;i++){
 
 for (var i = 0; i < 3; i++) {
   setTimeout((j) => console.log(j), 0, i);
-}
+}//
+
+
+
