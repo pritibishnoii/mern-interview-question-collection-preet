@@ -572,6 +572,85 @@ if (true) {
 console.log(x); // ReferenceError
 ```
 
+```js
+
+// Functions are fully hoisted" is true for function declarations ✅
+
+// Where it went wrong: there are two different kinds of function in this code, and they are hoisted differently.
+sayHello();// 
+
+// function sayHello(){
+//   console.log("hello i am hoisted")
+// }
+
+var sayHello= function(){
+  console.log("hello")
+}
+
+
+function sayHi() { ... }               // 1. function DECLARATION  (declarations are hosted fully )
+var sayBye = function () { ... };      // 2. function  expression 
+
+
+
+Creation phase (memory):
+Name	       Stored value
+sayHi	        the whole function ✅
+sayBye	undefined (it's just a var)
+
+
+
+Execution phase:
+
+sayHi() → the function is already in memory → prints Hi ✅
+sayBye() → sayBye is undefined, so this is effectively undefined() → TypeError: sayBye is not a function ❌
+Execution stops, and the remaining lines never run.
+
+
+
+
+Why it's a TypeError and not a ReferenceError? 
+
+ReferenceError:  	the variable can't be found or accessed (undeclared, or in the TDZ)
+
+TypeError:	the variable exists, but you used it the wrong way (calling undefined as a function)
+
+
+sayBye exists and its value is undefined. Calling undefined is a type problem, so you get a TypeError.
+
+What if it were let or const?
+
+sayBye();
+const sayBye = () => console.log('Bye');
+// ReferenceError: Cannot access 'sayBye' before initialization  (TDZ)
+
+
+
+How it's written	Calling it early gives you
+function f() {}	✅ works
+var f = function () {}	❌ TypeError: f is not a function
+let/const f = () => {}	❌ ReferenceError (TDZ)
+
+
+functions are hoisted" is only true for declarations. A function expression follows the hoisting rules of the variable it's stored in.
+
+Hi, then TypeError: sayBye is not a function. sayHi is a declaration, so it's fully hoisted. sayBye is a var expression, so it's undefined when called.
+
+
+
+
+
+var a = 1;
+function test() {
+  console.log(a);
+  var a = 2;
+}
+test();
+
+undefined. The function's own var a is hoisted to the top of the function as undefined and shadows the global a, so the scope chain never reaches the global 1.
+
+```
+
 ### 4. What is hoisting in JavaScript, and what happens when you access a var variable before its declaration?
 
 [↑ Back to top](#table-of-contents)
@@ -737,7 +816,7 @@ Second console → 20
 ```
 
 #  What is Temporal Dead Zone? 
-Temporal Dead Zone is the period between entering a scope where a let or const binding exists and the point where its declaration is executed. During this period the binding is uninitialized, so accessing it throws a ReferenceError. let and const are therefore hoisted in the sense that their bindings are created before execution, but unlike var, they are not initialized with undefined.
+The Temporal Dead Zone is the stretch of time between the start of a scope and the line where a let/const variable is declared. During that time the variable already exists (it's hoisted), but you can't touch it. Any read or write throws a ReferenceError.
 
 Why does TDZ exist?
 ```js
@@ -753,6 +832,16 @@ The declaration is executed
 It prevents you from accidentally using a variable before it has been initialized.
 
 ```javascript
+
+{
+  // ─── TDZ for 'a' starts here ───
+  console.log(a);   // ❌ ReferenceError: Cannot access 'a' before initialization
+  a = 5;            // ❌ ReferenceError
+  // ─── TDZ ends here ───
+  let a = 10;       // a is initialized now
+  console.log(a);   // ✅ 10
+}
+
 {
   // TDZ is the time during which the lexical binding exists but hasn't been initialized.
     // TDZ starts 
@@ -785,22 +874,53 @@ Initialization
  ↓
 Can access
 ```
-let and const declarations are hoisted, but their bindings are not initialized until execution reaches the declaration. The period between entering the scope and reaching the declaration is called the Temporal Dead Zone (TDZ).
-
-Scope starts
-     ↓
-age exists as age binding
-     ↓
-❌ NOT initialized
-     ↓
-     TDZ
-     ↓
-let age = 25
-     ↓
-age becomes initialized
+```js
+ ## How it happens: the 2 phases
+Before running a scope, javascript first scans it and creates all it's variables. Then it runs the code line by line
 
 
-So when JavaScript encounters:
+
+# Phase 1: Creation(hoisting)
+var : created and set to undefined
+let/ const :  created but uninitialized, so it's in the TDZ
+function declaration:  created with the full function
+
+# Phase 2: execution 
+var  : usable at any point
+let /const :  usable only after its declaration line
+function declaration :  usable at any point
+
+So let/const are hoisted. They're just not initialized. That's why the error says "before initialization" and not "is not defined".
+
+```
+
+# Why the TDZ exists ? 
+To catch bugs early. With var , using a variable too early silently gives undefined, and the bug spreads:
+```js
+console.log(total*2) // NaN , with no error, hard to track down
+var total=20;
+```
+With 'let' , you get a loud,clear error right where the mistake is,.
+
+To make const make sense. A 'const' must only ever hold one value. if it started as 'undefined' like 'var' . it would have two values (undefined ,then the real one).The TDZ ensures nobody can ever see a const before its real value
+
+
+To make shadowing behave correctly
+```js
+let x="outer";
+
+{
+  console.log(x) // RefrenceError, Not 'outer'
+  let x= "inner"
+}
+```
+
+The inner 'x' already owns this block from its first line, so javascript won't quietly use the outer one . Silently mixing up the two variables would be a nasty bug , and the TDZ prevents it . This is also why ' function show(count=count)' from th last ans fails.
+
+it encourages good habits: declare first, use later.
+
+"let, const and class are hoisted but not initialized. The time from the start of the scope until the declaration runs is the Temporal Dead Zone, and touching the variable there throws a ReferenceError. It exists to catch use-before-declare bugs that var hides by giving undefined, and to guarantee that a const is never seen without its value."
+
 ```js
 console.log(age); //it finds the binding, but the binding is still uninitialized.  Therefore: Reference Error
 ```
@@ -929,18 +1049,123 @@ outer();
 ### 5. What is variable shadowing?
 
 [↑ Back to top](#table-of-contents)
-Variable shadowing occurs when a variable declared in an inner scope has the same name as a variable in an outer scope. The inner variable takes precedence within that scope and hides the outer variable.
+"Shadowing is when an inner scope declares a variable with the same name as an outer one, so the inner one hides the outer inside that scope. With let/const the outer variable is untouched. Declaring var inside a block when the outer scope already has let with that name is illegal shadowing, because var moves up and clashes with it."
+
 
 ```js
-let x = 10;
+let name = 'Outer';
 
-function test() {
-    let x = 20; // LOCAL x 
-    console.log(x); // 20
+function greet() {
+  let name = 'Inner';   // shadows the outer 'name'
+  console.log(name);    // 'Inner'
 }
-test();
+
+greet();
+console.log(name);      // 'Outer', untouched
+```
+These are two different variables that happen to share a name. Changing the inner one never affects the outer one.
+
+
+Shadowing in a block
+
+```js
+let x=10;
+{
+  let x=20; // new x , only inside this block
+  console.log(x)//20
+}
+console.log(x) // 10 
 ```
 
+
+The 'var' trap: no block scope, so no shadowing
+```js
+var x=10;
+{
+  var x=20; // Not a new variable: it's the same x (function scope)
+}
+console.log(x) // 20 the outer value was overwritten
+```
+```js
+// var  no block scope ,so no shadowing
+var x= 10;
+
+{
+  var x=20 // not a new variable it;s the same x {function scope}
+}
+console.log(x)// 20 the outer value was overwritten
+
+
+
+// illegal shadowing (a common )
+
+let a=1;
+{
+  var a=2; //SyntaxError: Identifier 'a' has already been declared
+}
+console.log(a) //SyntaxError: Identifier 'a' has already been declared
+// Why? var ignores the block and moves up to the outer scope, where let a already exists. Two declarations then clash in the same scope.
+// The reverse is fine:
+var b=1;
+{
+  let b=2; // legal : let stays inside the block
+}
+//  The same var/let clash happens inside functions, but there it is legal, because var can't escape a function:
+ 
+let c=1;
+function f(){
+  var c=2;// fine: this var stays inside f's scope
+}
+
+// Function parameters shadow too
+let count =100;
+function show(count){ // the parameter shadow the outer count
+  console.log(count)
+}
+show(5)// 5
+
+
+
+let count = 100;
+function show(count) {
+  console.log(count);
+}
+show();   // undefined
+
+// Why Not 100?  The parameter count always exists inside the function, even when you pass nothing . A missing argument is simply set ti 'undefined' The local 'count' still shadows the outer one , so javascript never looks at the outer 100
+
+// show()  →  local count = undefined  →  found locally, stop searching
+//                                         (the outer count = 100 is never checked)
+
+// Compaire: no paramenter ,so no shadowing 
+
+let count  =100;
+function show(){
+  console.log(count) // no local, so it looks outward
+}
+show()//100
+
+
+
+// want a fallback?  use a default parameter
+let countt =100;
+function show(countt=20){
+console.log(countt)
+}
+show()// 20
+show(5)// 5
+show(undefined) // 20 (only undefind triggers the default)
+show(null) //   null : null does not trigger the default
+
+
+
+// This one is a classic trap
+let count = 100;
+function show(count = count) { }   // ❌ ReferenceError
+show();
+
+// The default value count refers to the parameter itself, which is still in its TDZ at that point. It does not refer to the outer count.
+```
 ### 6. Function Declaration vs Function Expression Hoisting
 
 [↑ Back to top](#table-of-contents)
