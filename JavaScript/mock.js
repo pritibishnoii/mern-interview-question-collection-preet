@@ -522,18 +522,18 @@ var b = 1;
 //   name: "vipin",
 //   members: ["A", "B"],
 //   show() {
-    // regular function inside foreach
-    // Inside show(), this refers to team.
-    // The regular callback has its own this.
-    // forEach() doesn't automatically pass team as this.
-    // this.members.forEach(function (m) {
-    //   console.log(this.name, m);
-    // }); //
-    // // lets use aarow function here
-    // this.members.forEach((m) => console.log(this.name, m)); //  The arrow function inherits this from its surrounding function, show()
+// regular function inside foreach
+// Inside show(), this refers to team.
+// The regular callback has its own this.
+// forEach() doesn't automatically pass team as this.
+// this.members.forEach(function (m) {
+//   console.log(this.name, m);
+// }); //
+// // lets use aarow function here
+// this.members.forEach((m) => console.log(this.name, m)); //  The arrow function inherits this from its surrounding function, show()
 
-    // Can we achieve the same using a regular function?
-    // Yes! forEach() accepts a second argument called thisArg.
+// Can we achieve the same using a regular function?
+// Yes! forEach() accepts a second argument called thisArg.
 //     this.members.forEach(function (m) {
 //       console.log(this.name, m);
 //     }, this);
@@ -643,22 +643,66 @@ var b = 1;
 //   console.log("i want to acquire new technical skills.");
 // })
 
-const city = "Indore";
+// const city = "Indore";
 
-function outer() {
-  const name = "Asha";
-  function inner() {
-    const age = 25;
-    console.log(name, city); // Asha Indore
-  }
-  inner();
-  console.log(age)
-}
-outer();
-// console.log(age)
+// function outer() {
+//   const name = "Asha";
+//   function inner() {
+//     const age = 25;
+//     console.log(name, city); // Asha Indore
+//   }
+//   inner();
+//   console.log(age)
+// }
+// outer();
+// // console.log(age)
 
 // Using the code above, what happens if we add this line at the end of outer, right after inner()?
 
 // console.log(age);
 
 // Give the output or the exact error, and explain it using outer reference.
+
+// function Car(brand) {
+//   this.brand = brand;
+// }
+// Car.prototype.drive = function () {
+//   return this.brand + " chal rahi hai";
+// };
+
+// const c = new Car("Tata");
+
+// console.log(c.drive()); // ?
+// console.log(c.hasOwnProperty("drive")); // ?
+// console.log(Object.getPrototypeOf(c) === Car.prototype); // ?
+// console.log(c.prototype);
+
+function Car(brand) {
+  this.brand = brand;
+}
+Car.prototype.drive = function () {
+  return "prototype wali drive";
+};
+
+const c = new Car("Tata");
+c.drive = function () {
+  return "apni drive";
+};
+
+console.log(c.drive()); // ?
+console.log(c.hasOwnProperty("drive")); // ?
+delete c.drive;
+delete c.drive;
+console.log(c.drive()); // ?
+
+console.log("hi".__proto__ === String.prototype);
+console.log((5).__proto__ === Number.prototype);
+// "Array literal [1, 2] andar se new Array jaisa hi object banata hai, aur engine uska [[Prototype]] Array.prototype par set kar deta hai. Isliye arr.__proto__ === Array.prototype true hai, aur har array ko map, push jaise methods milte hain.
+
+
+arr=[1,2]
+console.log(arr.__proto__.__proto__ === Object.prototype); // ?true
+console.log(Array.prototype.__proto__.__proto__); // ? null
+console.log(arr.prototype); //undefined
+console.log(Array.prototype)// object(0)[]
+console.log(Array.prototype.__proto__)//[Object: null prototype] {}

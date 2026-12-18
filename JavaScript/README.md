@@ -2940,17 +2940,220 @@ console.log(a.n);   // 5: not affected
 
 
 // An object is a collection of key–value pairs used to group related data and behaviour. Objects are stored by reference, so assigning one to another variable copies the reference, not the object
+
+
+
+
+const p1 = { name: 'Asha' };
+const p2 = p1;
+const p3 = { name: 'Asha' };
+
+p2.name = 'Ravi';
+
+console.log(p1.name);     // line A
+console.log(p1 === p2);   // line B
+console.log(p1 === p3);   // line C
+// What do lines A, B and C print, and why? 
+Line A ✅ Ravi: p1 and p2 point to the same object.
+
+Line B ❌ It's true. Your rule is right, that === compares references, but follow it through: p2 = p1 copied the reference, so both hold the same one. Same reference means true.
+
+Line C ✅ false: p3 is a separate object. (By this point the contents differ too, since p1.name is now Ravi. But even with identical contents, it would be false.)
+
+
 ```
 
 
 ### 34. Objects, Prototypes & this
+```js
+// objects reference se copy hote hain, aur this call se decide hota hai.
+const user1 = {
+  name: 'Asha',
+  getName() {
+    return this.name;
+  }
+};
+
+const user2 = { name: 'Ravi', getName: user1.getName };
+const user3 = user1;
+user3.name = 'Meera';
+
+console.log(user1.getName());   // line A
+console.log(user2.getName());   // line B    
+
+Output
+Meera    ← line A
+Ravi     ← line B
+
+Two ideas decide this: objects are copied by reference, and this comes from the call.
+
+Step 1: create user1
+user1 ──► Object #1 { name: 'Asha', getName: fn }
+
+getName is stored once, as a function inside Object #1.
+
+Step 2: create user2
+const user2 = { name: 'Ravi', getName: user1.getName };
+
+This is a new object, Object #2. user1.getName is only read here, not called, so user2 gets a reference to the same function:
+
+user1 ──► Object #1 { name: 'Asha', getName ─┐ }
+                                             ├──► the same function
+user2 ──► Object #2 { name: 'Ravi', getName ─┘ }
+
+The function doesn't carry user1 with it. It has no fixed this.
+
+Step 3: user3 = user1
+const user3 = user1;
+
+⚠️ This does not copy the object. It copies the reference (the address), so user1 and user3 now point to the same object:
+
+user1 ──┐
+        ├──► Object #1 { name: 'Asha' }
+user3 ──┘
+Step 4: user3.name = 'Meera'
+
+user3 points to Object #1, so Object #1 changes, and user1 sees the change too:
+
+user1 ──┐
+        ├──► Object #1 { name: 'Meera' }   ✏️
+user3 ──┘
+
+user3 is a const, but that's fine: const locks the binding, not the object's properties.
+
+Step 5: line A, user1.getName()
+
+user1 is before the dot, so this = Object #1, and this.name is 'Meera'.
+
+Step 6: line B, user2.getName()
+
+It's the same function, but now user2 is before the dot, so this = Object #2, and this.name is 'Ravi'.
+
+The function was originally written in user1, but that doesn't matter. Only the call decides this.
+
+
+
+
+const variable ek address (pata) rakhta hai, object khud nahi. const sirf ye kehta hai ki ye address kabhi nahi badlega. Us address par jo object rakha hai, uske andar ki cheezein badal sakti hain.
+
+Memory mein kya hota hai
+const user = { name: "Asha" };
+Variable           Heap memory
+┌──────────┐      ┌───────────────────┐
+│ user     │ ───► │ { name: "Asha" }  │
+│ 🔒 locked│      │ ✏️ badal sakta hai│
+└──────────┘      └───────────────────┘
+
+🔒 ye arrow (binding) lock hai. Object ke andar ka data lock nahi hai.
+
+
+
+Example 1: object ke andar badlav ✅
+const user = { name: "Asha" };
+
+user.name = "Meera";   // ✅ property badli
+user.age = 25;         // ✅ nayi property
+delete user.name;      // ✅ property hatayi
+
+console.log(user);     // { age: 25 }
+
+Teeno mein user wahi object point kar raha hai. Sirf andar badla.
+
+Example 2: naya object dena ❌
+const user = { name: "Asha" };
+user = { name: "Meera" };   // ❌ TypeError: Assignment to constant variable
+
+Yahan tum user ko naye object (naye address) par point karwana chahte ho. Yahi const rokta hai.
+
+
+Example 3: array bhi object hai
+const nums = [1, 2];
+nums.push(3);     // ✅ [1, 2, 3]
+nums[0] = 100;    // ✅ [100, 2, 3]
+nums = [9];       // ❌ TypeError
+Example 4: number ya string
+const age = 25;
+age = 26;   // ❌ TypeError
+
+Number ke andar koi "property" nahi hoti jise badla ja sake. Badalne ka ek hi tareeka hai: naya value dena, aur wahi const rokta hai. Isliye primitives const ke saath poore fixed lagte hain.
+
+
+
+const user1 = { name: "Asha" };
+const user3 = user1;      // dono ke paas same address
+user3.name = "Meera";     // ✅ address wahi, sirf andar badla
+console.log(user1.name);  // "Meera"
+Object ko sach mein lock karna ho toh
+const user = Object.freeze({ name: "Asha" });
+user.name = "Meera";   // ignore ho jaata hai (strict mode mein TypeError)
+console.log(user.name);   // "Asha"
+
+
+
+⚠️ freeze shallow hai. Nested object abhi bhi badal sakta hai:
+
+const obj = Object.freeze({ info: { city: "Delhi" } });
+obj.info.city = "Pune";   // ✅ chal jaata hai
+
+
+
+const variable ko re-assign hone se rokta hai, value ko immutable nahi banata. Object ya array ki properties badal sakte hain, kyunki variable wahi object point karta rehta hai. Object ko lock karna ho toh Object.freeze use karte hain, jo shallow hota hai."
+
+
+
+
+
+const user1 = {
+  name: 'Asha',
+  getName() { return this.name; }
+};
+
+const user2 = { name: 'Ravi', getName: user1.getName() };   // 👈 () laga diya
+const user3 = user1;
+user3.name = 'Meera';
+
+console.log(user1.getName());   // line A
+console.log(user2.getName());   // line B
+Output
+Meera
+TypeError: user2.getName is not a function
+() lagane se kya badla?
+
+
+
+Step by step
+Step 1: user2 banate waqt function turant chala
+getName: user1.getName()
+
+Ye call abhi, isi line par hua. Dot ke left mein user1 hai, toh this = user1. Us waqt user1.name = 'Asha' tha, toh result 'Asha' aaya.
+
+Ab user2 ban gaya:
+
+user2 = { name: 'Ravi', getName: 'Asha' }   // 👈 function nahi, sirf string
+Step 2: user1 ka naam badla
+user3.name = 'Meera';
+
+user1 ka object badal gaya. Lekin user2.getName mein jo 'Asha' string pehle hi save ho chuki thi, wo nahi badlegi. Wo ek alag value hai, user1 se juda hua link nahi.
+
+Step 3: line A
+
+user1.getName() → this = user1 → 'Meera' ✅ (pehle jaisa hi)
+
+Step 4: line B
+user2.getName()   →   'Asha'()
+
+'Asha' ek string hai, aur string ko call nahi kar sakte. Isliye TypeError: user2.getName is not a function.
+
+(Variable user2 exist karta hai aur access ho raha hai. Galti uski value ko call karne mein hai, isliye ReferenceError nahi, TypeError.)
+```
 
 ### 35. What is [[Prototype]]?
 
 [↑ Back to top](#table-of-contents)
-JavaScript object has an internal [[Prototype]] slot. It stores a reference to another object—or null. When JavaScript can't find a property on the current object, it follows this reference to search the prototype chain
 
-Every JavaScript object has an internal [[Prototype]] slot that points to another object or null. When we access a property, JavaScript first checks the object's own properties. If the property isn't found, it follows the object's [[Prototype]] and continues searching up the prototype chain until the property is found or the chain reaches null. This mechanism enables prototype-based inheritance and property sharing between objects.
+[[Prototype]] is a hidden internal link that every object has to another object, or to null.
+
+When you read a property  that the object doesn't have (JavaScript first checks the object's own properties), JavaScript follows this link(object's [[Prototype]] ) and looks there. It continues until it finds the property or reaches null. This is the prototype chain.This mechanism enables prototype-based inheritance and property sharing between objects.
 
 object
    |
@@ -2964,6 +3167,65 @@ another object
    |
    ↓
 null
+
+```js
+const animal = {
+  eats: true,
+  walk() { return 'walking'; }
+};
+
+const dog = Object.create(animal);   // dog's [[Prototype]] is animal
+dog.barks = true;
+
+dog.barks;   // true       found on dog
+dog.eats;    // true       not on dog, found on animal
+dog.walk();  // 'walking'  found on animal
+dog.fly;     // undefined  not found anywhere
+
+
+dog { barks }  →  animal { eats, walk }  →  Object.prototype { toString, ... }  →  null
+
+
+You can't write [[Prototype]] directly
+
+The double square brackets mean it's an internal slot. To reach it:
+
+
+
+Way	Notes
+Object.getPrototypeOf(dog)	✅ the recommended way to read it
+Object.create(animal)	✅ creates an object with a chosen prototype
+dog.__proto__	⚠️ older; works, but avoid it in new code
+
+
+
+
+const arr = [1, 2, 3];
+arr.map(...);   // arr has no map of its own; it comes from Array.prototype
+
+
+arr  →  Array.prototype { map, filter, push, ... }  →  Object.prototype  →  null
+
+
+
+const animal = { eats: true };
+const dog = Object.create(animal);
+
+dog.eats = false;
+
+console.log(dog.eats);      // line A
+console.log(animal.eats);   // line B
+What do lines A and B print? Does writing dog.eats = false change animal?
+
+It doesn't change the animal's object eat property. It's it added a new property for the dog object, that is that value holds false. So the dog dot eat will print false, and animal dot eat will print true.
+
+
+false
+true
+writing a property always goes to the object itself and never changes the prototype. Reading a property is what follows the chain.
+
+That has a name: property shadowing. dog.eats now hides animal.eats, just as an inner let hides an outer variable.
+```
 
 This is the foundation of prototype chain
 
@@ -2982,6 +3244,309 @@ console.log(Object.getPrototypeOf(obj));
 // gives:👇
 
 Object.prototype
+
+
+
+[[Prototype]]: har object ka hidden link
+
+Har object ke andar ek chhupa hua link hota hai jo uske parent object ki taraf point karta hai.
+
+const animal = { eats: true };
+const dog = Object.create(animal);   // dog.[[Prototype]] = animal
+dog.barks = true;
+
+dog.barks;   // true  ← dog ki apni property
+dog.eats;    // true  ← dog mein nahi mili, toh animal mein dhoondha
+dog { barks } ──[[Prototype]]──► animal { eats } ──► Object.prototype ──► null
+Isi chain ko prototype chain kehte hain. Ye scope chain jaisi hai, par properties ke liye, variables ke liye nahi.
+
+[[ ]] ka matlab hai internal slot. Code mein obj.[[Prototype]] aise likh nahi sakte:
+
+Object.getPrototypeOf(dog) === animal;   // true ✅ (recommended)
+dog.__proto__ === animal;                // true (purana tareeka)
+
+
+prototype: function ki normal property
+
+Har normal function ke saath ek prototype naam ka object apne aap banta hai. Jab tak tum new use nahi karte, wo kuch nahi karta.
+
+
+
+function User(name) {
+  this.name = name;
+}
+User.prototype.greet = function () {
+  return "Hi " + this.name;
+};
+
+const asha = new User("Asha");
+asha.greet();   // "Hi Asha"
+new ka kaam (yahan dono milte hain):
+
+1. Naya khaali object banao               {}
+2. Uska [[Prototype]] = User.prototype    ← connection yahan banta hai
+3. this = naya object, User() chalao      { name: "Asha" }
+4. Object return karo
+asha { name } ──[[Prototype]]──► User.prototype { greet } ──► Object.prototype ──► null
+Object.getPrototypeOf(asha) === User.prototype;   // true
+Ek line mein: User.prototype wo object hai jo new User() se bane har object ka [[Prototype]] banega.
+
+3. Sabse bada confusion
+User.prototype === Object.getPrototypeOf(User);   // false ❗
+User.prototype → User se bane objects ka parent
+Object.getPrototypeOf(User) → User function khud ka parent, jo Function.prototype hai
+asha.prototype;   // undefined  ← normal object ke paas prototype property nahi hoti
+
+
+
+4. Kya hai kiske paas
+	.prototype hai?	[[Prototype]] hai?
+Normal object {}	❌	✅
+Normal function	✅	✅
+Class	✅	✅
+Arrow function	❌ (isliye new nahi chalta)	✅
+
+
+5. Prototype par method kyun rakhte hain?
+const a = new User("Asha");
+const b = new User("Ravi");
+a.greet === b.greet;   // true ✅ memory mein ek hi function
+
+
+greet har object mein copy nahi hota. Sab objects chain ke through wahi ek function share karte hain, aur this batata hai kaun sa object hai.
+
+
+6. Class bhi andar se yahi hai
+class User {
+  constructor(name) { this.name = name; }
+  greet() { return "Hi " + this.name; }   // apne aap User.prototype par jaata hai
+}
+typeof User;                     // "function"
+typeof User.prototype.greet;     // "function"
+
+Class sirf syntax hai. Andar se wahi function + prototype system chalta hai.
+
+
+[[Prototype]] har object ka hidden link hai jo prototype chain banata hai, aur property na milne par lookup wahan jaata hai. prototype sirf functions ki ek normal property hai. new Fn() se bane object ka [[Prototype]] Fn.prototype set hota hai. Methods prototype par rakhne se saare instances ek hi copy share karte hain.
+
+
+
+function Car(brand) { this.brand = brand; }
+Car.prototype.drive = function () { return this.brand + " chal rahi hai"; };
+
+const c = new Car("Tata");
+
+console.log(c.drive());                                   // ?
+console.log(c.hasOwnProperty("drive"));                   // ? 
+console.log(Object.getPrototypeOf(c) === Car.prototype);  // ?
+console.log(c.prototype);
+
+
+Tata chal rahi hai 
+false 
+true 
+undefined
+
+false kyun?
+
+false kyun?
+hasOwnProperty poochta hai: “kya ye property is object ki APNI hai?” Ye prototype chain mein nahi dekhta.
+
+c { brand: "Tata" } ──[[Prototype]]──► Car.prototype { drive }
+     ↑ apni property                        ↑ drive yahan hai, c mein nahi
+c.hasOwnProperty("brand");   // true  ← constructor mein this.brand se bana
+c.hasOwnProperty("drive");   // false ← Car.prototype par hai
+"drive" in c;                // true  ← in poori chain dekhta hai
+
+
+
+
+
+c.drive() chal gaya kyunki method call chain mein dhoondhta hai. Iska matlab ye nahi ki drive c ka apna hai.
+
+Mazedaar baat: hasOwnProperty bhi c ka apna nahi hai. Wo Object.prototype se aata hai:
+
+c ──► Car.prototype ──► Object.prototype { hasOwnProperty, toString... } ──► null
+
+4 undefined kyun?
+
+.prototype property sirf functions ke paas hoti hai. c ek normal object hai, toh:
+
+c.prototype;                       // undefined (error nahi)
+Car.prototype;                     // { drive, constructor }
+Object.getPrototypeOf(c);          // Car.prototype  ← c ka asli parent yahan se milta hai
+
+Error kyun nahi aaya? Missing property padhne par hamesha undefined milta hai
+
+
+"hasOwnProperty('drive') false deta hai, kyunki drive Car.prototype par hai, c par nahi. c.drive() phir bhi chalta hai, kyunki property lookup prototype chain follow karta hai, lekin hasOwnProperty sirf object ki apni properties check karta hai."
+
+
+
+function Car(brand) { this.brand = brand; }
+Car.prototype.drive = function () { return "prototype wali drive"; };
+
+const c = new Car("Tata");
+c.drive = function () { return "apni drive"; };// 
+
+console.log(c.drive());                    // ?
+console.log(c.hasOwnProperty("drive"));    // ?
+delete c.drive;
+console.log(c.drive());                    // ?
+
+// Hint: jab object aur uske prototype dono mein same naam ki property ho, toh lookup kahan ruk jaata hai? (Variable shadowing yaad karo.)
+
+
+
+// apni drive
+// true
+// prototype wali drive
+
+
+c ki apni drive hai, toh lookup wahin ruk gaya. Prototype wali drive tak jaana hi nahi pada. Isko property shadowing kehte hain, bilkul variable shadowing jaisa.
+
+c { brand, drive: "apni" }  ← yahan mil gaya, STOP ✋
+   └──► Car.prototype { drive: "prototype wali" }   (chhup gaya
+
+
+3: delete ke baad kya hua?
+delete c.drive;
+
+delete sirf object ki apni property hatata hai. Prototype wali drive ko chhoota bhi nahi.
+
+c { brand }                  ← drive nahi mila, aage dekho
+   └──► Car.prototype { drive: "prototype wali" }  ← mil gaya ✅
+
+Ab chhupi hui prototype wali drive phir se dikhne lagi, toh output "prototype wali drive".
+
+Agar ek baar aur delete c.drive karo, toh bhi kuch nahi badlega. c ke paas ab koi apni drive hai hi nahi, aur delete kabhi chain mein upar nahi jaata.
+
+
+"Object ki apni property prototype ki same naam wali property ko shadow karti hai, isliye pehle apni drive aata hai. delete c.drive sirf apni property hatata hai, toh lookup phir chain mein jaakar prototype wali drive dhoondh leta hai."
+
+
+
+function Car() {}
+Car.prototype.wheels = 4;
+
+const a = new Car();
+const b = new Car();
+
+a.wheels = 6;
+Car.prototype.wheels = 8;
+
+console.log(a.wheels);   // ?
+console.log(b.wheels);   // ?
+console.log(Car.prototype.wheels);   // ?
+
+b.wheels 8 kyun hai?
+
+Tumne bilkul sahi kaha ki b ki apni wheels property nahi hai. Lekin wahan ruko mat. Property nahi mili, toh JS prototype chain mein aage dhoondhta hai, aur Car.prototype par wheels mil jaata hai.
+
+a { wheels: 6 }  ← apni property, STOP ✋ → 6
+   └──► Car.prototype { wheels: 8 }
+
+b { }            ← nahi mili, aage chalo
+   └──► Car.prototype { wheels: 8 }  ← mil gayi ✅ → 8
+
+undefined tab aata jab poori chain mein kahin wheels na hoti, Object.prototype aur null tak.
+
+Rule: "object ki apni property nahi hai" ≠ undefined. Pehle poori chain check karo.
+
+4 nahi, 8 kyun?
+b ke paas value ki copy nahi hai. Uske paas sirf Car.prototype ka link hai. Jab b.wheels padha, us waqt prototype par 8 tha. Ye wahi idea hai: reference, copy nahi.
+
+Car.prototype.wheels = 8;   // ek jagah badla → sab objects ko dikha
+Aur a par asar kyun nahi hua? Kyunki a.wheels = 6 ne a ki apni property bana di, jo prototype wali ko shadow karti hai.
+
+Ek important baat: assignment chain mein upar nahi jaata
+a.wheels = 6;   // a par apni property BANATA hai, prototype nahi badalta
+
+
+"a.wheels 6 hai, kyunki a ki apni property prototype ko shadow karti hai. b ki apni property nahi hai, toh lookup Car.prototype tak jaata hai aur 8 milta hai. Objects prototype ko reference karte hain, copy nahi, isliye prototype badalne ka asar un sab objects par dikhta hai jinki apni property nahi hai.
+
+
+function Car() {}
+Car.prototype.wheels = 4;
+
+const a = new Car();
+Car.prototype = { wheels: 10 };   // 👈 badla nahi, poora naya object diya
+const b = new Car();
+
+console.log(a.wheels);   // ?
+console.log(b.wheels);   // ?
+Hint: a ka [[Prototype]] link kab set hua tha, aur kis object par?
+
+
+4
+10
+Car.prototype ek normal property hai, aur normal property ko naya object assign karna bilkul allowed hai. Ye "redeclare" nahi hai, kyunki yahan let/const se koi variable dobara declare nahi ho raha. Aur Car const hota tab bhi chalta, kyunki ye property badal rahi hai, variable nahi.
+
+
+
+Step by step
+Step 1: Car.prototype.wheels = 4
+
+Car.prototype ──► Object #1 { wheels: 4 }
+Step 2: const a = new Car()
+new ne a ka link isi waqt jo object Car.prototype mein tha, us par set kar diya:
+
+a ──[[Prototype]]──► Object #1 { wheels: 4 }
+Step 3: Car.prototype = { wheels: 10 }
+Car.prototype ab ek naye object ki taraf point karta hai. Lekin a ka link apne aap nahi badalta. Wo abhi bhi purane object se juda hai:
+
+a ──────────────► Object #1 { wheels: 4 }    ← purana, abhi bhi zinda
+
+Car.prototype ──► Object #2 { wheels: 10 }   ← naya
+
+Step 4: const b = new Car()
+b ab bana, toh use naya object mila:
+
+b ──[[Prototype]]──► Object #2 { wheels: 10 }
+
+Step 5: print
+
+a.wheels → Object #1 → 4
+b.wheels → Object #2 → 10
+
+
+let x = { v: 1 };
+const y = x;        // y ke paas Object #1 ka address
+x = { v: 2 };       // x naye object par chala gaya
+console.log(y.v);   // 1, y abhi bhi purane par hai
+
+new object banate waqt uska [[Prototype]] us object par set karta hai jo us waqt Car.prototype mein hai. Car.prototype ko poora naya object dene se purane instances ka link nahi badalta, isliye a ko 4 aur b ko 10 milta hai. Prototype ki property badalne se sabko dikhta, par poora object badalne se sirf naye instances ko
+
+
+Ek side-effect bhi jaan lo: naya object dene par b.constructor === Car false ho jaata hai, kyunki naye object mein constructor property nahi hai. Isliye prototype replace karne ki jagah properties add karna behtar hai.
+
+
+function Car(brand) {
+  this.brand = brand;
+}
+Car.prototype.wheels = 4;
+
+const c1 = new Car('Tata');
+const c2 = new Car('Kia');
+
+Car.prototype.wheels = 6;
+
+console.log(c1.wheels, c2.wheels);
+
+What does this print? c1 and c2 were created before the change. Do they still see it?
+
+6 6
+Correct. To make it a 10, always add the reason:
+
+“Neither object has its own wheels, so both look it up on Car.prototype through the prototype chain. The prototype is a shared live object, not a copy, so changing it after the objects were created still affects both.”
+
+It’s the same rule you learned with closures: JavaScript keeps a link, not a snapshot. A closure links to a variable, and an object links to its prototype.
+
+When it would not be 6
+c1.wheels = 4;            // c1 gets its own property, which shadows the prototype
+Car.prototype.wheels = 8;
+
+console.log(c1.wheels, c2.wheels);   // 4 8
 ```
 
 ```js
@@ -3014,6 +3579,173 @@ Person.prototype === Object.getPrototypeOf(person)//true
  
  # Why does [[Prototype]] exist?
  The main purpose is property and method inheritance.
+
+ "[[Prototype]] exists so objects can share behaviour without copying it. When an object doesn't have a property, it can ask its prototype instead. This is called delegation."
+
+
+ ```js
+ Mainly so that objects can share behaviour instead of each having its own copy. That gives JavaScript three things:
+
+
+ 1. It saves memory
+
+Without a prototype, every object gets its own copy of every method:
+
+function User(name) {
+  this.name = name;
+  this.greet = function () { return 'Hi ' + this.name; };   // a new function for every user
+}
+
+With 1,000 users, that's 1,000 identical greet functions.
+
+With the prototype, there is one greet, shared by all of them:
+
+function User(name) {
+  this.name = name;            // own data for each user
+}
+User.prototype.greet = function () {
+  return 'Hi ' + this.name;    // one function for everyone
+};
+
+this makes the shared function work for each object, because it's set by whoever calls it.
+
+2. It's how inheritance works
+
+JavaScript has no copy-based classes. One object simply links to another to reuse its features:
+
+class Animal {
+  eat() { return 'eating'; }
+}
+class Dog extends Animal {
+  bark() { return 'woof'; }
+}
+
+const d = new Dog();
+d.bark();   // found on Dog.prototype
+d.eat();    // not there, so found on Animal.prototype
+
+class and extends are just a cleaner way to write [[Prototype]] links.
+
+3. Built-in methods
+
+Every array gets map, filter and push without storing them, because they all live once on Array.prototype. The same goes for strings (toUpperCase) and every object (toString).
+
+Bonus: because it's a live link, adding a method to a prototype gives it to all existing objects immediately, as in the wheels question.
+
+
+
+"[[Prototype]] exists so objects can share properties and methods through a link instead of copying them. This saves memory, since one method serves every object, and it's how JavaScript implements inheritance. Even class and extends use prototypes under the hood."
+
+
+
+
+
+// What do the two lines print, and why? Use what you learned about comparing references.
+
+function A() {
+  this.f = function () {}; // runs on EVERY new A()
+}
+
+function B() {}
+B.prototype.f = function () {};
+
+console.log(new A().f === new A().f);   // line 1
+console.log(new B().f === new B().f);   // line 2
+
+
+
+
+Each new A() runs this line again, and every time it creates a new function. So the two objects have two different functions, with two different references.
+
+It's the "count the { }" rule you learned with objects: a function written inside a constructor is created once for every object.
+
+Line 2: true
+B.prototype.f = function () {};   // runs ONCE
+
+There's only one f, on B.prototype. Neither object has its own f, so both find the same function through the prototype chain, with the same reference.
+
+new A() → { f: function #1 }
+new A() → { f: function #2 }     #1 !== #2 → false
+
+new B() → { } ─┐
+               ├──→ B.prototype { f: function #1 }    same → true
+new B() → { } ─┘
+
+Tip: to decide whether two references are the same, ask how many times the line that creates the value runs. Once means shared. Once per object means separate.
+
+
+
+class Person {
+  constructor() {
+    this.walk = () => {};
+  }
+  talk() {}// methods written in the class body , like , are put on /\Person.prototype once , so every object shares the same function
+}
+
+const a = new Person();
+const b = new Person();
+
+console.log(a.walk === b.walk);   // line 1
+console.log(a.talk === b.talk);   // line 2
+Use the tip: how many times does each function get created?
+
+
+false
+true
+Both are correct, and the reason for line 1 is exactly right: the constructor runs on every new, so each object gets its own walk function.
+
+For a 10, explain line 2 as well:
+
+"Methods written in the class body, like talk, are put on Person.prototype once, so every object shares the same function."
+
+Rule to remember for classes
+class Person {
+  constructor() {
+    this.walk = () => {};   // inside the constructor → a copy on every object
+  }
+  talk() {}                 // in the class body → once, on the prototype, shared
+}
+
+Why would anyone write walk that way? Arrow functions take this from where they're created, so walk stays tied to its object even when passed as a callback, for example to setTimeout or a click handler. The cost is extra memory. Interviewers like it if you mention that trade-off.
+
+
+Kyun?
+constructor har new par chalta hai.
+
+const a = new Person();   // constructor chala → naya walk function bana → a mein rakha
+const b = new Person();   // constructor phir chala → ek aur naya walk bana → b mein rakha
+
+this.walk = () => {} har baar ek naya function banata hai.
+
+Class body ka talk() {} sirf ek baar banta hai, jab class define hoti hai. JS use apne aap Person.prototype par rakh deta hai.
+
+
+const a = new Person();
+const b = new Person();
+
+a.walk === b.walk;              // false ❌ alag-alag functions
+a.talk === b.talk;              // true  ✅ wahi ek function
+
+a.hasOwnProperty("walk");       // true  ← a ki apni property
+a.hasOwnProperty("talk");       // false ← prototype par hai
+
+
+
+class Person {
+  constructor(name) {
+    this.name = name;
+    this.walk = () => this.name;    // this = ye object, hamesha
+  }
+  talk() { return this?.name; }     // this = jo call kare
+}
+
+const p = new Person("Asha");
+const { walk, talk } = p;   // methods ko alag nikala
+
+walk();   // "Asha"     ✅ this fix hai
+talk();   // undefined  ❌ this kho gaya
+
+ ```
 
  before learning prototype
 what is the output 
@@ -3141,10 +3873,96 @@ memory would explode , instead, javascript stroes them once
 # Prototype  vs  __proto__ ? 
 these are the same ? No 
 ```javascript
+
+__proto__ = [[Prototype]]
 function Person(){}
 console.log(Person.prototype)//{}
 console.log(Person.__proto__)// Function.prototype (because Person is a function object)
 
+```
+```js
+function Car(brand) { this.brand = brand; }
+Car.prototype.drive = function () {};
+
+const c = new Car("Tata");
+
+c.__proto__ === Car.prototype;   // true ✅
+
+
+Car (function)
+ └── .prototype ──► { drive }  ◄── c.__proto__
+                                                                │
+c { brand } ────────────────────────┘
+
+
+
+new ne yahi link banaya: object ka __proto__ = function ka prototype.
+
+Yaad rakhne ka trick: prototype function ke paas hota hai aur bachchon ke liye hai. __proto__ object ke paas hota hai aur apne parent ki taraf jaata hai.
+
+
+c.prototype;                      // undefined ← object ke paas prototype property nahi
+Car.__proto__ === Function.prototype;   // true ← Car khud ek function hai, uska parent
+Car.__proto__ === Car.prototype;  // false ❗ dono alag cheezein
+
+
+Poori chain __proto__ se
+c.__proto__                       // Car.prototype
+c.__proto__.__proto__             // Object.prototype
+c.__proto__.__proto__.__proto__   // null (chain khatam)
+
+__proto__ use karna chahiye?
+
+Ye purana aur legacy tareeka hai, aur un objects mein nahi hota jinka parent null ho:
+
+const bare = Object.create(null);
+bare.__proto__;   // undefined, kyunki Object.prototype hai hi nahi
+
+Aaj ye use karo:
+
+Object.getPrototypeOf(c);         // padhna
+Object.setPrototypeOf(c, other);  // badalna (slow hai, kam use karo)
+Object.create(parent);            // shuru se hi parent set karna
+
+Object literal mein { __proto__: animal } likhna standard aur theek hai.
+
+
+
+prototype functions ki property hai jo new se bane objects ka parent decide karti hai. __proto__ kisi bhi object ka apne parent ([[Prototype]]) tak pahunchne ka accessor hai. Isliye new Car().__proto__ === Car.prototype. Modern code mein __proto__ ki jagah Object.getPrototypeOf use karte hain
+
+
+Object literal mein bhi yahi tha:
+
+const user = { name: "Asha" };
+user.__proto__ === Object.prototype;   // true, new nahi likha phir bhi
+user.hasOwnProperty("name");           // isi link se hasOwnProperty mila
+
+
+Toh "object kaise banaya" se kya fark padta hai?
+
+Har object ka parent kisi na kisi tareeke se set hota hai:
+
+Kaise banaya	Parent
+Literal [], {}	Engine apne aap set karta hai
+new Fn()	Fn.prototype
+Object.create(x)	x
+class B extends A	A.prototype
+
+Bonus: string / number
+
+"hi".toUpperCase() kaise chalta hai, jabki "hi" object bhi nahi hai? JS call ke waqt use thodi der ke liye String object mein wrap karta hai, method chalata hai, aur wrapper hata deta hai. Isko auto-boxing kehte hain.
+
+"hi".__proto__ === String.prototype;   // true
+(5).__proto__ === Number.prototype;    // true
+
+
+"Array literal [1, 2] andar se new Array jaisa hi object banata hai, aur engine uska [[Prototype]] Array.prototype par set kar deta hai. Isliye arr.__proto__ === Array.prototype true hai, aur har array ko map, push jaise methods milte hain.
+
+
+
+console.log(arr.__proto__.__proto__ === Object.prototype); // ?
+console.log(Array.prototype.__proto__.__proto__);          // ?
+console.log(arr.prototype);
 ```
 
 ```javascript 
@@ -3166,61 +3984,86 @@ console.log(Person.prototype)// { constructor:Person}
 initialy its only contains constructor 
 
 ```
-
-### 36. Why does [[Prototype]] exist?
-
-[↑ Back to top](#table-of-contents)
-because later when someone writes 
-```javascript
-new Person();
-```
-javascript needs somewhere to stored methods, that place is .Person.prototype
-```javascript
-function Person(name){
-    this.name=name;
-}
-Person.prototype.sayHello=function(){
-    console.log(`hello ${this.name}`)
-}
-
-let p = new Person("vipin");
-
-p.sayHello()//
-// memory -- Person --> prototype-->{sayHello}
-Person
-  │
-  └── prototype
-        │
-        ▼
-   ┌───────────────┐
-   │ Person.prototype     
-                      │
-   │ sayHello: function() 
-   └───────────────┘
-
-   Object.getPrototypeOf(p) === Person.prototype//true
-
-p
-├── name: "vipin"
-└── ❌ sayHello nahi
-// But internally JavaScript performs 4 steps
-// function Person(name) {
-// this.name = name;
-// }
-// let p = new Person("vipin);//   this becomes p={name:"vipin"}
-// step 1  
-// js creates empty {}  when  sees new Person("vipin)
-// step 2 
-// object.__proto__=Person.prototype (connect the prototype)
-// step 3 
-// Person.call(newObject,"vipin")  (this → newObject)
-// step 4
-// return newObject (unless the constructor explicitly returns another object)
-```
 ### 37. Property Shadowing
 
 [↑ Back to top](#table-of-contents)
+
+Property Shadowing
+
+Matlab: object ki apni property ka naam prototype ki kisi property jaisa ho, toh apni wali prototype wali ko chhupa deti hai. Ye variable shadowing jaisa hi hai, bas scope chain ki jagah prototype chain mein.
+
+
+"Jab object ki apni property ka naam prototype ki property jaisa ho, toh apni property use shadow karti hai, kyunki lookup pehli match par ruk jaata hai. Assignment hamesha object par property banata hai, parent ko nahi badalta, aur delete karne par prototype wali phir dikhne lagti hai. Do exceptions hain: prototype par setter ya read-only property ho toh shadowing nahi hoti."
 ```js
+
+const animal = { sound: "..." };
+const dog = Object.create(animal);
+dog.sound = "bhau";            // dog ki apni property
+
+dog.sound;      // "bhau"   ← apni wali mili, lookup ruk gaya
+animal.sound;   // "..."    ← prototype wali badli nahi
+dog { sound: "bhau" }  ← mil gaya, STOP ✋
+   └──► animal { sound: "..." }   (chhupi hui, par zinda)
+
+
+   1. Padhna: pehli match par rukta hai
+Lookup object se shuru hota hai aur pehli matching property par ruk jaata hai.
+
+2. Likhna: hamesha object par banta hai
+
+dog.sound = "bhau";   // animal nahi badla, dog par nayi property bani
+Assignment chain mein upar jaakar parent ko nahi badalta. Isi se shadowing banti hai.
+
+3. delete: sirf apni property hatata hai
+
+delete dog.sound;
+dog.sound;   // "..." ← chhupi hui prototype wali phir dikhne lagi
+4. Check karna
+
+Object.hasOwn(dog, "sound");   // apni hai ya nahi
+"sound" in dog;                // chain mein kahin bhi hai ya nahi
+
+
+Method shadowing (overriding)
+
+Class mein yahi cheez method override kehlaati hai:
+
+class Animal {
+  speak() { return "..."; }
+}
+class Dog extends Animal {
+  speak() { return "bhau + " + super.speak(); }   // shadow kiya, phir parent wala bhi bulaya
+}
+new Dog().speak();   // "bhau + ..."
+super.speak() chhupi hui parent method tak pahunchne ka rasta hai.
+
+
+⚠️ Trap 1: badalna ≠ assign karna
+const base = { tags: [] };
+const a = Object.create(base);
+const b = Object.create(base);
+
+a.tags.push("x");   // ❌ shadowing NAHI hui
+b.tags;             // ["x"] 😲 b ko bhi dikha
+
+a.tags.push ne tags ko padha (chain se mila base ka array) aur usi array ko badal diya. Koi assignment nahi hua, toh a par apni property bani hi nahi.
+
+a.tags = ["y"];     // ✅ ab assignment hua → a ki apni property, shadowing
+b.tags;             // ["x"], b par asar nahi
+
+
+⚠️ Trap 2: kabhi-kabhi shadowing hoti hi nahi
+Prototype par setter ho:
+
+const base = { set name(v) { this._n = v.toUpperCase(); } };
+const o = Object.create(base);
+o.name = "asha";
+Object.hasOwn(o, "name");   // false ← setter chala, own property nahi bani
+o._n;                       // "ASHA"
+
+
+
+
 const parent = {
     name: "Parent"
 };
@@ -3275,124 +4118,6 @@ console.log(Object.getPrototypeOf(obj));//null
 ```
 
 
-### 38. prototype vs [[Prototype]]
-
-[↑ Back to top](#table-of-contents)
-Objects have an internal [[Prototype]]; functions used as constructors have a prototype property.
-```js
-
-[[Prototype]]	 Internal link from an object to another object
-prototype	    Property on constructor functions used as the prototype for objects created with new
-__proto__	    Accessor for an object's [[Prototype]]
-Prototype     chain	Sequence formed by following [[Prototype]] links
-```
-
-### 39. Prototype Chain
-
-[↑ Back to top](#table-of-contents)
-"p" object  does not  contain  directly sayHello inside it .
-When new Person() creates p, the new object's internal [[Prototype]] is set to Person.prototype. The sayHello method is stored on Person.prototype, not on every instance. When we call p.sayHello(), JavaScript first searches p, doesn't find the method, and then searches its prototype Person.prototype, where it finds and executes sayHello.
-
-
-Person is itself a function object.
-All functions inherit from  Function.prototype
-
-
-```js
-const parent = {
-    greet() {
-        console.log("Hello from parent");
-    }
-};
-
-const child = {};
-
-Object.setPrototypeOf(child, parent);
-
-child.greet();
-
-console.log(Object.getPrototypeOf(child) === parent);  //true   returns the object stored in: child.[[Prototype]]
-
-// Hello from parent
-
-child
-  |
-  | [[Prototype]]
-  ↓
-parent
-
-// When JavaScript sees:
-child.greet()
-
-// it checks:
-
-child.greet
-
-// Not found.
-
-// Then:
-
-child.[[Prototype]]
-
-// which is:  parent
-
-// Then:
-
-parent.greet
-// Found!  Returns  Hello from parent
-```
-
-```js
-const animal = {
-    eats: true
-};
-
-const dog = Object.create(animal);
-
-dog.barks = true;
-
-console.log(dog.barks);
-console.log(dog.eats);
-
-dog
-│
-├── barks: true       ← own property
-│
-└── [[Prototype]]
-        ↓
-      animal
-        │
-        ├── eats: true       ← inherited property
-        │
-        └── [[Prototype]]
-                ↓
-          Object.prototype
-                │
-                ↓
-               null
-
-
-dog
- ↓
-Does dog have eats?
-NO
- ↓
-animal
- ↓
-Does animal have eats?
-YES ✅
-
-
-// STOP AT FIRST MATCH:
-const  animal={
-    sound: "Animal sound"
-};
-
-const dog = Object.create(animal);
-
-dog.sound = "Bark";
-console.log(dog.sound);//Bark   
-```
 
 
 ### 40. What happens internally when you access obj.property?
@@ -3417,120 +4142,79 @@ console.log(child.country);
 [↑ Back to top](#table-of-contents)
 Prototype chain lookup is JavaScript's property-resolution mechanism where it searches an object's own properties first and, if the property isn't found, recursively searches its [[Prototype]] chain until the property is found or the chain reaches null.
 
-
-
-### 42. Difference between __proto__ and prototype?
-
-[↑ Back to top](#table-of-contents)
-Every JavaScript object can have an internal link to another object called its prototype.
-
-__proto__ → belongs to an object → points to its prototype.
-.prototype → belongs to a constructor function → becomes the prototype of objects created with new.
-
-
-__proto__ represents the prototype relationship of an object. It allows us to access the object's internal [[Prototype]]. On the other hand, .prototype is a property that constructor functions have. When we create an object using new Constructor(), the new object's [[Prototype]] is set to Constructor.prototype.
-
-For example, if const user = new User(), then Object.getPrototypeOf(user) === User.prototype.
-
-The prototype chain is then used for property lookup: if a property isn't found directly on the object, JavaScript searches its prototype, then that prototype's prototype, and so on until it reaches null.
-
-
-
-```javascript
-function Person(name) {
-  this.name = name;
-}
-
-Person.prototype.sayHello = function () {
-  console.log(`Hello ${this.name}`);
-};
-const p1 = new Person("Priti");
-
-Person
-  │
-  └── prototype
-        │
-        └── sayHello()
-
-
-p1
- │
- └── [[Prototype]] ─────→ Person.prototype
-
- p1.sayHello();
- works even though sayHello isn't directly stored on p1.
-
-__proto__ is a legacy accessor that exposes an object's internal [[Prototype]] relationship.
-
- const p1 = new Person("Priti");
-
-console.log(p1.__proto__ === Person.prototype);//true
-
-// Object.getPrototypeOf()
-
-p1.__proto__
-
-// modern code should generally use:
-Object.getPrototypeOf(p1);
-
-Object.getPrototypeOf(p1) === Person.prototype;
-// true
-// To set a prototype:
-Object.setPrototypeOf(obj, prototype);
-```
-
-__proto__ is the prototype link of an object. .prototype is a property on constructor functions, and that object becomes the prototype of instances created with new.
-```js
-Object instance
-    │
-    └── __proto__ ──→ prototype object
-
-Constructor function
-    │
-    └── .prototype ──→ prototype object
-
-
-    // RELATION:
-  Person.prototype
-       ↑
-       │ becomes
-       │
-person.__proto__
-
-```
 ### 43. Explain constructor functions and prototypes
-
-[↑ Back to top](#table-of-contents)
-A constructor function is a regular function intended to be called with new. new creates a new object, sets its internal [[Prototype]] to the constructor's .prototype, calls the constructor with this referring to that object, and returns the object. Properties assigned through this become own properties, while methods placed on Constructor.prototype are shared by all instances through the prototype chain
-
 ```js
-function Person(name) {
-    this.name = name;
+1. Constructor function kya hai?
+Ek normal function jise new ke saath call karke objects banate hain. Ye objects banane ki factory hai.
+
+
+Constructor function ek normal function hai jise new ke saath call karte hain. new ek khaali object banata hai, uska [[Prototype]] Fn.prototype par set karta hai, this ko us object par point karke function chalata hai, aur object return karta hai. Data constructor mein this par rakhte hain, aur methods prototype par, taaki sab instances ek copy share karein. ES6 classes isi system ke upar saaf syntax hain."
+function User(name, age) {   // naam capital letter se (sirf convention)
+  this.name = name;
+  this.age = age;
 }
 
-Person.prototype.sayHello = function () {
-    console.log(`Hello ${this.name}`);
-};
+const a = new User("Asha", 25);
+const b = new User("Ravi", 30);
+Problem jo ye solve karta hai: har user ke liye { name, age } haath se likhna padta. Constructor ek baar likho, jitne chahe objects banao.
 
-function Developer(name, language) {
-    Person.call(this, name);
-    this.language = language;
+2. new ke 4 steps (sabse important)
+const a = new User("Asha", 25);
+1. Khaali object banao                          {}
+2. Uska [[Prototype]] = User.prototype          {} ──► User.prototype
+3. User chalao, this = naya object              { name: "Asha", age: 25 }
+4. Wo object return karo (agar User ne koi
+   doosra object return nahi kiya)
+
+
+   function myNew(Fn, ...args) {
+  const obj = Object.create(Fn.prototype);   // steps 1 + 2
+  const result = Fn.apply(obj, args);        // step 3
+  return result instanceof Object ? result : obj;   // step 4
 }
+myNew(User, "Asha", 25);   // { name: "Asha", age: 25 }
 
-Developer.prototype = Object.create(Person.prototype);
 
-Developer.prototype.constructor = Developer;
-
-Developer.prototype.code = function () {
-    console.log(`${this.name} codes in ${this.language}`);
+3. Data constructor mein, methods prototype par
+function User(name) {
+  this.name = name;                 // har object ka apna data
+}
+User.prototype.greet = function () {
+  return "Hi " + this.name;         // sab objects ka shared method
 };
 
-const dev = new Developer("Priti", "JavaScript");
+const a = new User("Asha");
+a.greet();   // "Hi Asha"
+a { name: "Asha" } ──┐
+                     ├──► User.prototype { greet, constructor } ──► Object.prototype ──► null
+b { name: "Ravi" } ──┘
 
-console.log(dev.constructor === Developer);//true
 
 
-// ````A constructor function is a regular JavaScript function that is called with new. The new keyword creates a new object, connects that object to the constructor's .prototype, binds this to the new object, and returns the object.````
+4. constructor property
+
+Har function ke prototype object mein apne aap ek constructor property hoti hai jo wapas function ki taraf point karti hai:
+
+User.prototype.constructor === User;   // true
+a.constructor === User;                // true (chain se mila)
+User ──.prototype──► User.prototype
+  ▲                                      │
+  └───── .constructor ────┘
+
+⚠️ User.prototype = { ... } se poora replace karoge, toh constructor kho jaata hai (pichla Car example).
+
+5. instanceof andar se kya karta hai
+a instanceof User;   // true
+
+Ye poochta hai: "kya User.prototype a ki prototype chain mein kahin bhi hai?"
+
+a instanceof Object;   // true, kyunki Object.prototype bhi chain mein hai
+6. new bhool gaye toh? ⚠️
+const c = User("Raj");   // new nahi likha
+this naya object nahi hai, toh strict mode mein this = undefined → TypeError
+Bina strict mode ke this = window → window.name = "Raj" 😱, aur c = undefined
+
+Isi wajah se constructors ka naam Capital rakhte hain, taaki new yaad rahe. Classes isse bachati hain: class ko bina new ke call karo toh hamesha TypeError.
 ```
 
 ### 44. Constructor function vs Class?
@@ -3539,6 +4223,105 @@ console.log(dev.constructor === Developer);//true
 Constructor functions are the traditional way of creating objects and implementing inheritance in JavaScript using functions and prototypes. ES6 classes provide a cleaner syntax for the same prototype-based object model. Classes have stricter behavior, require new, and provide cleaner inheritance using extends and super. Internally, class methods are still stored on the prototype.
 
 ```javascript
+Constructor function ek normal function hai jise new ke saath call karte hain. new ek khaali object banata hai, uska [[Prototype]] Fn.prototype par set karta hai, this ko us object par point karke function chalata hai, aur object return karta hai. Data constructor mein this par rakhte hain, aur methods prototype par, taaki sab instances ek copy share karein. ES6 classes isi system ke upar saaf syntax hain."
+
+
+Short answer: class andar se constructor function hi hai. Dono same prototype system use karte hain. Class sirf zyada saaf aur safe syntax hai, jisme kuch extra features bhi hain.
+
+
+Class andar se constructor function aur prototype hi hai, isliye typeof 'function' deta hai. Farak ye hain: class bina new call nahi hoti, TDZ mein hoisted hoti hai, hamesha strict mode mein chalti hai, uske methods non-enumerable hote hain, aur usme extends, super, static aur private #fields milte hain. Yaani class zyada safe aur saaf syntax hai, naya mechanism nahi
+
+
+class User {}
+typeof User;   // "function"
+Same kaam, dono tareeke se
+// Constructor function
+function User(name) {
+  this.name = name;
+}
+User.prototype.greet = function () {
+  return "Hi " + this.name;
+};
+User.create = function (n) { return new User(n); };   // static
+
+// Class
+class User {
+  constructor(name) {
+    this.name = name;
+  }
+  greet() {                       // apne aap User.prototype par
+    return "Hi " + this.name;
+  }
+  static create(n) { return new User(n); }
+}
+Dono mein memory ka structure bilkul same banta hai:
+
+obj { name } ──► User.prototype { greet, constructor } ──► Object.prototype ──► null
+
+1. new zaroori hai
+function F() { this.x = 1; }
+F();           // ❌ chal jaata hai, chupchaap bug (window.x = 1 ya TypeError)
+
+class C {}
+C();           // ❌ TypeError: Class constructor C cannot be invoked without 'new'
+2. Hoisting
+new F();   // ✅ function declaration poora hoist hota hai
+function F() {}
+
+new C();   // ❌ ReferenceError: Cannot access 'C' before initialization (TDZ)
+class C {}
+
+
+
+3. Class ka code hamesha strict mode mein
+class C {
+  show() { return this; }
+}
+const { show } = new C();
+show();   // undefined (strict), window nahi
+
+Constructor function mein 'use strict' khud likhna padta hai.
+
+4. Methods for...in mein nahi dikhte
+for (let k in new F()) console.log(k);   // x, aur prototype ke methods bhi 😬
+for (let k in new C()) console.log(k);   // sirf apni properties
+
+Class methods non-enumerable hote hain. Function wale tareeke mein F.prototype.greet = ... enumerable hota hai.
+
+
+5. Inheritance bahut aasaan
+// Function: 3 steps, galti karna aasaan
+function Dog(name) { Animal.call(this, name); }
+Dog.prototype = Object.create(Animal.prototype);
+Dog.prototype.constructor = Dog;
+
+// Class: ek line
+class Dog extends Animal {
+  constructor(name) { super(name); }
+}
+
+Child class mein super() se pehle this use karoge toh ReferenceError aata hai.
+
+6. Built-ins ko extend karna sirf class se theek chalta hai
+class MyArray extends Array {}
+const m = new MyArray();
+m.push(1);
+m.length;   // 1 ✅
+
+Constructor function se Array ya Error ko properly extend karna bahut mushkil hai.
+
+7. Sirf class mein milne wale features
+class Account {
+  #balance = 0;                 // private field, bahar se access nahi
+  static count = 0;             // static field
+  owner = "Asha";               // class field (har object par)
+  deposit(x) { this.#balance += x; }
+  get balance() { return this.#balance; }
+}
+const acc = new Account();
+acc.#balance;   // ❌ SyntaxError
+
+Constructor function mein privacy ke liye closures use karne padte the.
 // Constructor Function 
 function User(name, age) {
   this.name = name;
@@ -3668,13 +4451,88 @@ user
 
 ```
 
-### 46. Why Does .prototype Exist?
-
 
 ### 47. Why don't we simply put methods inside the constructor?
 
+Constructor har new par chalta hai, toh usme method rakhne se har instance ki alag copy banti hai, jo memory waste karti hai. Prototype par method ek baar banta hai aur saare instances share karte hain. Isse ek jagah se update ho jaata hai, aur inheritance mein override aur super sahi kaam karte hain. Constructor mein method tabhi rakhte hain jab closure se private data chahiye ya callback ke liye this fix karna ho.
+
 [↑ Back to top](#table-of-contents)
 ```js
+
+Constructor har new par chalta hai, toh usme method rakhne se har instance ki alag copy banti hai, jo memory waste karti hai. Prototype par method ek baar banta hai aur saare instances share karte hain. Isse ek jagah se update ho jaata hai, aur inheritance mein override aur super sahi kaam karte hain. Constructor mein method tabhi rakhte hain jab closure se private data chahiye ya callback ke liye this fix karna ho.
+
+// Rakh sakte ho, code chalega bhi. Lekin zyada tar cases mein ye nuksaan ka deal hai.
+
+// Option A: constructor ke andar
+function User(name) {
+  this.name = name;
+  this.greet = function () { return "Hi " + this.name; };
+}
+
+// Option B: prototype par
+function User(name) {
+  this.name = name;
+}
+User.prototype.greet = function () { return "Hi " + this.name; };
+
+// Dono mein new User("Asha").greet() → "Hi Asha"
+
+Farak andar hai 👇
+
+1. Har object mein naya function banta hai
+Constructor har new par chalta hai, toh har baar ek naya greet function banta hai:
+
+const a = new User("Asha");
+const b = new User("Ravi");
+a.greet === b.greet;   // A: false (2 copies) | B: true (1 copy)
+
+Har function memory leta hai, aur banane mein time bhi. Code same hai, toh copy banana bekaar hai.
+
+2. Ek jagah se sab update nahi hote
+
+User.prototype.greet = function () { return "Namaste " + this.name; };
+
+Option B: saare purane aur naye users ko naya greet turant mil jaata hai
+Option A: har object ke paas apni copy hai, toh prototype badalne ka koi asar nahi. Apni property prototype ko shadow karti hai
+
+3. Inheritance mein override mushkil
+class Animal {
+  constructor() { this.speak = () => "..."; }   // har object par
+}
+class Dog extends Animal {
+  speak() { return "bhau"; }                    // Dog.prototype par
+}
+new Dog().speak();   // "..." 😲 Dog ka method kabhi nahi chalta
+
+Parent ne object par apni property bana di, jo Dog.prototype wale method ko shadow kar deti hai. Override aur super.speak() dono toot jaate hain.
+
+4. Debugging aur speed
+
+Engines (jaise V8) shared prototype methods ko achhe se optimize karte hain. Har object ke alag functions banane se ye fayda kam hota hai.
+
+
+Toh kab constructor mein rakhna sahi hai?
+Do valid reasons hain:
+
+a) Private data (closure se)
+
+function Account() {
+  let balance = 0;                              // bahar se access nahi
+  this.deposit = (x) => { balance += x; };
+  this.getBalance = () => balance;
+}
+Prototype methods ko balance dikhta hi nahi, kyunki wo constructor ke scope mein hai. Aaj ye kaam class ke #balance se ho jaata hai.
+
+b) this fix chahiye (callbacks ke liye)
+
+class Button {
+  constructor() { this.onClick = () => console.log(this); }
+}
+document.addEventListener("click", new Button().onClick);   // this kabhi nahi khota
+
+
+
+
 function Person(name) {
     this.name = name;
 
@@ -3746,40 +4604,18 @@ console.log(p2.sayHello);  // p2.sayHello → function
 ### 48. What is default binding of this in JavaScript?
 
 [↑ Back to top](#table-of-contents)
+
+Default binding wo rule hai jo tab lagta hai jab function ko bilkul plain call kiya jaaye: na dot, na new, na call/apply/bind.
+
 Default binding is the rule applied when a regular function is invoked as a standalone function, without an explicit receiver or explicit this binding. In non-strict mode, this is bound to the global object, such as window in a browser. In strict mode, this is undefined.
 
 
-### 49. JavaScript this — Default Binding
+```js
+Default binding tab lagti hai jab function plain fn() ki tarah call hota hai. Strict mode mein this undefined hota hai, aur non-strict mein global object (window). Ye sabse kam priority wala rule hai, aur aksar tab lagta hai jab method ko variable mein nikalkar ya callback mein pass karke call kiya jaata hai.
 
-[↑ Back to top](#table-of-contents)
-Default binding applies when a regular function is called as a standalone function.
+fn();   // koi object nahi bataya → default binding
 
-In non-strict mode → this is the global object (window in browsers).
-In strict mode → this is undefined.
-
-1. First: What is this?
-this is a special value provided when a function executes.
-
-Unlike a normal variable:
-
-let name = "Priti";
-
-you don't determine this simply by looking at where it was declared.
-
-You primarily determine it by looking at how the function was called.
-
-For a normal function call:
-foo();
-JavaScript asks:
-
-"Is this function being called as a method? With new? With call/apply? Or just by itself?"
-
-If it's simply:
-
-foo();
-
-then default binding applies.
-
+```
 2. Simple Default Binding
 ```js
 function greet() {
@@ -3796,6 +4632,55 @@ function greet() {
 }
 
 greet();
+
+
+
+function show() { return this; }
+show();   // non-strict: window
+
+'use strict';
+function show2() { return this; }
+show2();  // undefined
+Strict mode kab hota hai? 'use strict' likha ho, ya code class ke andar ho, ya ES module (import/export) mein ho. Aaj ka zyada tar modern code strict hi hota hai.
+
+⚠️ Strict mode is baat se decide hota hai ki function kahan likha gaya, is baat se nahi ki kahan se call hua.
+
+Default binding kahan-kahan lag jaata hai (bina pata chale)
+1. Method ko alag nikalkar call karna
+
+const user = { name: "Asha", greet() { return this?.name; } };
+const fn = user.greet;
+fn();   // default binding → undefined (strict)
+
+2. Callback mein method pass karna
+
+setTimeout(user.greet, 0);   // dot gayab, plain call
+
+(Browser mein setTimeout khud this = window set karta hai, isliye wahan window dikh sakta hai.)
+
+3. Method ke andar normal function
+
+const user = {
+  name: "Asha",
+  show() {
+    function inner() { return this; }
+    return inner();   // plain call → default binding
+  },
+};
+
+4. IIFE
+
+(function () { console.log(this); })();   // default binding
+Non-strict mode ka khatra 😬
+function setName(n) { this.name = n; }
+setName("Asha");        // new bhool gaye
+console.log(window.name);   // "Asha" ← galti se global variable ban gaya
+
+Strict mode mein yahi line TypeError deti, aur bug turant pakda jaata. Isliye strict mode better hai.
+
+Kis par default binding nahi lagti?
+Arrow function: apna this hota hi nahi, bahar ke scope se leta hai
+bind kiya hua function: this pehle se fix hai
 ```
 For a standalone regular-function call, default binding gives the global object in non-strict mode and undefined in strict mode.
 
@@ -3870,6 +4755,7 @@ bind() doesn't immediately execute the function.
 
 It returns a new function with this bound.
 ```js
+// bind kiya hua function: this pehle se fix hai
 const user = {
     name: "Priti",
     greet: function () {
@@ -3944,44 +4830,98 @@ call, apply, and bind are used to explicitly set this for a function. call invok
 
 call() immediately invokes the function and allows us to specify this.
 ```javascript
-function greet(city) {
-  console.log(`Hello ${this.name} from ${city}`);
-}
-const user = {
-  name: "Priti"
-};
-greet.call(user, "Indore"); // Hello Priti from Indore
+call, apply, bind
 
-greet.call(user, "Indore")
-       ↓
-   this = user
-       ↓
-   execute now
-```
-apply()
+Teeno ek hi kaam karte hain: function ka this khud choose karna. Ye this ke 4 rules mein explicit binding hai,
 
-apply() works almost exactly like call(), but arguments are passed as an array/array-like object
-```javascript
-function greet(city, country) {
-  console.log(this.name, city, country);
+function intro(city, job) {
+  return `${this.name}, ${city}, ${job}`;
 }
-const user = {
-  name: "Priti"
-};
-greet.apply(user, ["Indore", "India"]);
-```
+const asha = { name: "Asha" };
+call
+intro.call(asha, "Delhi", "Dev");   // "Asha, Delhi, Dev"
 
-bind()
-bind() does not execute the function immediately.It returns a new function with this permanently bound to the provided object.
-```javascript
-function greet() {
-  console.log(`Hello ${this.name}`);
+Use case: method borrowing. Ek object ka method doosre par chalana:
+function sum(){
+  return Array.prototype.reduce.call(arguments,(a,b)=>a+b,0)
+
 }
-const user = {
-  name: "Priti"
-};
-const newGreet = greet.bind(user);
-newGreet();//Hello Priti
+sume(1,2,3)//6
+
+arguments array nahi hai ,uske pass reduce nhi . call se Array ka reduce udhar liya
+
+
+apply
+intro.apply(asha, ["Delhi", "Dev"]);
+
+Use case: jab arguments pehle se array mein hon.
+
+const nums = [5, 1, 9];
+Math.max.apply(null, nums);   // 9
+Math.max(...nums);            // 9 ← aaj spread se yahi aasaan hai
+
+Yahan this ki zaroorat nahi, isliye null diya.
+
+
+bind
+const ashaIntro = intro.bind(asha);
+ashaIntro("Delhi", "Dev");   // baad mein call
+Use case 1: callback mein this bachana
+
+setTimeout(user.greet.bind(user), 1000);
+button.addEventListener("click", obj.handle.bind(obj));
+Use case 2: partial application (kuch arguments fix karna)
+
+const multiply = (a, b) => a * b;
+const double = multiply.bind(null, 2);
+double(5);   // 10
+
+
+function show(a, b) { return this.x + a + b; }
+
+const s1 = show.bind({ x: 1 }, 2);
+const s2 = s1.bind({ x: 50 }, 3);
+
+console.log(s2());    // ?
+console.log(s2(4));   // ?
+
+
+Correct output:
+
+6
+6
+
+This one is hard. Here's the whole picture.
+
+Two rules
+this stays from the first bind. The second bind can't change it, so x = 1, not 50.
+Arguments add up. Each bind can fix more arguments, in order.
+Step by step
+const s1 = show.bind({ x: 1 }, 2);
+s1: this = { x: 1 }   a = 2   b = still empty
+const s2 = s1.bind({ x: 50 }, 3);
+s2: this = { x: 1 }   ← { x: 50 } ignored
+    a = 2             ← from s1
+    b = 3             ← from s2, fills the next empty slot
+
+You said b was missing, but it isn't: the 3 from the second bind fills it. ✅
+
+s2() → 6
+this.x + a + b  =  1 + 2 + 3  =  6
+s2(4) → 6 again
+
+All the arguments are already filled, so show actually receives:
+
+show(2, 3, 4)
+
+show only has two parameters, a and b, so the extra 4 is ignored. JavaScript doesn't throw an error when you pass extra arguments.
+
+Where 53 went wrong
+
+You took this.x = 50. That's the trap: a bound this never changes. Only the arguments carry forward.
+
+
+Both print 6. The second bind can't change this, so x stays 1. It can still add arguments, so a = 2 and b = 3. In s2(4), the 4 becomes a third argument, which show ignores.
 ```
 
 ### 53. What is implicit binding in JavaScript, and what happens when you detach a method from its object?
@@ -3995,32 +4935,118 @@ The core rule is:
 
 When you call obj.method(), this inside method refers to the object immediately before the dot.
 ```js
-const user = {
-    name: "Priti",
-    greet() {
-        console.log(this.name);
-    }
-};
-user.greet(); // Priti
-const fn = user.greet;
-fn(); // this is no longer user
-```
-What object is immediately before the dot?
+Implicit binding
 
-That object becomes this.
-```js
+Jab function ko kisi object ke through call kiya jaata hai, obj.method(), toh this apne aap dot ke left wala object ban jaata hai. Ise implicit kehte hain kyunki tum this khud nahi batate. Call ka tareeka hi bata deta hai.
+
+const user ={
+  name:"asha",
+  greet(){return "Hi"+this.name}
+}
+user.greet()  // 
+
+
+3 important points
+
+1. Sirf call ke waqt decide hota hai
+Function kahan likha gaya, usse farak nahi padta:
+
+function greet() { return this.name; }
+const a = { name: "Asha", greet };
+const b = { name: "Ravi", greet };
+a.greet();   // "Asha"
+b.greet();   // "Ravi"
+
+
+2. Sirf last dot ka object
+
+const company = {
+  name: "ABC",
+  emp: { name: "Asha", show() { return this.name; } },
+};
+company.emp.show();   // "Asha" ("ABC" nahi)
+3. Prototype se mila method bhi
+
+class User { constructor(n) { this.name = n; } greet() { return this.name; } }
+new User("Ravi").greet();   // "Ravi" → greet prototype par hai, par this = object
+
+
+Method detach karne par kya hota hai?
+
+Detach = method ko object se alag nikal lena, aur bina dot ke call karna. Tab implicit binding khatam ho jaati hai, aur default binding lagti hai.
+
+'use strict';
+const fn = user.greet;   // sirf function ka reference copy hua, user saath nahi aaya
+fn();                    // ❌ TypeError: Cannot read properties of undefined (reading 'name')
+
+Kyun? Function aur object ke beech koi permanent link nahi hota. Object sirf function ka address rakhta hai. Dot hataya, toh JS ko pata hi nahi ki kaun sa object tha.
+
+
+Detachment kahan chupke se hota hai 🕵️
+const fn = user.greet;                          // 1. variable mein rakhna
+const { greet } = user;                         // 2. destructuring
+setTimeout(user.greet, 1000);                   // 3. callback mein pass karna
+button.addEventListener("click", user.greet);   // 4. event handler (this = button)
+[1, 2].forEach(user.greet);                     // 5. array method callback
+
+Har case mein tumne sirf function diya, object nahi. Use koi aur, apne tareeke se call karta hai.
+
+Fixes
+setTimeout(() => user.greet(), 1000);     // 1. arrow wrapper: dot ke saath call
+setTimeout(user.greet.bind(user), 1000);  // 2. bind: this hamesha user
+fn.call(user);                            // 3. call: sirf is call ke liye
+
+Class mein: constructor mein this.greet = this.greet.bind(this), ya arrow class field greet = () => ....
+
+Ulta case: implicit binding ke saath bhi arrow nahi badalta
 const user = {
-    name: "Priti",
-    greet() {
-        console.log(this.name);
-    }
+  name: "Asha",
+  arrow: () => this?.name,   // apna this nahi
 };
-const admin = {
-    name: "Admin"
+user.arrow();   // dot hai, phir bhi user nahi milta
+Interview one-liner
+
+"Implicit binding tab hoti hai jab method obj.method() ki tarah call ho: this dot ke left wala object ban jaata hai. Agar method ko object se alag karke call karo, jaise variable mein rakhkar, destructure karke ya callback mein pass karke, toh wo link toot jaata hai aur default binding lagti hai: strict mode mein this undefined hota hai, isliye aksar TypeError aata hai. Fix ke liye bind, arrow wrapper ya call use karte hain."
+
+
+
+'use strict';
+const counter = {
+  count: 5,
+  get() { return this?.count; },
 };
-admin.greet = user.greet;
-user.greet();  // Priti
-admin.greet(); // Admin  (object before the dot is admin)
+
+const a = counter.get;
+const b = { count: 9, get: counter.get };
+const c = counter.get.bind(counter);
+
+console.log(counter.get());   // ?
+console.log(a());             // ?
+console.log(b.get());         // ?
+console.log(c());             // ?
+
+
+5
+undefined
+9
+5
+
+// a mein binding detach ho gayi hai.
+a()--> undefined kyun?
+const a = counter.get;   // sirf function copy hua, counter saath nahi aaya
+a();                     // plain call → default binding
+
+
+Strict mode, toh this = undefined
+this?.count → ?. ne error rok diya → undefined
+
+?. na hota (this.count), toh TypeError aata.
+
+Rule: detach hua = object ka link gaya. Detached function ko kabhi bhi original object ki value nahi milti (jab tak bind/call na karo).
+
+
+counter.get() 5 deta hai, implicit binding se. a mein method detach ho gaya, toh plain call par strict mode mein this undefined hai, aur ?. ki wajah se result undefined. b.get() 9 deta hai, kyunki call b ke through hua. c bound hai, toh hamesha 5.
+
 ```
 ### 54. JavaScript Explicit Binding — call(), apply(), bind()
 
@@ -4028,30 +5054,47 @@ admin.greet(); // Admin  (object before the dot is admin)
 Explicit binding means we explicitly tell a regular function what this should be.
 
 ```js
-const user = {
-    name: "Priti"
-};
+Explicit binding: call(), apply(), bind()
 
-function greet() {
-    console.log(this.name);
-}
+Explicit binding = this ko khud, saaf-saaf batana. Implicit binding mein dot ka object this banta hai. Yahan tum seedha kehte ho: "is function ka this ye object hoga.
 
-greet();//default binding
-```
-If greet() is a standalone call, default binding applies.
+function intro(city) { return `${this.name} from ${city}`; }
+const asha = { name: "Asha" };
 
-But what if we want:
+intro.call(asha, "Delhi");      // turant, comma args  
+intro.apply(asha, ["Delhi"]);   // turant, array args
+intro.bind(asha)("Delhi");      // naya function, baad mein
 
-this → user
+// intro();//default binding
+Teeno ka result: "Asha from Delhi". asha ke paas intro method hai hi nahi, phir bhi chal gaya.
 
-without writing:
-```js
-user.greet= greet;
-user.greet()  //implicit binding
-```
-We can explicitly provide this:
-```js
-greet.call(user)  //That's explicit binding.
+
+
+1. new              ← sabse upar (bind ko bhi hara deta hai)
+2. Explicit binding ← call / apply / bind
+3. Implicit binding ← obj.fn()
+4. Default binding  ← fn()
+Isliye explicit binding, implicit ko hara deti hai:
+
+const user = { name: "Ravi", intro };
+user.intro.call(asha, "Pune");   // "Asha from Pune" ← dot ka user ignore
+Detach problem ka solution
+Pichle topic mein method alag karne par this kho jaata tha. Explicit binding usi ka fix hai:
+
+const fn = user.intro;
+fn.call(user, "Pune");                          // ek call ke liye
+const safe = user.intro.bind(user);             // hamesha ke liye
+setTimeout(() => safe("Pune"), 1000);
+
+5 rules jo yaad rakhne hain
+bind sirf ek baar lagta hai. Baad ka bind/call/apply this nahi badal sakta.
+Har bind arguments jodta jaata hai, left se right.
+Arrow function par teeno ka this ignore hota hai (arguments phir bhi jaate hain).
+new bound function ka this bhi override kar deta hai.
+bind har baar naya function banata hai (removeEventListener trap).
+
+
+"Explicit binding mein call, apply ya bind se this khud set karte hain. call aur apply function turant chalate hain, call comma arguments leta hai aur apply array. bind fixed this wala naya function deta hai. Ye implicit aur default binding se upar hai, sirf new isse jeet sakta hai, aur arrow functions par iska this kaam nahi karta."
 ```
 All three methods can explicitly control the this value of a regular function. call() invokes the function immediately and accepts arguments individually. apply() also invokes the function immediately, but accepts arguments as an array or array-like object. bind() does not invoke the function immediately; it returns a new function with this bound to the provided object, and it can also pre-fill arguments.
 
@@ -4059,47 +5102,76 @@ All three methods can explicitly control the this value of a regular function. c
 ### 55. What happens internally when you use new with a constructor function?
 
 [↑ Back to top](#table-of-contents)
-When a constructor function is called with new, JavaScript creates a new object, makes that object the function's this, runs the constructor body, and normally returns that object.
 
 When a constructor function is called with new, JavaScript creates a new object, links that object's internal [[Prototype]] to the constructor's prototype, binds this inside the constructor to the newly created object, and executes the constructor body. Normally the newly created object is returned. However, if the constructor explicitly returns an object, that returned object is used instead. Returning a primitive does not replace the newly created object.
 
 ```js
+
+new andar se kya karta hai?
 function User(name) {
-    this.name = name;
+  this.name = name;
 }
-const user = new User("Priti");
-console.log(user.name);
+User.prototype.greet = function () { return "Hi " + this.name; };
 
-// function User(name) {
-//     this.name = name;
+const u = new User("Asha");
+4 steps
+① Naya khaali object banao                   obj = {}
+② Prototype link jodo                        obj.[[Prototype]] = User.prototype
+③ Function chalao, this = naya object         User.call(obj, "Asha")  → obj.name = "Asha"
+④ Return decide karo                         object return kiya? → wahi
+                                              nahi?              → obj
+Memory mein result:
 
-//     this.greet = function () {
-//         console.log(this.name);
-//     };
-// }
+u { name: "Asha" } ──[[Prototype]]──► User.prototype { greet, constructor } ──► Object.prototype ──► null
+
+
+
+Har step ko detail mein
+① Khaali object
+Har new par bilkul naya object banta hai, isliye do users kabhi same object nahi hote.
+
+② Prototype link
+Yahi step u.greet() ko possible banata hai. greet u mein nahi hai, chain se User.prototype par milta hai.
+
+Ye link isi pal banta hai. Baad mein User.prototype = {...} poora badal do, toh u ka link purane object par hi rehta hai (Car wala example).
+
+Edge case: agar User.prototype object nahi hai (jaise User.prototype = 5), toh link Object.prototype par lagta hai.
+
+③ this = naya object
+Ye this ka sabse upar wala rule hai. bind kiya hua this bhi yahan hara jaata hai:
+
+const Bound = User.bind({ name: "ignored" });
+new Bound("Asha");   // { name: "Asha" }
+Function ke andar new.target bhi milta hai, jisse pata chalta hai ki new se call hua ya nahi:
+
+function User(name) {
+  if (!new.target) return new User(name);   // new bhool gaye toh khud theek karo
+  this.name = name;
+}
+User("Asha");   // ab bhi kaam karta hai
+④ Return rules
+Constructor ne kya return kiya	new kya deta hai
+Kuch nahi	Naya object ✅
+Primitive (return 5, return "x")	Ignore, naya object
+Object / array / function	Wahi, naya object phenk diya
+function A() { this.x = 1; return { y: 2 }; }
+new A();   // { y: 2 }
+
+
+Kin cheezon par new nahi chalta
+const Arrow = () => {};
+new Arrow();               // ❌ TypeError: Arrow is not a constructor
+
+const obj = { m() {} };
+new obj.m();               // ❌ TypeError (method shorthand)
+
+Inke paas prototype property aur andar ka [[Construct]] hota hi nahi.
+
+
+new chaar kaam karta hai: ek naya khaali object banata hai, uska [[Prototype]] Fn.prototype par set karta hai, this ko us object par point karke constructor chalata hai, aur agar constructor ne koi object return nahi kiya toh naya object return karta hai. Isi link ki wajah se instances prototype ke methods use kar paate hain."
 ```
 
-1. What exactly happens when we write new User()?
-```js
-const user = new User("Priti");
 
-new User("Priti")
-       │
-       ▼
-1. Create a new empty object  like this   {}
-       │
-       ▼
-2. Link object to User.prototype   
-       │
-       ▼
-3. Set this = new object
-       │
-       ▼
-4. Execute User("Priti")
-       │
-       ▼
-5. Return the new object
-```
 Normally new returns the newly created object.
 
 But there's an important exception:
@@ -4117,6 +5189,28 @@ function User(name) {
 const user = new User("Priti");
 
 console.log(user.name); //Returned Object
+
+
+Side effect: prototype ka link bhi gaya ⚠️
+
+Return kiya gaya object ek normal object literal hai. new ne use nahi banaya, toh uska parent Object.prototype hai, User.prototype nahi:
+
+
+User.prototype.greet = function () { return "Hi " + this.name; };
+
+const user = new User("Priti");
+user instanceof User;   // false ❗
+user.greet();           // ❌ TypeError: user.greet is not a function
+user.constructor;       // Object, User nahi
+Primitive return karte toh?
+function User(name) {
+  this.name = name;
+  return "hello";   // primitive → ignore
+}
+new User("Priti").name;   // "Priti"
+
+
+if the constructor explicitly returns an object, that object becomes the result of new, and the object this pointed to is discarded. The returned object isn't linked to User.prototype, so instanceof User is false and prototype methods aren't available. Returned primitives are ignored.
 ```
 
 # What If Constructor Returns a Primitive?
@@ -4129,6 +5223,48 @@ function User(name) {
 const user = new User("Priti");
 
 console.log(user.name);//priti  
+// Primitive return karne par wo ignore ho jaata hai, aur new normal tarah se this wala naya object hi deta hai.
+
+
+Kaun-kaun se primitives ignore hote hain
+
+number, string, boolean, undefined, null, symbol, bigint. Sab ka ek hi result: naya object.
+
+function A() { this.x = 1; return "hello"; }
+function B() { this.x = 1; return null; }      // typeof null === "object", phir bhi ignore
+function C() { this.x = 1; return; }           // khaali return = undefined
+
+new A();   // { x: 1 }
+new B();   // { x: 1 }
+new C();   // { x: 1 }
+Kyun ignore hota hai?
+
+new ka kaam hai object dena. Primitive object nahi hai, toh new usse kaam nahi chala sakta, aur apna bana hua this object hi deta hai. Rule simple hai:
+
+Return value object hai (array aur function bhi) → wahi milega. Kuch bhi aur → this.
+
+
+Bina new ke call karo toh?
+Tab ye normal function hai, toh primitive sach mein return hota hai:
+
+'use strict';
+function D() { return 42; }
+D();       // 42
+new D();   // {} (D ne this par kuch nahi rakha)
+
+
+Class mein ek twist ⚠️
+Normal class: function jaisa hi, primitive ignore.
+
+class P { constructor() { this.x = 1; return 5; } }
+new P();   // { x: 1 }
+Child class (extends): undefined ke alawa primitive return karna TypeError deta hai:
+
+class Q extends P { constructor() { super(); return 5; } }
+new Q();   // ❌ TypeError: Derived constructors may only return object or undefined
+
+
+"Constructor primitive return kare toh new use ignore kar deta hai aur this wala naya object deta hai, jiska prototype link bhi sahi rehta hai. null bhi ignore hota hai. Sirf object return karne par result badalta hai. Child class mein undefined ke alawa koi primitive return karna TypeError deta hai."
 ```
 
 
@@ -4140,6 +5276,82 @@ Object.create(proto) creates a new object whose internal [[Prototype]] points to
 Object.create(proto) creates a new object and sets its internal [[Prototype]] to the object passed as proto. The new object doesn't copy the prototype's properties; instead, property lookup follows the prototype chain when a property isn't found directly on the object. Unlike new, Object.create() doesn't invoke a constructor. It's therefore a direct way to create objects with prototype-based inheritance
 
 ```javascript
+// Ek naya khaali object banata hai, jiska parent ([[Prototype]]) tum khud chunte
+
+
+const animal = {
+  eat() { return this.name + " kha raha hai"; },
+};
+
+const dog = Object.create(animal);   // dog = {}, parent = animal
+dog.name = "Tommy";
+
+dog.eat();                                 // "Tommy kha raha hai"
+Object.getPrototypeOf(dog) === animal;     // true
+Object.hasOwn(dog, "eat");                 // false (animal se aaya)
+
+dog { name } ──[[Prototype]]──► animal { eat } ──► Object.prototype ──► null
+
+
+Ye copy nahi hai. dog khaali object hai jo animal se link hai. animal badlega toh dog ko bhi dikhega.
+
+
+Object.create(proto, propertiesObject?)
+
+proto: naye object ka parent. Object ya null hona chahiye, warna TypeError.
+propertiesObject (optional): property descriptors
+
+const user = Object.create(animal, {
+  name: { value: "Asha", writable: true, enumerable: true },
+  id:   { value: 1 },   // writable/enumerable/configurable default false
+});
+user.id = 5;   // ignore (strict mode mein TypeError), kyunki writable false
+
+
+
+Object.create(x);   // khaali object, x se LINKED
+{ ...x };           // x ki properties ki COPY, x se koi link nahi
+
+
+Use 1: constructor ke bina inheritance
+Sirf objects se:
+
+const person = { greet() { return "Hi " + this.name; } };
+const asha = Object.create(person);
+asha.name = "Asha";
+asha.greet();   // "Hi Asha"
+Use 2: constructor functions mein inheritance
+function Animal(name) { this.name = name; }
+Animal.prototype.eat = function () { return "eating"; };
+
+function Dog(name) { Animal.call(this, name); }
+Dog.prototype = Object.create(Animal.prototype);   // 👈 chain jodi
+Dog.prototype.constructor = Dog;
+
+Dog.prototype = Animal.prototype kyun nahi? Tab dono same object ho jaate. Dog.prototype.bark = ... likhte hi saare Animal bhi bhaunkne lagte 😄. Object.create ek naya object deta hai jo sirf Animal.prototype se link hai.
+
+new Animal() kyun nahi? Wo constructor chala deta, aur Dog.prototype par faltu name: undefined jaisa data aa jaata.
+
+Use 3: Object.create(null), ekdum khaali object
+const dict = Object.create(null);
+dict.toString;     // undefined ← Object.prototype hai hi nahi
+"toString" in dict;   // false
+
+
+dict ──► null   (koi chain nahi)
+Iska use lookup table / dictionary mein hota hai, jahan "toString" ya "constructor" jaise keys se takraav nahi chahiye. Aaj kal iske liye Map bhi use hota hai.
+
+Dhyan do: dict.hasOwnProperty bhi nahi milega, toh Object.hasOwn(dict, "key") use karo.
+
+function myCreate(proto) {
+  function F() {}           // khaali constructor
+  F.prototype = proto;      // uska prototype = proto
+  return new F();           // new ne link proto par jod diya
+}
+
+Object.create(proto) ek naya khaali object banata hai jiska [[Prototype]] proto set hota hai, bina koi constructor chalaye. Ye copy nahi, link banata hai. Iska use constructor functions mein inheritance ke liye Child.prototype = Object.create(Parent.prototype) mein hota hai, aur Object.create(null) se aisa object banta hai jiske paas koi inherited property nahi hoti."
+
+
 const userPrototype = {
   greet() {
     console.log("Hello!");
@@ -4158,7 +5370,39 @@ user.greet(); // Hello!
 
 A regular function has its own this, and its value is determined by how the function is invoked. For example, when called as obj.method(), this refers to obj. An arrow function does not have its own this; instead, it lexically inherits this from its surrounding scope where the arrow was created. Therefore, call(), apply(), and bind() cannot change an arrow function's this, and arrow functions cannot be used as constructors with new.
 
+```js
 
+Regular function: this call ke waqt decide hota hai (kisne aur kaise call kiya)
+Arrow function: apna this hota hi nahi. Wo this ko bahar wale scope se leta hai, jahan wo likha gaya, bilkul ek normal variable ki tarah
+
+Regular function ka this dynamic hai: call-site se decide hota hai, aur call/apply/bind se badal sakta hai. Arrow function ka apna this nahi hota, wo lexical scope se this leta hai, aur call/bind se bhi nahi badalta. Isliye object methods ke liye regular function, aur methods ke andar callbacks ke liye arrow function sahi hai. Arrow functions new ke saath use nahi ho sakte aur unke paas arguments bhi nahi hota.
+
+Same object, dono functions
+'use strict';
+const user = {
+  name: "Asha",
+  regular() { return this?.name; },
+  arrow: () => this?.name,
+};
+
+user.regular();   // "Asha"     ← dot ke left user
+user.arrow();     // undefined  ← object scope nahi banata, toh bahar ka this
+
+Object literal ka { } scope nahi hai, isliye arrow ko user kabhi nahi milta.
+
+
+Arrow ka this “fixed” hai, lekin kab fix hota hai?
+Arrow jis waqt bana, us waqt bahar wale function ka jo this tha, wahi le leta hai:
+
+function outer() {
+  return () => this?.name;
+}
+const f1 = outer.call({ name: "Asha" });
+const f2 = outer.call({ name: "Ravi" });
+f1();   // "Asha"
+f2();   // "Ravi"
+f1.call({ name: "X" });   // "Asha" ← badla nahi
+```
 
 ### 58. What is the precedence of this binding rules in JavaScript?
 
@@ -4190,369 +5434,87 @@ A class method is not automatically bound to its instance. When the method is ca
 this in Classes
 Core rule: In a normal class method, this refers to the instance when the method is called through that instance.
 ```js
-class User{
-  constructor(name){
-    this.name=name;
+Class methods prototype par rehte hain aur object se bound nahi hote. Method ko callback mein pass karne par sirf function ka reference jaata hai, object nahi, aur baad mein wo plain function ki tarah call hota hai. Class code strict mode mein hota hai, toh this undefined ho jaata hai. Fix ke liye arrow wrapper, bind, constructor mein bind, ya arrow class field use karte hain. Last do har instance par copy banate hain, par callbacks ke liye sabse convenient hain.
+
+
+
+class Timer {
+  constructor() { this.seconds = 0; }
+  tick() { this.seconds++; console.log(this.seconds); }
+}
+
+const t = new Timer();
+setTimeout(t.tick, 1000);   // ❌ TypeError: Cannot read properties of undefined (reading 'seconds')
+
+een wajah, ek saath:
+
+1. Method object ka hissa nahi hai. tick Timer.prototype par rakha ek normal function hai. Object aur function ke beech koi permanent link nahi hota.
+
+2. t.tick sirf function deta hai. Bina () ke likhoge toh method padha jaata hai, call nahi hota. setTimeout ko sirf function mila, t nahi:
+
+setTimeout(t.tick, 1000);
+// asal mein aisa hai:
+const fn = t.tick;          // detach ho gaya
+setTimeout(fn, 1000);       // baad mein fn() → plain call
+
+
+3. Class hamesha strict mode mein. Plain call par this = undefined, toh this.seconds par TypeError. Isi wajah se class mein ye galti turant crash karti hai, chupchaap window par nahi jaati.
+
+t.tick()        → dot ke left t → this = t ✅
+fn() (callback) → dot nahi      → this = undefined ❌
+4 fixes
+Fix 1: arrow wrapper (call ki jagah par)
+setTimeout(() => t.tick(), 1000);   // ✅ andar dot ke saath call
+
+Simple aur clear. Har jagah likhna padta hai.
+
+Fix 2: bind (call ki jagah par)
+setTimeout(t.tick.bind(t), 1000);   // ✅
+
+⚠️ Har bind naya function banata hai, toh removeEventListener ke saath kaam nahi karega.
+
+Fix 3: constructor mein bind (ek baar, hamesha ke liye)
+class Timer {
+  constructor() {
+    this.seconds = 0;
+    this.tick = this.tick.bind(this);   // object par bound copy rakhi
   }
-  greet(){
-    console.log(`Hello ${this.name}`)//priti
-  }
+  tick() { this.seconds++; }
 }
-const user = new User("priti");
-user.greet()//
-```
-user.greet()
-     ↓
-method call
-     ↓
-this = user
+setTimeout(t.tick, 1000);   // ✅ ab seedha pass kar sakte ho
 
-BUT :
-```js
-const fn = user.greet;
-fn()
-```
-Now the method is detached from user, so the original this is lost.
+React class components ka purana standard pattern.
 
-1. How this Works Internally in a Class
-When you execute:
-```js
-const user = new User("priti")//new create instance
-
-// new creates an instance
-        User.prototype
-                   │
-                   │
-             ┌──▼────┐
-             │   user    │
-             │              │
-             │ name:    │
-             │ "Priti"     │
-             └───────┘
-```
-The greet() method is associated with the class prototype.
-
-2. Class Methods Are NOT Automatically Bound
-
-Because greet() is inside a class, this is permanently connected to the instance.  NO 
-This works:
-```js
-// This works:
-user.greet()
-
-// because of implicit binding:
-// user.greet()
-//      ↓
-// implicit binding
-//      ↓
-// this = user
-
-
-// BUT 
-const fn = user.greet;
-
-fn();
-// is now a standalone function call.
-
-// The user receiver is gone.
-
-
-// fn()
-//  ↓
-// standalone call
-//  ↓
-// user is no longer receiver
-```
-3. Why Is this undefined?
-Class bodies automatically run in strict mode.
-```js
-"use strict"
-```
-inside a class
-So when a normal class  method is  detached: like this 👇
-```js
-const fn= user.greet;
-fn()
-```
-the standalon call uses strict mood behavior:
-```js
-this=undefined
-
-// Therefore :
-this.name
-
-// is effectivelly trying to do :
-
-undefined.name
-
-// which produces a TypeError
-```
-
-**Callback Problem**
-```js
-class User {
-    constructor(name) {
-        this.name = name;
-    }
-    greet() {
-        console.log("Hello " + this.name);
-    }
+Fix 4: arrow class field (sabse modern)
+class Timer {
+  seconds = 0;
+  tick = () => { this.seconds++; };   // har object par, this hamesha wahi object
 }
-const user = new User("Priti");
-// You're passing the function itself:👇
-setTimeout(user.greet, 1000);
-```
-You're passing the function itself:
-```js
-setTimeout(user.greet, 1000);
+setTimeout(new Timer().tick, 1000);   // ✅
 
-Later, the callback is invoked without:👇
-user.greet()
-
-So the original receiver is lost.
-
-Because class methods are strict:
-
-this = undefined  
-// AND 
-this.name   causes a TypeError.
-```
-
-6. Fix #1 — bind(this) in Constructor
-
-```js
-class User {
-    constructor(name) {
-        this.name = name;
-
-        this.greet = this.greet.bind(this);
-    }
-
-    greet() {
-        console.log("Hello " + this.name);
-    }
-}
-
-const user = new User("Priti");
-
-setTimeout(user.greet, 1000);
-```
-
-this.greet = this.greet.bind(this);
-original greet
-      ↓
-bind(instance)
-      ↓
-new bound function
-      ↓
-this always refers to instance
-
-7. Fix #2 — Arrow Class Field
-
-Here greet is an arrow function.
-
-Arrow functions don't create their own this.
-
-They capture the surrounding this lexically.
-```js
-class User {
-    constructor(name) {
-        this.name = name;
-    }
-
-    greet = () => {
-        console.log("Hello " + this.name);
-    };
-}
-
-const user = new User("Priti");
-
-setTimeout(user.greet, 1000);
-```
-
-### 60. What does new actually do?
-
-[↑ Back to top](#table-of-contents)
-it looks like new User() is simply "calling a function."
-
-But internally, JavaScript performs roughly four important steps:
-
-new User("Priti", 25)
-        ↓
-1. Create empty object
-        ↓
-2. Connect object to User.prototype
-        ↓
-3. Call User with this = new object
-        ↓
-4. Return object
-
-2. Step 1 — Create an empty object
-```js
-// suppose 
-function User(name, age) {
-    this.name = name;
-    this.age = age;
-}
-
-const user = new User("Priti", 25);
-
-// Before the constructor runs, JavaScript conceptually creates:   {}
-
-// Let's call it:  newObject
-
-new User()
-
-        ↓
-
-newObject = {}
-
-// At this point: newObject is empty {}
-```
-3. Step 2 — Connect to the prototype
-```js
-newObject.__proto__ = User.prototype;
+Class fields construction ke waqt chalte hain, jab this naya object hai, toh arrow wahi this pakad leta hai.
 
 
-newObject
-   |
-   | [[Prototype]]
-   ↓
-User.prototype
+Rule of thumb: kabhi-kabhi callback banana hai toh arrow wrapper. Ek method baar-baar callback banta hai (event handlers) toh arrow class field ya constructor bind.
 
-
-// LIKE THIS: 
-User.prototype.sayHello = function () {
-    console.log("Hello");
-};
-
-// NOW :
-const user = new User("Priti", 25);
-user.sayHello();
-
-// JavaScript doesn't find sayHello directly on user.
-// It searches:👇
-user
- ↓
-User.prototype
- ↓
-sayHello()
-```
-4. Step 3 — Constructor executes with this
-```js
-User("Priti", 25)
-
-// but with:👇
-this = newObject
-
-// So:
-function User(name, age) {
-    this.name = name;
-    this.age = age;
-}
-
-// BECOMES:
-newObject.name = "Priti";
-newObject.age = 25;
-
-{
-    name: "Priti",
-    age: 25
-}
-```
-
-5. Step 4 — What does new return?
-```js
-function User(name) {
-    this.name = name;
-}
-
-const user = new User("Priti");
-
-// RETURNS THE NEWLY CREATED OBJECT :👇
-{
-    name: "Priti"
+Removing listeners ka sahi tareeka
+class Btn {
+  onClick = () => console.log(this);
+  mount(el)   { el.addEventListener("click", this.onClick); }
+  unmount(el) { el.removeEventListener("click", this.onClick); }   // ✅ same function
 }
 
 
-// But there's an important exception.
-// If the constructor explicitly returns an object, that object can replace the automatically created object
-
-
-new Constructor(args)
-
-        ↓
-
-① Create new object
-
-        ↓
-
-② Link object to
-   Constructor.prototype
-
-        ↓
-
-③ Execute Constructor
-   with this = object
-
-        ↓
-
-④ If constructor returns
-   an object → return it
-
-   otherwise → return
-   the new object
-```
-
-### 61. What does Object.create() do?
-
-[↑ Back to top](#table-of-contents)
-Object.create(proto) creates a new object and sets its internal [[Prototype]] to the object passed as proto. It doesn't copy the prototype's properties and it doesn't invoke a constructor. When we access a property that isn't found directly on the object, JavaScript follows this prototype link and continues up the prototype chain. It's therefore a simple way to implement prototype-based inheritance without constructor functions.
-
-Object.create(proto) creates a brand-new object whose internal [[Prototype]] points to proto.
-
-It does not copy the properties of proto.
-
-It creates a prototype relationship.
-
-Object.create creates a child and links the child to the parent through [[Prototype]]
-**Object.create(proto) with copying proto**
-```js
-const parent = {
-    score: 100
-};
-
-const child = Object.create(parent);// This creates a new object whose internal prototype ([[Prototype]]) points to parent.
-
-child.score = 200;
-
-// doesn't modify:   parent.score
-// because child.score = 200 creates/shadows the child's property.
-console.log(child.score);  // 200
-console.log(parent.score); // 100
-
-
-// But be careful with nested mutable objects.
-const parent = {
-    settings: {
-        theme: "dark"
-    }
-};
-
-const child = Object.create(parent);// ;// This creates a new object whose internal prototype ([[Prototype]]) points to parent.
-
-child.settings.theme = "light";
-
-console.log(parent.settings.theme);//light
-// Because child.settings was found through the prototype chain and points to the same object:
-// So:
-
-// Object.create() does not deep-copy inherited objects.
 ```
 
 # Object.create() Can Also Define Properties
 Object.create() allows you to explicitly choose the object's prototype.
 ```js
+Object.create() ka doosra argument: properties define karna
+Object.create(proto, propertiesObject)
+
+Doosra argument ek object hai jisme har key ek property hai, aur uski value us property ka descriptor (settings) hai. Ye wahi format hai jo Object.defineProperties() leta hai.
+
 // Object.create(proto, propertiesObject)
 const person = {
     greet() {
@@ -4561,15 +5523,27 @@ const person = {
 };
 
 const user = Object.create(person, {
-    name: {
-        value: "Priti",
-        writable: true,
-        enumerable: true,
-        configurable: true
-    }
+     name: { value: "Asha", writable: true, enumerable: true, configurable: true },
+  id:   { value: 101 },
 });
 console.log(user.name);
 user.greet();
+user.id//
+
+Trap dekho: id ka kya hua
+user.id = 999;
+user.id;                  // 101 ← writable false (strict mode mein TypeError)
+
+Object.keys(user);        // ["name"] ← id gayab, enumerable false
+JSON.stringify(user);     // '{"name":"Asha"}'
+
+delete user.id;           // false ← configurable false
+user.id;                  // 101
+
+id exist karta hai, padha bhi ja sakta hai, par chhupa, read-only aur permanent hai.
+
+
+Object.create ka doosra argument property descriptors leta hai, jaise Object.defineProperties. Har property ke liye value, writable, enumerable, configurable, ya get/set de sakte ho. Jo flag nahi diya wo default false hota hai, isliye aisi property read-only, hidden aur non-deletable hoti hai, jo normal assignment se alag hai.
 ``` 
 
 **Property Shadowing**
