@@ -677,32 +677,154 @@ var b = 1;
 // console.log(Object.getPrototypeOf(c) === Car.prototype); // ?
 // console.log(c.prototype);
 
-function Car(brand) {
-  this.brand = brand;
-}
-Car.prototype.drive = function () {
-  return "prototype wali drive";
-};
+// function Car(brand) {
+//   this.brand = brand;
+// }
+// Car.prototype.drive = function () {
+//   return "prototype wali drive";
+// };
 
-const c = new Car("Tata");
-c.drive = function () {
-  return "apni drive";
-};
+// const c = new Car("Tata");
+// c.drive = function () {
+//   return "apni drive";
+// };
 
-console.log(c.drive()); // ?
-console.log(c.hasOwnProperty("drive")); // ?
-delete c.drive;
-delete c.drive;
-console.log(c.drive()); // ?
+// console.log(c.drive()); // ?
+// console.log(c.hasOwnProperty("drive")); // ?
+// delete c.drive;
+// delete c.drive;
+// console.log(c.drive()); // ?
 
-console.log("hi".__proto__ === String.prototype);
-console.log((5).__proto__ === Number.prototype);
+// console.log("hi".__proto__ === String.prototype);
+// console.log((5).__proto__ === Number.prototype);
 // "Array literal [1, 2] andar se new Array jaisa hi object banata hai, aur engine uska [[Prototype]] Array.prototype par set kar deta hai. Isliye arr.__proto__ === Array.prototype true hai, aur har array ko map, push jaise methods milte hain.
 
+// arr=[1,2]
+// console.log(arr.__proto__.__proto__ === Object.prototype); // ?true
+// console.log(Array.prototype.__proto__.__proto__); // ? null
+// console.log(arr.prototype); //undefined
+// console.log(Array.prototype)// object(0)[]
+// console.log(Array.prototype.__proto__)//[Object: null prototype] {}
 
-arr=[1,2]
-console.log(arr.__proto__.__proto__ === Object.prototype); // ?true
-console.log(Array.prototype.__proto__.__proto__); // ? null
-console.log(arr.prototype); //undefined
-console.log(Array.prototype)// object(0)[]
-console.log(Array.prototype.__proto__)//[Object: null prototype] {}
+// const obj ={id:"102"};
+
+// const key =Object.keys(obj)
+// console.log(key)// ["id"]
+
+// {} ke andar bhi parent set kar sakte ho:
+// const animal={
+//   eat:"eating..."
+// }
+// // const obj={__proto__:animal,name:"vipin"}
+// const obj={name:"vipin"}
+// obj.eat;
+// console.log(obj.eat)
+
+const cart = [
+  { name: "Phone", price: 500, qty: 1 },
+  { name: "Case", price: 20, qty: 2 },
+  { name: "Charger", price: 30, qty: 3 },
+];
+// Use reduce to calculate the total cost of the cart, where each item costs price × qty.
+
+const total = cart.reduce((acc, item) => {
+  const costPrice = item.price * item.qty;
+
+  acc = acc + costPrice; //
+  return acc;
+}, 0);
+console.log(total); // 630
+
+const fruits = ["apple", "banana", "apple", "mango", "banana", "apple"];
+
+// const count = fruits.reduce((acc,item)=>{
+//   //  acc[item]= (acc[item] || 0)+1
+//   // acc[item] = acc[item] + 1; // { apple: NaN, banana: NaN, mango: NaN }
+//   acc[item]= acc[item]||0;
+//   acc[item]++
+//   return acc;
+// },{});
+
+// console.log(count);
+// { apple: 3, banana: 2, mango: 1 }
+
+// const count = fruits.reduce((acc, curr) => {
+//   if (acc[curr]) {
+//     acc[curr]++;
+//   } else {
+//     acc[curr] = 1;
+//   }
+
+//   return acc;
+// }, {});
+
+// const count={}
+// for(item in fruits){
+// count[item] = fruits[item] || 0;
+// count[item]++;
+// return count
+// }
+
+// const products = [
+//   { name: "Phone", price: 500 },
+//   { name: "Case", price: 20 },
+//   { name: "Laptop", price: 900 },
+// ];
+
+// const result = products.sort((a,b)=>b.price-a.price)
+
+// without chnging   origanl product
+// const result = [...products].sort((a, b) => b.price - a.price);
+// console.log(result)
+// console.log(result===products)
+
+// [...products] creates a new array, but there's a catch. Predict the output:
+
+// const products = [
+//   { name: 'Phone', price: 500 },
+//   { name: 'Case', price: 20 }
+// ];
+
+// const copy = [...products];
+
+// copy.push({ name: 'Laptop', price: 900 });
+// copy[0].price = 999;
+
+// console.log(products.length);     // line 1
+// console.log(products[0].price);   // line 2
+// console.log(copy === products);   // line 3
+// console.log(copy[0] === products[0]);   // line 4
+
+// Hint: the spread creates a new outer array. What about the objects inside it: are they copied, or does the new array hold the same references?
+
+function removeDuplicates(arr) {
+  // your code
+  return arr.filter((item, i) => arr.indexOf(item) == i); // 1 1  2 2 3 2...
+}
+
+console.log(removeDuplicates([1, 2, 2, 3, 1, 4])); // [1, 2, 3, 4]
+
+const users = [
+  { name: "A", age: 20 },
+  { name: "B", age: 25 },
+];
+
+const result = users.map((user) => {
+  user.age++;
+  return user;
+});
+console.log(users);
+
+
+const u1 = { id: 1 };
+const u2 = { id: 2 };
+
+const obj = {};
+obj[u1] = "Ravi";
+obj[u2] = "Amit";  // dono ki key "[object Object]" bani
+console.log(obj[u1])         // "Amit" ❌ overwrite ho gaya
+
+const m = new Map();
+m.set(u1, "Ravi");
+m.set(u2, "Amit");
+console.log(m.get(u1))      // "Ravi" ✅

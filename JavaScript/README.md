@@ -5547,13 +5547,16 @@ Object.create ka doosra argument property descriptors leta hai, jaise Object.def
 ``` 
 
 **Property Shadowing**
-The child's own property shadows the inherited property.
+Property shadowing occurs when an object has its own property with the same name as a property inherited from its prototype.
+
+The object's own property takes priority over the inherited property.
 The parent property hasn't disappeared.
 
 It's simply no longer reached when looking up child.name.
 ```js
 const parent = {
-    name: "Parent"
+    name: "Parent",
+    age:20
 };
 
 const child = Object.create(parent);
@@ -5564,6 +5567,27 @@ child.name = "Child";
 
 console.log(child.name);
 console.log(parent.name);
+
+Here, child.name shadows parent.name without modifying the parent object.
+
+
+
+What happens if we delete the shadowing property?
+delete child.name;
+console.log(child.name)// 
+
+Once the own property is deleted, the inherited property becomes accessible again.
+
+
+How to check for an own property?
+console.log(Object.hasOwn(child, "age")); // false
+console.log("age" in child);              // true
+- Object.hasOwn() checks only the object's own properties.
+- in checks both own and inherited properties.
+
+
+
+"Property shadowing is a mechanism in JavaScript where an object's own property hides an inherited property with the same name. JavaScript prioritizes own properties during prototype chain lookup, while the original prototype property remains unchanged."
 ```
 
 ```js
@@ -5577,12 +5601,29 @@ console.log(Object.getPrototypeOf(child) === parent);
 
 // To change a prototype after creation, there's also:
 Object.setPrototypeOf(child, anotherObject);
+
+- Object.create(parent) creates a new object whose prototype is parent.
+- Object.getPrototypeOf(child) returns the actual prototype of child.
+- === returns true because both refer to the same object in memory.
+
+
+Property Shadowing
+console.log(child.x); // 10 (inherited)
+
+child.x = 20; // Property shadowing
+
+console.log(child.x);  // 20 (own property)
+console.log(parent.x); // 10 (unchanged)
+
+console.log(Object.getPrototypeOf(child) === parent); // true
 ```
 
 
 ### 62. Object.create() vs {}
 
 [↑ Back to top](#table-of-contents)
+Both are used to create objects, but they differ in how the prototype is assigned.
+
 An object literal `{}` always gets `Object.prototype` as its [[Prototype]] (so it inherits toString, hasOwnProperty, etc.). `Object.create(proto)` lets you choose the prototype yourself — `Object.create(Object.prototype)` is equivalent to `{}`, while `Object.create(null)` creates a bare object with no prototype at all (useful as a pure dictionary/map with no inherited keys).
 
 Object.create(proto) creates a brand-new object whose internal [[Prototype]] points to proto.
@@ -5592,22 +5633,108 @@ It does not copy the properties of proto.
 It creates a prototype relationship.
 
 ```javascript
-const user = {};
-console.log(user.toString); 
-// function
-```
-Its prototype is:
-    user
-    ↓
-    Object.prototype
-    ↓
-    null
+// {} hamesha Object.prototype se linked object banata hai. Object.create(x) mein parent tum chunte ho.
+1. Object Literal {}
+Creates an object with Object.prototype as its default prototype.
 
-Object.create()
-```javascript
-const user = Object.create(null);
-console.log(user.toString);
-// undefined
+const obj ={};
+console.log(Object.getPrototypeOf(obj)===Object.prototype) // true
+console.log(obj.toString())//"[object Object]
+
+2. Object.create()
+Creates an object with a specified prototype.
+const parent = {
+    x: 10
+};
+
+const child = Object.create(parent);
+
+console.log(child.x); // 10
+console.log(Object.getPrototypeOf(child) === parent); // true
+console.log(Object.hasOwn(child, "x")); // false
+
+3. Object.create(null)
+Creates an object without any prototype.
+
+
+const obj = Object.create(null);
+
+console.log(Object.getPrototypeOf(obj)); // null
+console.log(obj.toString);              // undefined
+console.log(obj.hasOwnProperty);        // undefined
+
+Are {} and Object.create(Object.prototype) equivalent?
+
+
+Yes, both create empty ordinary objects with the same prototype.
+
+
+const obj1 = {};
+const obj2 = Object.create(Object.prototype);
+
+console.log(
+    Object.getPrototypeOf(obj1) === Object.getPrototypeOf(obj2)
+); // true
+
+console.log(obj1 === obj2); // false (different references)
+"{} creates an object with Object.prototype as its default prototype, whereas Object.create() allows us to explicitly specify the prototype of a new object, including null. It is particularly useful for implementing prototypal inheritance."
+
+ 1: inheritance
+const animal = { eat() { return "eating"; } };
+
+const x = {};
+x.eat;   // undefined
+
+const y = Object.create(animal);
+y.eat();   // "eating" ← animal se mila
+
+
+
+2: built-in methods
+const obj = {};
+obj.toString();         // "[object Object]" ✅
+"toString" in obj;      // true
+
+const dict = Object.create(null);
+dict.toString;          // undefined ❌ koi built-in nahi
+"toString" in dict;     // false
+Object.create(null) kab achha hai? Jab object ko dictionary/map ki tarah use karna ho aur koi key built-in naam se na takraye:
+
+const counts = {};
+counts["constructor"];   // ƒ Object() 😬 pehle se kuch mila
+
+const safe = Object.create(null);
+safe["constructor"];     // undefined ✅
+
+
+3: property banana
+const p1 = { id: 1 };
+Object.keys(p1);   // ["id"]
+
+const p2 = Object.create(Object.prototype, { id: { value: 1 } });
+Object.keys(p2);   // [] ← enumerable default false
+p2.id = 5;         // ignore, writable false
+
+
+
+{} ke andar bhi parent set kar sakte ho:
+
+const animal = { eat() { return "eating"; } };
+
+const x = {};
+x.eat;   // undefined
+
+const y = Object.create(animal);
+y.eat();   // "eating" ← animal se mila
+
+const obj={__proto__:animal,name:"vipin"}
+const obj={name:"vipin"}
+obj.eat;
+console.log(obj.eat)
+
+
+
+"{} ek object banata hai jiska parent hamesha Object.prototype hota hai, isliye usme toString, hasOwnProperty jaise methods milte hain. Object.create(proto) se parent khud chun sakte hain, jo inheritance mein kaam aata hai, aur Object.create(null) se bina kisi prototype ka bilkul khaali object banta hai. Doosre argument se properties ke flags bhi set kar sakte hain, jinke defaults false hote hain."
 ```
 Its prototype is:
 user
@@ -5641,8 +5768,10 @@ It creates a prototype relationship.
 When the new operator is used with a constructor function, JavaScript creates a new object, sets its internal [[Prototype]] to the constructor's prototype object, invokes the constructor with the newly created object as this, and then returns the new object unless the constructor explicitly returns an object or function.
 
 ```javascript
+dono naya object banate hain aur uska parent set karte hain. Farak ye hai ki new constructor bhi chalata hai, aur Object.create sirf link banata hai.
+
 function User(name) {
-  this.name = name;
+  this.name = name;//constructor ka kam
 }
 
 User.prototype.greet = function () {
@@ -5678,6 +5807,30 @@ child.__proto__ === parent
 // true
 Object.getPrototypeOf(child)
 Object.setPrototypeOf(child, parent)
+
+
+
+Kab kya use karein?
+
+new: jab constructor/class ho aur object ko initialize karna ho
+
+const u = new User("Asha");
+
+Object.create: jab constructor nahi chahiye, sirf link chahiye
+
+Plain objects se inheritance
+const animal = { eat() { return "eating"; } };
+const dog = Object.create(animal);
+Constructor inheritance mein (yahan new galat hai)
+Dog.prototype = Object.create(Animal.prototype);   // ✅ sirf link
+Dog.prototype = new Animal();                      // ❌ constructor chal gaya
+
+new Animal() se Dog.prototype par faltu name: undefined aa jaata hai, aur agar Animal ko arguments chahiye ya koi side-effect hai (API call, counter), toh wo bhi chal jaata hai.
+
+Bina prototype ka object: Object.create(null)
+
+
+"new ek naya object banata hai, uska prototype Fn.prototype set karta hai aur constructor chalakar data initialize karta hai. Object.create(proto) sirf naya object banata hai aur prototype link karta hai, constructor nahi chalata. Isliye new = Object.create(Fn.prototype) + constructor call. Inheritance setup mein Object.create sahi hai, kyunki wahan constructor chalana nahi chahiye."
 ```
 
 
@@ -5696,7 +5849,145 @@ console.log(user.age);
 ### 65. Property Lookup Process — How does property lookup work?
 
 [↑ Back to top](#table-of-contents)
+
 ```javascript
+ab tum obj.x likhte ho, JS ye algorithm chalata hai:
+
+1. obj ki APNI properties mein x hai?      → haan: value do, STOP ✋
+2. Nahi → obj.[[Prototype]] par jao
+3. Wahan x hai?                            → haan: value do, STOP ✋
+4. Nahi → uske [[Prototype]] par jao ...
+5. [[Prototype]] = null aa gaya            → undefined
+
+
+const animal = { eats: true, legs: 4 };
+const dog = Object.create(animal);
+dog.barks = true;
+dog.legs = 3;
+// dog { barks, legs: 3 } ──► animal { eats, legs: 4 } ──► Object.prototype { toString, ... } ──► null
+
+1. Pehli match par rukta hai
+
+Isi se property shadowing hoti hai. Neeche wali property upar wali ko chhupa deti hai.
+
+2. Value undefined ho tab bhi "mil gayi" maani jaati hai
+dog.eats = undefined;   // dog ki apni property, value undefined
+dog.eats;               // undefined ← animal ka true nahi dikhega
+
+Lookup property ke hone par rukta hai, value par nahi.
+
+3. Prototype par mile method mein this = original object
+const animal = { describe() { return this.name; } };
+const dog = Object.create(animal);
+dog.name = "Tommy";
+dog.describe();   // "Tommy"
+
+describe animal par mila, lekin call dog.describe() hai, toh this = dog. Getters ke saath bhi yahi hota hai.
+
+
+Primitives bhi lookup karte hain
+"hi".toUpperCase();
+JS "hi" ko thodi der ke liye String object mein wrap karta hai, phir chain dekhta hai: String.prototype → Object.prototype → null.
+
+null aur undefined ke paas koi chain nahi hai, isliye:
+
+null.x;   // ❌ TypeError: Cannot read properties of null
+
+"eats" in dog;            // true
+Object.hasOwn(dog, "eats");   // false
+
+
+Property padhte waqt JS pehle object ki apni properties dekhta hai. Nahi mili toh [[Prototype]] chain mein upar jaata hai, aur pehli match par ruk jaata hai. Chain null tak khatam ho gayi toh undefined milta hai. Inherited method mein bhi this original object hi rehta hai (Matlab: method kahan mila aur method kis par chala, ye do alag baatein hain. this hamesha us object ka hota hai jis par tumne call kiya, us object ka nahi jahan method store hai.). Assignment chain mein upar nahi jaata, object par hi property banata hai.
+
+
+const animal = {
+  name: "Generic animal",
+  describe() { return "Main hoon " + this.name; },
+};
+
+const dog = Object.create(animal);
+dog.name = "Tommy";
+
+dog.describe();   // "Main hoon Tommy" ✅  ("Generic animal" nahi)  this points here
+
+
+Lookup sirf function dhoondhne ka kaam karta hai. Function milne ke baad this ka rule wahi purana hai: dot ke left wala object.
+
+
+Kyun zaroori hai?
+
+Isi wajah se ek method saare objects ke liye kaam karta hai:
+
+const cat = Object.create(animal);
+cat.name = "Billi";
+
+dog.describe();   // "Main hoon Tommy"
+cat.describe();   // "Main hoon Billi"
+
+describe ek hi hai (animal par), par har call mein this alag object hai. Agar this hamesha animal hota, toh har jagah "Generic animal" aata aur prototype ka koi fayda nahi hota.
+
+
+Class mein bhi yahi hota hai:
+
+class User { constructor(n) { this.name = n; } greet() { return this.name; } }
+new User("Asha").greet();   // greet User.prototype par mila, this = Asha wala object
+Ek aur interesting case
+Method this par likhe, toh property original object par banti hai, prototype par nahi:
+
+const animal = { setName(n) { this.name = n; } };
+const dog = Object.create(animal);
+
+dog.setName("Tommy");
+Object.hasOwn(dog, "name");      // true  ← dog par bani
+Object.hasOwn(animal, "name");   // false ← animal nahi badla
+
+
+"Prototype chain sirf method dhoondhne ke liye use hoti hai. Method milne ke baad this call-site se decide hota hai, toh dog.describe() mein this = dog hota hai, chahe describe animal par store ho. Isi se ek shared method har instance ke apne data par kaam karta hai."
+
+
+Rule 1: this = jis par call hua
+dog.setName("Tommy");
+setName dog mein nahi hai, toh lookup animal tak gaya aur wahan mila
+Lekin call dog.setName(...) hai, dot ke left dog hai, toh this = dog
+Rule 2: this.name = n ka matlab
+
+Function ke andar likha hai:
+
+this.name = n;
+
+this = dog, toh ye line asal mein ban jaati hai:
+
+dog.name = "Tommy";
+
+Ab kahin animal ka naam hi nahi hai. Line seedha dog par likh rahi hai.
+
+Rule 3: assignment chain mein upar nahi jaata
+
+dog.name = "Tommy" chalte waqt JS sirf dog par property banata hai. Wo ye nahi sochta ki "name parent mein hai kya, wahan likh doon".
+
+
+Poora flow
+dog.setName("Tommy")
+   │
+   ├─ 1. setName dhoondho → dog ❌ → animal ✅ (method mila)
+   ├─ 2. this = dog (dot ke left)
+   └─ 3. this.name = "Tommy"  →  dog.name = "Tommy"  →  dog par nayi property
+Pehle:  dog { }              ──► animal { setName }
+Baad:   dog { name: "Tommy" } ──► animal { setName }   ← animal bilkul nahi badla
+Proof: do dogs, alag naam
+const d1 = Object.create(animal);
+const d2 = Object.create(animal);
+
+d1.setName("Tommy");
+d2.setName("Moti");
+
+d1.name;   // "Tommy"
+d2.name;   // "Moti"
+
+Agar naam animal par banta, toh dono ka naam same hota (aakhri wala, "Moti"). Har dog ka apna data hai, sirf method shared hai.
+
+////////////////////////////////////////
+
 const parent = {
   age: 25
 };
@@ -5733,6 +6024,13 @@ console.log(child.age);
 Object.seal() prevents adding and deleting properties, but allows modification of existing property values. Object.freeze() goes one step further and also prevents modification of existing properties. Both are shallow operations.
 
 ```javascript
+Dono object ko lock karte hain, bas lock ka level alag hai.
+
+seal = shape lock 🔒. Nayi property add nahi, delete nahi, par value badal sakte ho
+freeze = poora lock 🧊. Kuch bhi nahi badal sakte
+
+
+//////////////////////////////////
 const user = {
   name: "Priti",
   age: 25
@@ -5743,10 +6041,15 @@ user.name = "Vipin";  // ✅ Allowed
 user.city = "Delhi";  // ❌ Not allowed (silently ignored; TypeError in strict mode)
 delete user.age;      // ❌ Not allowed
 
+
+Use: jab object ki shape fixed chahiye, par values update hoti rahein. Jaise form ka state object, jisme galti se typo wali nayi key na ban jaaye. 
+
+
 // Object.freeze()
 // ❌ New properties
 // ❌ Delete properties
 // ❌ Modify existing properties
+Use: constants, config, ya aisa data jo kabhi nahi badalna chahiye.
 
 const frozenUser = { name: "Priti", age: 25 };
 Object.freeze(frozenUser);
@@ -5756,6 +6059,9 @@ frozenUser.city = "Delhi";  // ❌
 delete frozenUser.age;      // ❌
 
 // Object.freeze() is shallow, not deep.
+⚠️ Trap 2: dono shallow hain
+
+Sirf pehla level lock hota hai:
 
 const user = {
   name: "Priti",
@@ -5765,11 +6071,66 @@ const user = {
   }
 };
 
+
 Object.freeze(user);
+
+
+
 // Can  Not  change:
-user.name = "Vipin";
+user.name = "Vipin";  // ❌ ignore
 // but  can change 
-user.address.city = "Delhi";
+user.address.city = "Delhi";//✅ badal gaya 😬
+
+address ek alag object hai, wo freeze nahi hua.
+
+
+
+Deep freeze khud likhna padta hai:
+
+function deepFreeze(obj) {
+  Object.values(obj).forEach((v) => {
+    if (typeof v === "object" && v !== null) deepFreeze(v);
+  });
+  return Object.freeze(obj);
+}
+
+// (Circular references wale objects ke liye ye simple version kaam nahi karega.)
+
+
+⚠️ Trap 3: const se confuse mat karo
+	Kya lock karta hai
+const	Variable (re-assign nahi)
+Object.freeze	Object ki properties
+
+
+const a = { x: 1 };
+a.x = 2;          // ✅ const object ko freeze nahi karta
+
+let b = Object.freeze({ x: 1 });
+b = { x: 5 };     // ✅ freeze variable ko lock nahi karta
+
+Poori safety chahiye toh dono saath: const config = Object.freeze({...}).
+
+
+⚠️ Trap 4: wapas unlock nahi hota
+Freeze ya seal hone ke baad koi unfreeze nahi hai. Badalna ho toh copy banao:
+
+const copy = { ...config, timeout: 10 };   // naya, normal object
+Arrays ke saath
+const arr = Object.freeze([1, 2]);
+arr.push(3);   // ❌ TypeError (push nayi property banata hai)
+arr[0] = 9;    // ❌ ignore / TypeError
+const s = Object.seal([1, 2]);
+s[0] = 9;      // ✅ [9, 2]
+s.push(3);     // ❌ TypeError
+
+Object.isFrozen(config);      // true
+Object.isSealed(user);        // true
+Object.isExtensible(user);    // false
+Object.isSealed(config);      // true ← frozen object sealed bhi hota hai
+
+
+"Object.seal naye properties add karna aur delete karna rokta hai, lekin existing values badal sakte hain. Object.freeze iske saath values badalna bhi rok deta hai. Dono shallow hain, nested objects lock nahi hote. Non-strict mode mein badlav chupchaap ignore hote hain, strict mode mein TypeError aata hai. const sirf variable ko lock karta hai, object ko nahi."
 ```
 ### 67. Object.preventExtensions()?
 
@@ -5781,16 +6142,60 @@ Allows modifications: Existing property values can still be changed.
 Irreversible: Once an object is made non-extensible, it cannot be made extensible again.
 ```javascript
 "use strict";
-const user = { name: "Alice" };
+const user = { name: "Alice",age:26 };
 // Prevent new properties
 Object.preventExtensions(user);
 // ❌ Throws TypeError: Cannot add property age, object is not extensible
+
+user.city = "Delhi";  // ❌ ignore (strict mode mein TypeError)
 user.age = 25; 
 //  Works fine (Modifying existing properties is allowed)
 user.name = "Bob"; 
 //  Works fine (Deleting existing properties is allowed)
 delete user.name; 
 
+
+
+
+⚠️ Delete karke wapas add nahi kar sakte
+'use strict';
+const o = Object.preventExtensions({ a: 1 });
+delete o.a;   // ✅
+o.a = 5;      // ❌ TypeError: Cannot add property a, object is not extensible
+Delete karne ke baad a “nayi” property ban jaati hai, aur nayi property add karna band hai.
+
+⚠️ Prototype se aane wali properties
+Object par add nahi kar sakte, lekin prototype mein jodne se object ko wo dikhegi:
+
+const proto = {};
+const o = Object.preventExtensions(Object.create(proto));
+proto.hi = "hello";   // prototype par add kiya
+o.hi;                 // "hello" ✅ chain se mili
+
+
+Aur object ka prototype badalna bhi band ho jaata hai:
+
+Object.setPrototypeOf(o, {});   // ❌ TypeError
+Wapas nahi hota
+
+Ek baar non-extensible hua toh hamesha ke liye. Badalna ho toh copy banao: { ...o, newProp: 1 }.
+
+Check kaise karein
+Object.isExtensible(user);   // false
+Object.isSealed(user);       // false (delete abhi bhi ho sakta hai)
+
+⚠️ Edge case: khaali object ko preventExtensions karo, toh isSealed aur isFrozen dono true aate hain, kyunki lock karne ko koi property hai hi nahi.
+
+Kab use karein?
+Jab object mein galti se typo wali nayi key na ban paaye, par purani keys badal ya hata sako:
+
+'use strict';
+const settings = Object.preventExtensions({ theme: "dark" });
+settings.theem = "light";   // ❌ TypeError, typo turant pakda gaya
+
+
+
+"Object.preventExtensions sirf naye properties add karna rokta hai. Existing properties badal bhi sakte ho aur delete bhi kar sakte ho. seal iske upar delete bhi rokta hai, aur freeze value badalna bhi. Teeno shallow hain, reversible nahi hain, aur strict mode mein violation par TypeError dete hain."
 ```
 
 ### 68. How do getters and setters work?
@@ -5800,15 +6205,17 @@ Getters and setters are special methods that let you control how a property is r
 
 Getters and setters are accessor properties in JavaScript. A getter is automatically executed when a property is read, while a setter is automatically executed when a property is assigned a value. They are commonly used for computed properties, validation, transformation, and controlling access to internal data.
 ```javascript
+
+// Getter aur setter aise functions hain jo property ki tarah dikhte hain. Tum obj.x padhte ho toh getter chalta hai, obj.x = 5 likhte ho toh setter chalta hai. Call karne ke liye () nahi lagta.
 const user = {
   firstName: "Priti",
   lastName: "Bishnoi",
 
-  get fullName() {
+  get fullName() {  //padne read par chala
     return `${this.firstName} ${this.lastName}`;
   },
 
-  set fullName(value) {
+  set fullName(value) {   //likhne par chala
     const [first, last] = value.split(" ");
 
     this.firstName = first;
@@ -5819,6 +6226,79 @@ console.log(user.fullName);
 // We don't call it like a function:
 // user.fullName(); // ❌ TypeError: user.fullName is not a function (it returns a string)
 user.fullName = "Alice Doe";
+
+
+full naam ki koi data property store nahi hoti. Har baar function chalta hai, isliye value hamesha fresh hoti hai.
+
+
+Kyun use karte hain?
+1. Computed (calculated) values
+
+const rect = {
+  w: 4, h: 5,
+  get area() { return this.w * this.h; },
+};
+rect.area;   // 20
+rect.w = 10;
+rect.area;   // 50 ← apne aap update
+2. Validation
+
+const account = {
+  _balance: 0,
+  get balance() { return this._balance; },
+  set balance(v) {
+    if (v < 0) throw new Error("Balance negative nahi ho sakta");
+    this._balance = v;
+  },
+};
+account.balance = 100;   // ✅
+account.balance = -5;    // ❌ Error
+3. Read-only property (sirf getter)
+
+'use strict';
+const config = { get version() { return "1.0"; } };
+config.version = "2.0";   // ❌ TypeError (non-strict mein ignore)
+Class mein
+class Temperature {
+  #celsius = 0;                                   // private field
+  get fahrenheit() { return this.#celsius * 9 / 5 + 32; }
+  set fahrenheit(f) { this.#celsius = (f - 32) * 5 / 9; }
+}
+
+const t = new Temperature();
+t.fahrenheit = 212;
+t.fahrenheit;   // 212
+Class ke getter/setter Temperature.prototype par rehte hain, aur sab instances share karte hain. this wahi object hota hai jis par access hua.
+
+Object.defineProperty se
+const obj = {};
+Object.defineProperty(obj, "now", {
+  get() { return Date.now(); },
+  enumerable: true,
+});
+obj.now;   // har baar naya time
+⚠️ Trap 1: infinite loop
+const user = {
+  set name(v) { this.name = v; },   // ❌ setter khud ko hi call karta rahega
+};
+user.name = "Asha";   // RangeError: Maximum call stack size exceeded
+this.name = v dobara usi setter ko chalata hai. Fix: value ko doosre naam mein rakho, jaise this._name ya private #name.
+
+⚠️ Trap 2: getter ke bina setter
+const o = { set x(v) { this._x = v; } };
+o.x = 5;
+o.x;   // undefined ← padhne ke liye getter nahi hai
+⚠️ Trap 3: prototype par setter shadowing rok deta hai
+const base = { set name(v) { this._n = v; } };
+const child = Object.create(base);
+child.name = "Asha";
+Object.hasOwn(child, "name");   // false ← setter chala, own property nahi bani
+(Property shadowing wale topic mein ye exception dekha tha.)
+
+⚠️ Trap 4: JSON aur spread
+JSON.stringify(user);   // getter ki VALUE aati hai, function nahi
+const copy = { ...user };
+// copy.full ab normal string hai, getter nahi raha
 
 // Setters are useful when you want to validate or transform data before storing it
 const user = {
@@ -5929,6 +6409,103 @@ delete proxyUser.role;
 // HAS again
 console.log("role" in proxyUser);
 
+
+
+target: asli object
+handler: object jisme traps hain (functions jo operations ko intercept karte hain)
+Tumhara code ──► Proxy (traps) ──► target object
+                    ↑
+            yahan rok/badal/log kar sakte ho
+
+
+
+ har read ko log karo
+const user = { name: "Asha", age: 25 };
+
+const p = new Proxy(user, {
+  get(target, prop) {
+    console.log("Padha gaya:", prop);
+    return target[prop];
+  },
+});
+
+p.name;   // log: "Padha gaya: name" → "Asha"
+p.age;    // log: "Padha gaya: age"  → 25
+
+
+Use cases
+
+1. Validation
+
+const person = new Proxy({}, {
+  set(target, prop, value) {
+    if (prop === "age" && typeof value !== "number") {
+      throw new TypeError("Age number hona chahiye");
+    }
+    target[prop] = value;
+    return true;              // ⚠️ set trap ko true return karna zaroori
+  },
+});
+person.age = 25;     // ✅
+person.age = "abc";  // ❌ TypeError
+
+set ne false return kiya, toh strict mode mein TypeError aata hai.
+
+2. Default value (undefined ki jagah)
+
+const dict = new Proxy({}, {
+  get: (t, prop) => (prop in t ? t[prop] : "Not found"),
+});
+dict.hello;   // "Not found"
+
+3. Negative array index (Python jaisa)
+
+const arr = new Proxy([10, 20, 30], {
+  get(t, prop) {
+    const i = Number(prop);
+    return i < 0 ? t[t.length + i] : t[prop];
+  },
+});
+arr[-1];   // 30
+
+4. Private keys chhupana
+
+const safe = new Proxy({ name: "Asha", _secret: 123 }, {
+  get: (t, p) => (String(p).startsWith("_") ? undefined : t[p]),
+  ownKeys: (t) => Reflect.ownKeys(t).filter((k) => !String(k).startsWith("_")),
+});
+safe._secret;        // undefined
+Object.keys(safe);   // ["name"]
+
+5. Reactivity: Vue 3 ka reactivity system isi par bana hai. Data padha toh track karo, data badla toh UI dobara render karo.
+
+Reflect: Proxy ka saathi
+
+Trap ke andar "default kaam" karne ka sahi tareeka Reflect hai:
+
+const p = new Proxy(obj, {
+  get(target, prop, receiver) {
+    console.log(prop);
+    return Reflect.get(target, prop, receiver);   // target[prop] se behtar
+  },
+});
+
+Reflect.get receiver pass karta hai, toh getters ke andar this sahi rehta hai, aur inheritance wale cases bhi theek chalte hain. Har trap ke liye same naam ka Reflect method hai.
+
+
+⚠️ Dhyan rakhne wali baatein
+Proxy aur target alag objects hain. Seedha target badloge toh traps nahi chalenge:
+user.name = "Ravi";   // proxy ka set trap nahi chala
+p === user;           // false
+Thoda slow hai normal objects se, toh hot code mein avoid karo.
+Invariants: proxy JS ke kuch basic rules nahi tod sakta. Jaise frozen target ki non-writable property ke liye get trap alag value return kare toh TypeError.
+Revocable proxy: access baad mein band kar sakte ho:
+const { proxy, revoke } = Proxy.revocable({ a: 1 }, {});
+revoke();
+proxy.a;   // ❌ TypeError
+
+"Proxy ek object ke around wrapper hai jo traps ke through uske basic operations, jaise property read, write, delete, in, keys, function call aur new, ko intercept karke customize karne deta hai. Iska use validation, default values, logging, access control aur reactivity (jaise Vue 3) mein hota hai. Getters ek specific property par kaam karte hain, jabki Proxy saari properties par, nayi properties samet. Trap ke andar default behaviour ke liye Reflect use karte hain
+
 ```
 
 ### 70. Explain Proxy and Reflect in JavaScript
@@ -5939,7 +6516,130 @@ console.log("role" in proxyUser);
 Reflect is a built-in object that provides methods corresponding to many of these fundamental operations. In Proxy traps, I generally use Reflect to forward the operation to the target while preserving normal JavaScript behavior, especially around getters, prototypes, and this.
 
 So the simple mental model is: Proxy intercepts the operation, while Reflect performs or forwards the operation."
+```js
+Proxy = operation ko rokna (intercept) 🛑
+Reflect = operation ka normal (default) kaam karna ▶️
 
+
+const p = new Proxy(user, {
+  get(target, prop, receiver) {
+    console.log("padha:", prop);                  // Proxy: rok kar apna kaam
+    return Reflect.get(target, prop, receiver);   // Reflect: default kaam
+  },
+});
+
+
+Reflect kya hai?
+
+Reflect ek built-in object hai (constructor nahi, new Reflect nahi hota) jisme static methods hain. Har method JS ke kisi andar ke operation ka function version hai:
+
+
+const p = new Proxy(user, {
+  get(target, prop, receiver) {
+    console.log("padha:", prop);                  // Proxy: rok kar apna kaam
+    return Reflect.get(target, prop, receiver);   // Reflect: default kaam
+  },
+});
+Proxy (short recap)
+Ek wrapper jo object ke operations ko traps se pakadta hai:
+
+const proxy = new Proxy(target, {
+  get() {}, set() {}, has() {}, deleteProperty() {}, ...
+});
+Detail upar wale answer mein hai. Ab Reflect par focus karte hain.
+
+Reflect kya hai?
+Reflect ek built-in object hai (constructor nahi, new Reflect nahi hota) jisme static methods hain. Har method JS ke kisi andar ke operation ka function version hai:
+
+Normal code	Reflect version
+obj.x	Reflect.get(obj, "x")
+obj.x = 1	Reflect.set(obj, "x", 1)
+"x" in obj	Reflect.has(obj, "x")
+delete obj.x	Reflect.deleteProperty(obj, "x")
+Object.keys (+ symbols, non-enumerable)	Reflect.ownKeys(obj)
+fn.apply(thisArg, args)	Reflect.apply(fn, thisArg, args)
+new Fn(...args)	Reflect.construct(Fn, args)
+Object.getPrototypeOf(obj)	Reflect.getPrototypeOf(obj)
+Object.defineProperty(...)	Reflect.defineProperty(...)
+Har Proxy trap ka exactly same naam aur same arguments wala Reflect method hai. Isliye ye perfect jodi hai.
+
+Reflect kyun? target[prop] kaafi nahi?
+Reason 1: receiver (sabse important)
+Getter ke andar this sahi rakhne ke liye:
+
+const user = {
+  _name: "Asha",
+  get name() { return this._name; },
+};
+
+const p = new Proxy(user, {
+  get(target, prop, receiver) {
+    if (prop === "_name") return "🔒 hidden";
+    return target[prop];    // ❌ getter mein this = target
+  },
+});
+p.name;   // "Asha" ← getter ne target._name padha, proxy ko bypass karke
+// Reflect ke saath
+get(target, prop, receiver) {
+  if (prop === "_name") return "🔒 hidden";
+  return Reflect.get(target, prop, receiver);   // ✅ getter mein this = proxy
+}
+p.name;   // "🔒 hidden" ← getter ka this._name bhi proxy se guzra
+receiver = jis object par access hua (yahan proxy). Reflect.get getter ko isi this ke saath chalata hai. Inheritance mein bhi yahi bachaata hai, jab proxy kisi object ka prototype ho.
+
+Reason 2: error ki jagah true/false
+const frozen = Object.freeze({ a: 1 });
+
+Object.defineProperty(frozen, "a", { value: 2 });   // ❌ TypeError throw
+Reflect.defineProperty(frozen, "a", { value: 2 });  // false, error nahi
+
+Reflect.set(frozen, "a", 5);   // false
+set trap ko boolean return karna hota hai, aur Reflect.set wahi deta hai:
+
+set(target, prop, value, receiver) {
+  console.log("set:", prop);
+  return Reflect.set(target, prop, value, receiver);   // ✅ sahi boolean
+}
+Reason 3: operators ko function ki tarah
+in, delete, new operators hain, unhe variable mein ya map mein pass nahi kar sakte. Reflect se kar sakte ho:
+
+["a", "z"].map((k) => Reflect.has(obj, k));   // [true, false]
+Reflect.construct(Date, [2024, 0, 1]);         // new Date(2024, 0, 1)
+Reason 4: Reflect.ownKeys sab keys deta hai
+const s = Symbol("id");
+const o = { a: 1, [s]: 2 };
+Object.defineProperty(o, "hidden", { value: 3 });
+
+Object.keys(o);       // ["a"]
+Reflect.ownKeys(o);   // ["a", "hidden", Symbol(id)]
+Poora example: logging + validation
+function createSafe(obj) {
+  return new Proxy(obj, {
+    get(t, prop, r) {
+      console.log(`GET ${String(prop)}`);
+      return Reflect.get(t, prop, r);
+    },
+    set(t, prop, value, r) {
+      if (prop === "age" && value < 0) {
+        console.log("Galat age");
+        return false;                       // strict mode mein TypeError
+      }
+      console.log(`SET ${String(prop)} = ${value}`);
+      return Reflect.set(t, prop, value, r);
+    },
+    deleteProperty(t, prop) {
+      if (prop === "id") return false;      // id delete nahi hoga
+      return Reflect.deleteProperty(t, prop);
+    },
+  });
+}
+
+const u = createSafe({ id: 1, age: 20 });
+u.age = 21;     // SET age = 21
+u.age;          // GET age → 21
+delete u.id;    // false (strict mode mein TypeError)
+
+```
 
 ### 71. What does instanceof actually do?
 
@@ -5947,6 +6647,13 @@ So the simple mental model is: Proxy intercepts the operation, while Reflect per
 obj instanceof Constructor checks whether Constructor.prototype is found anywhere in obj's prototype chain.
 
 ```js
+obj instanceof Fn
+
+"obj ko Fn ne banaya?" nahi poochta. Ye poochta hai:
+
+"Kya Fn.prototype obj ki prototype chain mein kahin bhi hai?"
+
+
 function Person(name) {
     this.name = name;
 }
@@ -5980,6 +6687,108 @@ const dog = new Dog();
 console.log(dog instanceof Dog);    // true
 console.log(dog instanceof Animal); // true
 console.log(dog instanceof Object); // true
+
+Algorithm
+1. proto = Object.getPrototypeOf(obj)
+2. proto === Fn.prototype?  → true
+3. Nahi → proto = Object.getPrototypeOf(proto), upar jao
+4. proto === null?          → false
+Example
+class Animal {}
+class Dog extends Animal {}
+const d = new Dog();
+d ──► Dog.prototype ──► Animal.prototype ──► Object.prototype ──► null
+d instanceof Dog;      // true  (1st step par mila)
+d instanceof Animal;   // true  (2nd step)
+d instanceof Object;   // true  (3rd step)
+d instanceof Array;    // false (null tak nahi mila)
+
+
+ye constructor nahi, chain dekhta hai
+1. new ke bina bhi true
+
+function User() {}
+const fake = Object.create(User.prototype);   // User kabhi chala hi nahi
+fake instanceof User;   // true 😲
+2. Prototype badal do, result badal jaata hai
+
+function Car() {}
+const c = new Car();
+c instanceof Car;           // true
+Car.prototype = {};         // naya object
+c instanceof Car;           // false 😲 c ab
+
+
+"obj instanceof Fn check karta hai ki Fn.prototype obj ki prototype chain mein kahin hai ya nahi. Ye ye nahi dekhta ki object ko Fn ne banaya tha, isliye Object.create(Fn.prototype) bhi true deta hai, aur Fn.prototype replace karne par purane objects ke liye false aa sakta hai. Primitives par ye false deta hai, aur alag iframes mein fail ho sakta hai, isliye arrays ke liye Array.isArray behtar hai
+
+
+
+function A() {}
+function B() {}
+B.prototype = Object.create(A.prototype);
+
+const b = new B();
+const x = Object.create(B.prototype);
+
+console.log(b instanceof A);      // ?
+console.log(x instanceof B);      // ?
+console.log(A.prototype.isPrototypeOf(x));   // ?
+console.log(b instanceof Function);   // ?
+
+
+
+function A() {}
+// A is a function. JS automatically creates A.prototype = { constructor: A }
+// A.prototype ──► Object.prototype ──► null
+
+function B() {}
+// B is a function. JS automatically creates B.prototype = { constructor: B }
+
+B.prototype = Object.create(A.prototype);
+// Replace B.prototype with a NEW empty object whose parent is A.prototype
+// B.prototype ──► A.prototype ──► Object.prototype ──► null
+// (Side effect: the new object has no own `constructor`, so B.prototype.constructor is now A, via the chain)
+
+const b = new B();
+// new does 4 steps:
+// ① obj = {}
+// ② obj's parent = B.prototype (the object from the line above)
+// ③ run B with this = obj (B is empty, so nothing is added)
+// ④ B returned nothing, so b = obj
+// b ──► B.prototype ──► A.prototype ──► Object.prototype ──► null
+
+const x = Object.create(B.prototype);
+// New empty object, parent = B.prototype. B is NOT run.
+// x ──► B.prototype ──► A.prototype ──► Object.prototype ──► null
+// Same chain as b
+
+console.log(b instanceof A);
+// Question: is A.prototype in b's chain?
+// Step 1: b's parent = B.prototype       → equal to A.prototype? no
+// Step 2: B.prototype's parent = A.prototype → equal? YES
+// → true
+
+console.log(x instanceof B);
+// Question: is B.prototype in x's chain?
+// Step 1: x's parent = B.prototype → equal? YES
+// (It doesn't matter that B never ran: instanceof only checks the chain)
+// → true
+
+console.log(A.prototype.isPrototypeOf(x));
+// Question: is A.prototype anywhere in x's chain?
+// Step 1: x's parent = B.prototype           → A.prototype? no
+// Step 2: B.prototype's parent = A.prototype → YES
+// (Same check as `x instanceof A`, just written the other way)
+// → true
+
+console.log(b instanceof Function);
+// Question: is Function.prototype in b's chain?
+// Step 1: B.prototype      → no
+// Step 2: A.prototype      → no
+// Step 3: Object.prototype → no
+// Step 4: null             → chain ended, never found
+// (b is a plain object. B the constructor is a function, but b isn't)
+// → false
 ```
 
 
@@ -5988,13 +6797,259 @@ console.log(dog instanceof Object); // true
 [↑ Back to top](#table-of-contents)
 instanceof checks whether the prototype property of a constructor exists anywhere in the prototype chain of an object. For obj instanceof Constructor, JavaScript starts from the object's internal [[Prototype]] and walks upward until it finds Constructor.prototype or reaches null. If it finds it, the result is true; otherwise it's false. It's therefore a prototype-chain check rather than simply a check of which constructor created the object. Its behavior can also be customized using Symbol.hasInstance
 
+```js
+"obj instanceof Fn walks up obj's prototype chain and returns true if it finds Fn.prototype anywhere in it, or false once it reaches null. It doesn't check whether Fn actually created the object, only whether Fn.prototype is in the chain."
+
+function myInstanceOf(obj, Fn) {
+  if (obj === null || (typeof obj !== "object" && typeof obj !== "function")) return false;
+  let proto = Object.getPrototypeOf(obj);
+  while (proto !== null) {
+    if (proto === Fn.prototype) return true;
+    proto = Object.getPrototypeOf(proto);
+  }
+  return false;
+}
+
+class Animal {}
+class Dog extends Animal {}
+const d = new Dog();
+// d ──► Dog.prototype ──► Animal.prototype ──► Object.prototype ──► null
+
+
+Case 1: myInstanceOf(d, Animal) → true
+// obj = d, Fn = Animal, target = Animal.prototype
+
+// Guard: d is an object, not null → continue
+
+// proto = Object.getPrototypeOf(d) = Dog.prototype
+
+// Loop 1: proto = Dog.prototype
+//   Dog.prototype === Animal.prototype? ❌
+//   proto = Object.getPrototypeOf(Dog.prototype) = Animal.prototype
+
+// Loop 2: proto = Animal.prototype
+//   Animal.prototype === Animal.prototype? ✅
+//   return true
+
+
+
+Case 2: myInstanceOf(d, Array) → false
+// obj = d, Fn = Array, target = Array.prototype
+
+// Guard: d is an object → continue
+// proto = Dog.prototype
+
+// Loop 1: Dog.prototype    === Array.prototype? ❌ → proto = Animal.prototype
+// Loop 2: Animal.prototype === Array.prototype? ❌ → proto = Object.prototype
+// Loop 3: Object.prototype === Array.prototype? ❌ → proto = null
+
+// while (null !== null) → false, so the loop stops
+// return false
+
+
+Case 3: myInstanceOf(5, Number) → false
+// obj = 5, Fn = Number
+
+// Guard: typeof 5 === "number"
+//   not "object", not "function" → return false right away
+// The loop never runs
+
+```
+
 ### 73. What is the difference between instanceof and typeof in JavaScript?
 
 [↑ Back to top](#table-of-contents)
-typeof tells us the general JavaScript type/category of a value, while instanceof checks whether an object's prototype chain contains a particular constructor's prototype.
+: typeof tells you what kind of value something is. instanceof tells you whether an object is linked to a constructor's prototype.
+```js
+typeof: all the possible results
+typeof 42;            // "number"
+typeof "hi";          // "string"
+typeof true;          // "boolean"
+typeof undefined;     // "undefined"
+typeof 10n;           // "bigint"
+typeof Symbol();      // "symbol"
+typeof function(){};  // "function"
+typeof class {};      // "function"
+typeof {};            // "object"
+typeof [];            // "object"  ⚠️
+typeof null;          // "object"  ⚠️ a famous bug from 1995
+typeof new Date();    // "object"
+
+Only 8 answers are possible. Every non-function object is just "object", so typeof can't tell an array from a date from a plain object.
+
+
+instanceof: specific object types
+class Dog {}
+const d = new Dog();
+
+d instanceof Dog;          // true
+[] instanceof Array;       // true
+new Date() instanceof Date;   // true
+d instanceof Object;       // true (via the chain)
+But it can’t handle primitives:
+
+5 instanceof Number;       // false
+"hi" instanceof String;    // false
+null instanceof Object;    // false
+
+
+Two traps
+1. typeof null === "object". Always check null separately.
+
+2. typeof doesn’t throw for undeclared variables, but it does in the TDZ:
+
+typeof notDeclared;   // "undefined" (safe)
+typeof y;             // ❌ ReferenceError: Cannot access 'y' before initialization
+let y = 1;
+
+
+"typeof returns a string describing a value's basic type, and it's best for primitives and functions, though it reports null and arrays as "object". instanceof returns a boolean by checking whether a constructor's prototype is in an object's prototype chain, so it's best for classes and custom objects, and it always returns false for primitives. For arrays, use Array.isArray."
+
+
+console.log(typeof typeof 5);              // ?  typeof always returns a string, so typeof typeof anything is always "string".
+
+console.log(typeof [] === typeof null);    // ?
+console.log([] instanceof Object);         // ?
+console.log(typeof Dog);                   // ? (class Dog {})
+
+typeof 5        → "number"     ← this is a string!
+typeof "number" → "string"
+typeof always returns a string, so typeof typeof anything is always "string".
+
+
+Line 2: typeof [] === typeof null → true
+typeof []   → "object"
+typeof null → "object"   ⚠️ the famous bug
+"object" === "object" → true
+
+Both traps from the table are in this one line: arrays and null both report "object".
+
+
+Line 3: [] instanceof Object → true ✅
+[] ──► Array.prototype ──► Object.prototype ✅
+Line 4: typeof Dog → "function"
+
+A class is a constructor function underneath:
+
+class Dog {}
+typeof Dog;         // "function"
+typeof new Dog();   // "object"  ← the instance is an object
+
+"undefined" would only appear if Dog were never declared. Remember the earlier lesson: typeof Dog before class Dog {} throws a ReferenceError (TDZ). After it, Dog exists and is a function.
+
+3 rules to remember
+typeof always returns a string. Nest it and you get "string".
+[] and null both give "object". Use Array.isArray and === null.
+A class is a function. Its instances are objects.
+
+```
 
 
 ### 74. hasOwnProperty() vs in
+hasOwnProperty checks only the object itself. in checks the object and its whole prototype chain.
+
+"hasOwnProperty returns true only for properties on the object itself, while the in operator also checks the prototype chain. Both check existence rather than value, so they work when a property is set to undefined, and both ignore enumerability. Since hasOwnProperty can be missing or overridden, modern code uses Object.hasOwn."
+```js
+hasOwnProperty checks only the object itself. in checks the object and its whole prototype chain.
+
+"hasOwnProperty returns true only for properties on the object itself, while the in operator also checks the prototype chain. Both check existence rather than value, so they work when a property is set to undefined, and both ignore enumerability. Since hasOwnProperty can be missing or overridden, modern code uses Object.hasOwn."
+
+const animal = { eats: true };
+const dog = Object.create(animal);  //animal is parent of dog obj
+dog.barks = true;
+
+dog { barks } ──► animal { eats } ──► Object.prototype { toString, ... } ──► null
+
+
+Both check existence, not the value
+const o = { a: undefined };
+
+o.a;                    // undefined
+o.b;                    // undefined ← can't tell these apart by value!
+
+"a" in o;               // true  ← a exists
+"b" in o;               // false
+o.hasOwnProperty("a");  // true
+This is the main reason to use either one instead of o.a !== undefined.
+
+Neither one cares about enumerable
+const o = {};
+Object.defineProperty(o, "hidden", { value: 1 });   // non-enumerable
+
+Object.keys(o);              // []      ← hides it
+o.hasOwnProperty("hidden");  // true    ← still found
+"hidden" in o;               // true
+
+
+Both work with Symbol keys too.
+
+Arrays
+const arr = [10, 20];
+0 in arr;                   // true (index 0 exists)
+5 in arr;                   // false
+"length" in arr;            // true
+"map" in arr;               // true  (Array.prototype)
+arr.hasOwnProperty("map");  // false
+
+⚠️ in checks keys (indexes), not values: 10 in arr is false.
+
+⚠️ hasOwnProperty can break, so use Object.hasOwn
+
+
+hasOwnProperty tumhare object ka apna method nahi hai. Wo Object.prototype par rakha hai, aur har object use chain se udhaar leta hai.
+Agar object ka parent Object.prototype hai hi nahi, toh hasOwnProperty milega hi nahi:
+
+const dict = Object.create(null);   // koi parent nahi
+dict.a = 1;
+dict { a } ──► null     ← Object.prototype nahi, toh hasOwnProperty bhi nahi
+dict.hasOwnProperty("a");   // ❌ TypeError: dict.hasOwnProperty is not a function
+
+dict.hasOwnProperty padhne par undefined mila, aur undefined() call karne par TypeError.
+
+hasOwnProperty is itself inherited from Object.prototype, which causes two problems:
+
+
+1. Objects with no prototype don’t have it
+
+const dict = Object.create(null);
+dict.a = 1;
+dict.hasOwnProperty("a");   // ❌ TypeError: not a function
+2. It can be overwritten
+
+const o = { hasOwnProperty: () => false, a: 1 };
+o.hasOwnProperty("a");      // false 😬 wrong
+The fix is Object.hasOwn (ES2022):
+
+Object.hasOwn(dict, "a");   // true ✅
+Object.hasOwn(o, "a");      // true ✅
+In older code you’ll see Object.prototype.hasOwnProperty.call(o, "a"), which does the same thing.
+
+in vs for...in
+for...in also walks the chain, but it only lists enumerable keys. So it’s common to filter with hasOwn:
+
+for (const k in dog) {
+  if (Object.hasOwn(dog, k)) console.log(k);   // only "barks"
+}
+
+
+Problem 2: object ki apni property usse chhupa de (shadowing)
+Agar object mein khud hasOwnProperty naam ki property ho, toh lookup wahin ruk jaata hai. Asli method tak pahunchta hi nahi:
+
+const o = {
+  a: 1,
+  hasOwnProperty: () => false,   // ⚠️ apni property
+};
+o.hasOwnProperty("a");   // false 😬 galat jawab!
+o { a, hasOwnProperty: fake } ← yahan mil gaya, STOP
+   └──► Object.prototype { hasOwnProperty: asli }   (chhup gaya)
+Ye bahar se aane wale data mein ho sakta hai, jaise API ka JSON jisme "hasOwnProperty" naam ki key ho.
+
+Solution: Object.hasOwn(obj, key)
+Ye method object se nahi, seedha Object se aata hai. Toh object ke andar kya hai, isse koi fark nahi padta:
+
+Object.hasOwn(dict, "a");   // true ✅ (Problem 1 solve)
+Object.hasOwn(o, "a");      // true ✅ (Problem 2 solve)
+```
 
 ### 75. Where does this property come from — the object itself, or its prototype chain
 
@@ -6007,7 +7062,12 @@ hasOwnProperty() checks whether a property exists directly on the object itself,
 For example, if an object inherits name from its prototype, name in obj returns true, but obj.hasOwnProperty("name") returns false.
 
 In modern JavaScript, I prefer Object.hasOwn(obj, "name") because it safely checks own properties without relying on the object's hasOwnProperty method.
+
+Use Object.hasOwn(obj, key) to check whether a property is the object's own. If that's false but key in obj is true, it's inherited. To find exactly which prototype owns it, walk up with Object.getPrototypeOf and check Object.hasOwn at each level until you reach null."
 ```js
+
+Use Object.hasOwn(obj, key) to check whether a property is the object's own. If that's false but key in obj is true, it's inherited. To find exactly which prototype owns it, walk up with Object.getPrototypeOf and check Object.hasOwn at each level until you reach null."
+
 const parent = {
     role: "admin"
 };
@@ -6157,6 +7217,29 @@ for (const key in child) {
 
 // BUT  Object.keys(child);  returns only own enumerable properties:
 Object.keys(child);  //["name"]
+
+
+
+Which object in the chain exactly?
+
+in only tells you "somewhere above". To find the exact owner, walk the chain yourself:
+
+function findOwner(obj, key) {
+  let current = obj;
+  while (current !== null) {
+    if (Object.hasOwn(current, key)) return current;
+    current = Object.getPrototypeOf(current);
+  }
+  return null;   // not found anywhere
+}
+
+findOwner(d, "name") === d;                   // true  (own)
+findOwner(d, "bark") === Dog.prototype;       // true
+findOwner(d, "eat") === Animal.prototype;     // true
+findOwner(d, "toString") === Object.prototype; // true
+findOwner(d, "fly");                          // null
+
+This is the same loop the engine uses for every property lookup, except it returns where the property was found instead of its value.
 ```
 
 
@@ -6305,7 +7388,250 @@ console.log(data.name);
 I prevent prototype pollution by never modifying Object.prototype, validating or allowlisting keys from untrusted input, blocking dangerous keys such as __proto__, constructor, and prototype, avoiding unsafe recursive merge operations, and using Object.create(null) or Map for dictionary-like data. I also use Object.hasOwn() when I need to distinguish own properties from inherited properties.
 
 
+```js
+Prototype pollution happens when untrusted input changes a shared prototype, usually Object.prototype. Since almost every object inherits from it, one bad write affects every object in the app.
+
+Object.prototype.isAdmin = true;   // one change...
+
+const user = {};
+user.isAdmin;   // true 😱 ...and every object now "has" it
+
+Nobody writes this line on purpose. It sneaks in through code that copies user data into objects.
+
+How it happens: an unsafe deep merge
+function merge(target, source) {
+  for (const key in source) {
+    if (typeof source[key] === "object" && source[key] !== null) {
+      if (!target[key]) target[key] = {};
+      merge(target[key], source[key]);   // recurses into nested keys
+    } else {
+      target[key] = source[key];
+    }
+  }
+  return target;
+}
+
+Now some JSON arrives from a request body:
+
+const payload = JSON.parse('{"__proto__": {"isAdmin": true}}');
+merge({}, payload);
+
+({}).isAdmin;   // true 😱
+
+Why it works:
+
+JSON.parse creates a real own key named "__proto__", so the loop sees it.
+target["__proto__"] doesn't read a normal property. It goes through the __proto__ accessor and returns Object.prototype.
+The merge then writes isAdmin into Object.prototype itself.
+target["__proto__"]  →  Object.prototype
+Object.prototype.isAdmin = true   →   every object inherits it
+
+constructor.prototype as a key path reaches the same object, so blocking only __proto__ isn't enough.
+
+Why it's dangerous
+
+The pollution itself only adds a property. The damage comes from other code that later reads a property it expects to be missing (a "gadget"):
+
+
+How to prevent it
+
+1. Block the dangerous keys when merging, cloning or setting paths:
+
+const BLOCKED = new Set(["__proto__", "constructor", "prototype"]);
+for (const key of Object.keys(source)) {
+  if (BLOCKED.has(key)) continue;
+  // ...
+}
+
+2. Use objects with no prototype for key-value data, or a Map:
+
+const store = Object.create(null);   // no Object.prototype to reach
+const map = new Map();               // keys are never properties
+
+3. Check own properties, so inherited junk is ignored:
+
+if (Object.hasOwn(user, "isAdmin") && user.isAdmin) { ... }
+
+4. Validate input with a schema, so only expected keys get through.
+
+5. Lock the prototype in apps where nothing should change it:
+
+Object.freeze(Object.prototype);
+
+In Node you can also run with --disable-proto=delete to remove the __proto__ accessor.
+
+6. Keep dependencies updated and run npm audit, since many reports are in merge/clone utilities.
+
+Interview one-liner
+
+"Prototype pollution is when attacker-controlled input modifies a shared prototype like Object.prototype, usually through keys like __proto__ or constructor.prototype in an unsafe deep merge or path setter. Because nearly every object inherits from it, the injected property shows up everywhere, which can lead to auth bypass, crashes, XSS, or even remote code execution through gadget code. You prevent it by blocking those keys, using Object.create(null) or Map for untrusted data, checking Object.hasOwn, validating input, and keeping libraries patched."
+```
 ## Equality & Type Coercion
+
+```js
+"Type coercion mein JS values ko automatically number, string ya boolean mein badalta hai. === type aur value dono compare karta hai bina conversion ke, jabki == alag types ko pehle convert karta hai: string aur boolean number bante hain, objects primitive bante hain, aur null sirf undefined ke barabar hota hai. + mein koi string ho toh concatenation hota hai. NaN khud ke barabar nahi hota, isliye Number.isNaN use karte hain, aur objects reference se compare hote hain."
+
+1. Type coercion kya hai?
+
+Jab JS ek type ki value ko apne aap doosre type mein badal deta hai, taaki operation chal sake.
+
+"5" * 2;    // 10    ← "5" number ban gaya
+"5" + 2;    // "52"  ← 2 string ban gaya
+if ("hi")   // "hi" boolean true ban gaya
+	Kaun karta hai	Example
+Implicit coercion	JS khud	"5" * 2
+Explicit conversion	Tum khud	Number("5"), String(5), Boolean(x)
+
+JS sirf 3 types mein convert karta hai: number, string, boolean.
+
+2. Teen conversion rules
+ToBoolean: sirf 8 falsy values
+false, 0, -0, 0n, "", null, undefined, NaN
+
+Baaki sab truthy hai, inme ye bhi shaamil hain:
+
+Boolean("0");      // true  ← khaali string nahi hai
+Boolean("false");  // true
+Boolean([]);       // true  ← khaali array bhi
+Boolean({});       // true
+ToNumber
+Value	Number
+"", "  "	0
+"42"	42
+"42px"	NaN
+true / false	1 / 0
+null	0
+undefined	NaN
+[]	0 ([] → "" → 0)
+[5]	5
+[1, 2]	NaN
+{}	NaN
+ToString
+String(null);        // "null"
+String([1, 2]);      // "1,2"
+String([]);          // ""
+String({});          // "[object Object]"
+
+Objects pehle primitive bante hain (valueOf(), phir toString()), uske baad number ya string. Isi wajah se [] → "".
+
+3. + operator ka special rule
+Koi bhi side string hai?  → dono string, jodo
+Nahi                      → dono number, add karo
+"5" + 2;        // "52"
+5 + 2 + "1";    // "71"  ← left se: 7, phir "7" + "1"
+"1" + 5 + 2;    // "152"
+[] + [];        // ""    ← dono "" ban gaye
+[] + {};        // "[object Object]"
+true + 1;       // 2
+
+Baaki maths operators (-, *, /, %) hamesha number banate hain:
+
+"5" - 2;   // 3
+"5" * "2"; // 10
+"a" - 1;   // NaN
+4. === vs ==
+=== strict equality
+
+Type alag → seedha false. Koi conversion nahi.
+
+5 === "5";        // false
+null === undefined;   // false
+== loose equality
+
+Type alag ho toh pehle convert karta hai, phir compare. Rules (short mein):
+
+1. Same type?             → === jaisa compare
+2. null == undefined      → true (aur kisi se bhi nahi!)
+3. number vs string       → string ko number banao
+4. boolean                → boolean ko number banao (true→1, false→0)
+5. object vs primitive    → object ko primitive banao
+5 == "5";            // true   (rule 3)
+0 == "";             // true   ("" → 0)
+true == "1";         // true   (true → 1, "1" → 1)
+null == undefined;   // true   (rule 2)
+null == 0;           // false  ❗ (null sirf undefined ke barabar)
+[] == "";            // true   ([] → "")
+[1] == 1;            // true
+Famous trap: [] == ![] → true 😵
+![]          → [] truthy hai → false
+[] == false  → false ko number: 0
+[] == 0      → [] ko primitive: ""
+"" == 0      → "" ko number: 0
+0 == 0       → true
+true se compare mat karo
+"2" == true;   // false ❗ (true → 1, "2" → 2)
+if ("2")       // truthy ✅
+5. Special values
+NaN kisi ke barabar nahi, khud ke bhi nahi
+NaN === NaN;          // false
+Number.isNaN(NaN);    // true ✅
+isNaN("abc");         // true ⚠️ pehle convert karta hai
+Number.isNaN("abc");  // false
+Object.is: === jaisa, 2 fark ke saath
+Object.is(NaN, NaN);  // true   (=== mein false)
+Object.is(0, -0);     // false  (=== mein true)
+Objects reference se compare hote hain
+{} === {};     // false (do alag objects)
+[] == [];      // false
+const a = {};
+a === a;       // true (same address)
+
+Content same ho tab bhi false. Sirf same object hi barabar hai.
+
+6. Comparison < > mein bhi coercion
+"10" < "9";    // true ❗ dono string, toh letter by letter ("1" < "9")
+"10" < 9;      // false (number mein: 10 < 9)
+null >= 0;     // true  ❗ (null → 0)
+null == 0;     // false ❗ (== ka special rule)
+Kab kya use karein?
+Hamesha === use karo
+Ek exception: x == null ek saath null aur undefined dono check karta hai, kuch teams ye allow karti hain
+NaN check: Number.isNaN
+Explicit conversion: Number(), String(), Boolean(), taaki code clear rahe
+
+
+
+Implicit conversion ya coercion tab hota hai jab JS operation ke liye khud type badalta hai, jaise '5' * 2 mein string ko number banana, ya if mein value ko boolean banana. Explicit conversion mein developer khud Number(), String() ya Boolean() call karta hai. Explicit zyada readable aur safe hai, kyunki implicit coercion se '5' + 2 = '52' jaise surprising bugs aate hain.
+
+const qty = "2";          // input field se hamesha string aati hai
+const total = qty + 3;    // "23" 😬 implicit: string concat
+
+const total2 = Number(qty) + 3;   // 5 ✅ explicit
+
+
+Best practice
+Input, API data, URL params ko explicit convert karo (Number(), String())
+Comparison mein === use karo, taaki implicit coercion na ho
+if (x) jaisa truthy check theek hai, bas falsy values (0, "") ka dhyan rakho:
+const count = 0;
+if (count) { }            // ❌ 0 falsy hai, block nahi chalega
+if (count !== undefined) { }   // ✅
+
+
+⚠️ && aur || boolean return nahi karte. Wo check boolean se karte hain, par original value lautate hain:
+
+"" || "default";   // "default"
+"hi" && 0;         // 0
+
+
+Number() vs parseInt() (common sawaal):
+
+Number("42px");     // NaN ← poori string number honi chahiye
+parseInt("42px");   // 42  ← shuru se jitna number mile, padh leta hai
+Number("");         // 0
+parseInt("");       // NaN
+parseInt("08", 10); // 8   ← radix (base) hamesha do
+⚠️ x.toString() null/undefined par TypeError deta hai. String(x) safe hai:
+
+String(null);      // "null"
+null.toString();   // ❌ TypeError
+
+
+Implicit (coercion): JS apne aap type badalta hai, operation chalane ke liye
+Explicit (type casting): Tum khud function call karke type badalte ho
+"5" * 2;          // 10 ← implicit: JS ne "5" ko number banaya
+Number("5") * 2;  // 10 ← explicit: tumne khud banaya
+```
 
 ### 77. == vs ===
 
@@ -6316,6 +7642,37 @@ I prevent prototype pollution by never modifying Object.prototype, validating or
 ==  → value comparison + type coercion
 === → value + type comparison
 ```javascript
+
+=== (strict): type aur value dono same hone chahiye. Koi conversion nahi.
+== (loose): type alag ho toh pehle convert karta hai, phir value compare karta hai.
+5 === "5";   // false ← number vs string, type alag
+5 == "5";    // true  ← "5" ko 5 bana diya, phir compare
+=== kaise kaam karta hai
+Type alag?   → false (khatam)
+Type same?   → value compare
+Bas do exceptions: NaN === NaN → false, aur 0 === -0 → true.
+
+== kaise kaam karta hai
+1. Same type?                  → === jaisa
+2. null aur undefined?         → true (sirf aapas mein)
+3. number vs string            → string → number
+4. Koi boolean hai?            → boolean → number (true=1, false=0)
+5. object vs primitive         → object → primitive (valueOf / toString)
+6. Phir se compare karo
+
+
+Objects mein dono same
+Objects mein koi conversion nahi hota jab dono taraf objects hon. Dono sirf reference (address) dekhte hain:
+
+const a = { x: 1 };
+const b = { x: 1 };
+a == b;    // false
+a === b;   // false
+a === a;   // true
+
+
+"=== type aur value dono compare karta hai bina kisi conversion ke, isliye predictable hai. == alag types ko pehle convert karta hai, jaise string aur boolean ko number, objects ko primitive, aur null ko sirf undefined ke barabar maanta hai. Isse 0 == '' jaise surprising results aate hain, isliye hamesha === use karna chahiye. Sirf x == null ek common exception hai, jo null aur undefined dono check karta hai."
+
 []==false// true  because == performs type coercion but
 []===false// false --   []-object and false- boolean     different types   
 10 == 10       // true
@@ -6335,59 +7692,6 @@ null === undefined  // false
 ```
 
 
-
-### 78. Type Coercion
-
-[↑ Back to top](#table-of-contents)
-Type coercion is the automatic or implicit conversion of a value from one data type to another by JavaScript.
-```javascript
-console.log("5" + 2);
-// "5" --> String
-//  + 
-// 2-- Number
-// js coverts 2-"2"
-// "5"+"2"
-// "52"
-console.log("5" - 2);//3 
-//"5" becomes Number 5 
-//5-2=3
-5=="5" // true 
-// "5" is converted to the number 5  →  5==5  (with == between string and number, the STRING is converted to a number)
-5==="5"//false --because === doesn't perform this coercion.
-```
-
-
-### 79. Difference between Type Conversion and Type Coercion
-
-[↑ Back to top](#table-of-contents)
-
-Type conversion is the explicit conversion of a value from one type to another by the developer, while type coercion is the implicit conversion automatically performed by JavaScript during certain operations.
-
-```JS
-// Type conversion is when the developer intentionally converts a value from one data type to another.
-const value = "100";
-const number = Number(value);
-console.log(number);        // 100
-console.log(typeof number); // "number"
-String(100);
-// "100"
-Number("50");
-// 50
-Boolean(1);
-// true
-Boolean(0);
-// false
-
-// Type Coercion
-
-// Type coercion is when JavaScript automatically converts a value from one type to another during an operation.
-
-console.log("5" - 2);
-console.log(5 == "5");
-```
-
-
-
 ## Pass by Value / Reference, Copying
 
 ### 80. Pass by value vs pass by reference
@@ -6396,7 +7700,112 @@ console.log(5 == "5");
 Pass by value means a copy of the value is passed to a function, so changing the parameter does not change the original variable.
 
 Pass by reference means the reference to the same object is passed, so changes can affect the original object.
+```js
+Primitives (copy hoti hain)	Objects (reference share hota hai)
+number, string, boolean, null, undefined, symbol, bigint	{}, [], functions, Date, Map...
+Variable mein value khud hoti hai	Variable mein object ka address hota hai
+Immutable (andar se badal nahi sakte)	Mutable (andar se badal sakte ho)
+2. Primitives: value copy
+let a = 10;
+let b = a;   // 10 ki COPY
+b = 20;
 
+console.log(a);   // 10 ✅ a par asar nahi
+a [ 10 ]
+b [ 20 ]   ← alag dabba
+3. Objects: address copy
+const a = { name: "Asha" };
+const b = a;   // address ki copy, object ki nahi
+b.name = "Ravi";
+
+console.log(a.name);   // "Ravi" 😲
+a ──┐
+    ├──► { name: "Ravi" }   ← ek hi object
+b ──┘
+
+Ye wahi user3 = user1 wala example hai.
+
+4. Functions mein: JS hamesha "pass by value" hai
+
+Sabse important point: JS mein sab kuch value se pass hota hai. Objects ke case mein wo value khud ek reference (address) hai. Ise "pass by sharing" kehte hain.
+
+Primitive pass kiya
+function change(x) { x = 100; }
+let n = 5;
+change(n);
+n;   // 5 ✅ copy badli, original nahi
+Object pass kiya, aur andar badla (mutate)
+function rename(obj) { obj.name = "Ravi"; }
+const user = { name: "Asha" };
+rename(user);
+user.name;   // "Ravi" 😲 same object badla
+Object pass kiya, aur naya object assign kiya
+function replace(obj) { obj = { name: "Ravi" }; }
+const user = { name: "Asha" };
+replace(user);
+user.name;   // "Asha" ✅ bahar wala nahi badla
+Call ke waqt:     user ──┐
+                         ├──► { name: "Asha" }
+                  obj  ──┘
+obj = {...} ke baad:
+                  user ────► { name: "Asha" }
+                  obj  ────► { name: "Ravi" }   ← sirf local copy ne naya address liya
+
+Agar JS sach mein "pass by reference" hota, toh obj = {...} se user bhi badal jaata. Nahi badla, isliye JS "pass by value" hai.
+
+
+Function ke andar	Bahar wala object badla?
+obj.x = 1 (mutate)	✅ Haan
+obj.push(1) (mutate)	✅ Haan
+obj = {...} (reassign)	❌ Nahi
+5. Copying objects
+Shallow copy: sirf pehla level copy
+const user = { name: "Asha", address: { city: "Delhi" } };
+
+const c1 = { ...user };              // spread
+const c2 = Object.assign({}, user);  // Object.assign
+const arr2 = [...arr];               // arrays: spread
+const arr3 = arr.slice();            // ya slice / Array.from
+c1.name = "Ravi";            // ✅ user.name abhi bhi "Asha"
+c1.address.city = "Pune";    // 😬 user.address.city bhi "Pune"!
+user { name: "Asha", address ──┐ }
+                               ├──► { city: "Pune" }   ← nested object SHARED
+c1   { name: "Ravi", address ──┘ }
+Naya bahar wala object bana, lekin andar ke objects ke address wahi copy hue.
+
+Deep copy: har level ki nayi copy
+1. structuredClone (modern, best)
+
+const deep = structuredClone(user);
+deep.address.city = "Pune";
+user.address.city;   // "Delhi" ✅
+Ye Date, Map, Set, circular references sab handle karta hai. Functions aur DOM nodes copy nahi kar sakta (error deta hai), aur class instances ka prototype kho jaata hai.
+
+2. JSON.parse(JSON.stringify(obj)) (purana trick)
+
+const deep = JSON.parse(JSON.stringify(user));
+
+function deepClone(obj) {
+  if (obj === null || typeof obj !== "object") return obj;   // primitive
+  const copy = Array.isArray(obj) ? [] : {};
+  for (const key of Object.keys(obj)) {
+    copy[key] = deepClone(obj[key]);                          // har level copy
+  }
+  return copy;
+}
+
+
+React connection
+
+React mein state ko mutate nahi karte, nayi copy banate hain, kyunki React reference compare karta hai:
+
+setUser({ ...user, name: "Ravi" });                                  // ✅
+setUser({ ...user, address: { ...user.address, city: "Pune" } });    // nested bhi copy
+user.name = "Ravi"; setUser(user);                                   // ❌ same reference, re-render nahi
+
+
+"JS mein sab kuch pass by value hota hai, lekin objects ki value ek reference hoti hai, isliye ise pass by sharing kehte hain. Function ke andar object ko mutate karne se bahar wala object badalta hai, lekin parameter ko naya object assign karne se nahi. Spread aur Object.assign shallow copy banate hain, jisme nested objects shared rehte hain. Deep copy ke liye structuredClone best hai; JSON wala tareeka Date, functions, undefined aur circular references ko handle nahi karta."
+```
 
 ### 81. Is JavaScript pass-by-reference?
 
@@ -6407,6 +7816,42 @@ not change the caller's variable.
 
 
 ```javascript 
+No. JavaScript is always pass-by-value. For objects, the value that gets copied is a reference (an address). This is often called pass-by-sharing.
+
+"JS mein sab kuch pass by value hota hai, lekin objects ki value ek reference hoti hai, isliye ise pass by sharing kehte hain. Function ke andar object ko mutate karne se bahar wala object badalta hai, lekin parameter ko naya object assign karne se nahi. Spread aur Object.assign shallow copy banate hain, jisme nested objects shared rehte hain. Deep copy ke liye structuredClone best hai; JSON wala tareeka Date, functions, undefined aur circular references ko handle nahi karta."
+
+The test that proves it
+
+In a true pass-by-reference language, reassigning the parameter would change the caller's variable. In JavaScript it doesn't:
+
+function replace(obj) {
+  obj = { name: "Ravi" };   // reassign the parameter
+}
+
+const user = { name: "Asha" };
+replace(user);
+console.log(user.name);   // "Asha" ← caller's variable unchanged
+Before reassign:  user ──┐
+                         ├──► { name: "Asha" }
+                  obj  ──┘
+After reassign:   user ────► { name: "Asha" }
+                  obj  ────► { name: "Ravi" }
+
+obj was only a copy of the address. Pointing that copy somewhere else can't affect user.
+
+Why people think it's pass-by-reference
+
+Because mutating through the copied address changes the shared object:
+
+function rename(obj) {
+  obj.name = "Ravi";   // follow the address and change the object
+}
+rename(user);
+console.log(user.name);   // "Ravi"
+
+Both variables hold the same address, so they see the same object. The variable itself was still passed by value.
+
+
 // #Pass by Value
 let a= 10 ;
 let b= a;
@@ -6493,6 +7938,8 @@ const Person={
 }
 changeName(Person);
 console.log(Person.name)//priti
+
+"No. JavaScript is always pass-by-value. For objects, the value being copied is a reference, so it's sometimes called pass-by-sharing. That's why mutating an object inside a function affects the caller, but reassigning the parameter to a new object doesn't. In true pass-by-reference, the reassignment would change the caller's variable too."
 ```
 why? 
 
@@ -6501,6 +7948,83 @@ why?
 ### 82. Mutation vs Reassignment (Object Reference type)
 
 [↑ Back to top](#table-of-contents)
+"Mutation ka matlab hai existing object ke andar badlav karna, jaise property set karna ya push, toh us object ke saare references ko badlav dikhta hai. Reassignment variable ko naya value ya object deta hai, jo sirf usi variable ko affect karta hai. const reassignment rokta hai, mutation nahi. Functions mein parameter ko mutate karne se caller ka object badalta hai, lekin reassign karne se nahi. React state mein isliye mutation ki jagah nayi copy banate hain."
+
+```js
+Mutation = object ke andar kuch badalna. Address wahi rehta hai, toh jo bhi us object ko point kar raha hai, sabko badlav dikhta hai.
+Reassignment = variable ko naya object/value dena. Sirf wahi ek variable naye address par jaata hai, baaki sab purane par rehte hain.
+
+
+"Mutation ka matlab hai existing object ke andar badlav karna, jaise property set karna ya push, toh us object ke saare references ko badlav dikhta hai. Reassignment variable ko naya value ya object deta hai, jo sirf usi variable ko affect karta hai. const reassignment rokta hai, mutation nahi. Functions mein parameter ko mutate karne se caller ka object badalta hai, lekin reassign karne se nahi. React state mein isliye mutation ki jagah nayi copy banate hain."
+
+const a = { x: 1 };
+let b = a;          // dono same object
+
+b.x = 2;            // MUTATION
+console.log(a.x);   // 2 ← a ko bhi dikha
+
+b = { x: 99 };      // REASSIGNMENT
+console.log(a.x);   // 2 ← a par asar nahi
+Mutation ke baad:         Reassignment ke baad:
+a ──┐                     a ────► { x: 2 }
+    ├──► { x: 2 }         b ────► { x: 99 }
+b ──┘
+
+
+
+
+
+
+Trick: = ke left mein sirf variable naam hai (obj = ...) → reassignment. Left mein dot ya bracket hai (obj.x = ...) → mutation.
+
+const ke saath
+const reassignment rokta hai, mutation nahi:
+
+const user = { name: "Asha" };
+user.name = "Ravi";   // ✅ mutation allowed
+user = {};            // ❌ TypeError, reassignment
+Mutation bhi rokni ho toh Object.freeze.
+
+Functions ke saath
+function f(obj) {
+  obj.count = 10;    // mutation → bahar dikhega
+  obj = { count: 0 };  // reassignment → sirf local
+  obj.count = 99;    // ye ab NAYE object ka mutation hai, bahar nahi dikhega
+}
+const data = { count: 1 };
+f(data);
+console.log(data.count);   // 10
+Reassignment ke baad obj ka bahar wale object se rishta toot jaata hai.
+
+Properties par bhi same rule
+const x = { info: { k: 1 } };
+const y = { ...x };      // shallow copy, info shared
+
+y.info.k = 2;            // mutation of shared object → x.info.k = 2
+y.info = { k: 3 };       // reassign y ki property → x.info nahi badla
+
+
+Array methods: kaun mutate karta hai?
+Mutate karte hain (original badalta hai)	Naya array dete hain (original safe)
+push, pop, shift, unshift	map, filter, slice, concat
+splice, sort, reverse, fill	toSorted, toReversed, toSpliced, with (ES2023)
+const nums = [3, 1, 2];
+const sorted = nums.sort();   // ⚠️ nums bhi sort ho gaya
+sorted === nums;              // true, same array
+
+const safe = nums.toSorted(); // ✅ naya array
+
+
+React reference compare karta hai (oldState === newState). Mutation se reference nahi badalta, toh React ko badlav dikhta hi nahi:
+
+// ❌ mutation: same reference, re-render nahi
+items.push(newItem);
+setItems(items);
+
+// ✅ naya array: naya reference, re-render
+setItems([...items, newItem]);
+setUser({ ...user, name: "Ravi" });
+```
 initially :
 ```javascript
 person ───────┐
@@ -6589,6 +8113,12 @@ JavaScript is pass-by-value. For primitive values, the actual value is copied. F
 NaN stands for Not-a-Number. It is a special value of the JavaScript number type that represents an invalid or undefined numeric result. Interestingly, NaN is not equal to itself, so we use Number.isNaN() to check for it.
 NaN is actually of type number.
 ```javascript
+NaN ek special value hai jo batati hai: “ye calculation ka result ek valid number nahi hai.”
+
+Ajeeb baat ye hai ki NaN khud number type ka hai:
+
+typeof NaN;   // "number" 😄
+
 typeof NaN
 // "number"
 console.log("hello" - 5);//NaN  Because JavaScript tries to convert "hello" into a number, but it cannot.
@@ -6606,6 +8136,73 @@ Number.isNaN(NaN);
 
 Number.isNaN(10);
 // false
+
+
+
+NaN kab aata hai?
+Code	Result	Kyun
+Number("abc")	NaN	String number nahi ban sakti
+parseInt("hello")	NaN	Shuru mein koi digit nahi
+"a" * 2	NaN	Maths operator, string invalid
+undefined + 1	NaN	undefined → NaN
+0 / 0	NaN	Maths mein undefined
+Math.sqrt(-1)	NaN	Real number nahi
+NaN + 5	NaN	NaN aage bhi phailta hai
+
+⚠️ 1 / 0 NaN nahi hai, ye Infinity hai.
+
+NaN phailta hai (propagation): ek baar calculation mein aa gaya, toh aage ka har result NaN:
+
+const price = Number("abc");      // NaN
+const total = price * 2 + 100;    // NaN
+Sabse ajeeb rule: NaN khud ke barabar nahi
+NaN === NaN;   // false
+NaN == NaN;    // false
+NaN !== NaN;   // true
+
+NaN dunia ki akeli value hai jo khud ke barabar nahi hai. Isliye x === NaN se check kabhi kaam nahi karta.
+
+
+NaN check kaise karein?
+✅ Number.isNaN(x) (best)
+
+Sirf tab true jab value sach mein NaN ho:
+
+Number.isNaN(NaN);       // true
+Number.isNaN("abc");     // false ← string hai, NaN nahi
+Number.isNaN(undefined); // false
+⚠️ Global isNaN(x) (purana, confusing)
+
+Ye pehle value ko number mein convert karta hai, phir check karta hai:
+
+isNaN(NaN);        // true
+isNaN("abc");      // true 😬 "abc" → NaN
+isNaN(undefined);  // true 😬
+isNaN("");         // false ("" → 0)
+
+Matlab ye poochta hai "kya ye number nahi ban sakta?", na ki "kya ye NaN hai?".
+
+Doosre tareeke
+Object.is(x, NaN);   // true agar NaN hai
+x !== x;             // true sirf NaN ke liye (purana trick)
+
+
+Arrays mein NaN
+[NaN].indexOf(NaN);    // -1 😬 (=== use karta hai)
+[NaN].includes(NaN);   // true ✅ (SameValueZero use karta hai)
+Valid number check karna ho toh
+Number.isFinite(5);        // true
+Number.isFinite(NaN);      // false
+Number.isFinite(Infinity); // false
+Number.isFinite("5");      // false (convert nahi karta)
+Form input validate karne ke liye ye best hai:
+
+const age = Number(input);
+if (!Number.isFinite(age)) console.log("Valid number daalo");
+
+
+
+"NaN ek special number value hai jo invalid maths ya failed number conversion ka result hota hai, aur typeof NaN 'number' hai. Ye akeli value hai jo khud ke barabar nahi hoti, isliye x === NaN kaam nahi karta. Check karne ke liye Number.isNaN use karte hain, kyunki global isNaN pehle value ko number mein convert karta hai aur 'abc' jaisi strings par bhi true deta hai. Arrays mein indexOf NaN nahi dhoondh paata, par includes dhoondh leta hai."
 ```
 
 
@@ -6626,6 +8223,60 @@ const user1= {
 const user2=user1;// same object ,two labels
 user2.name= "vipin";
 console.log(user1.name)// vipin--  They were never sesparte object
+
+
+Shallow copy vs deep copy
+Ek line mein:
+
+Shallow copy: sirf upar ka level naya. Andar ke (nested) objects shared rehte hain.
+Deep copy: har level naya. Koi cheez share nahi hoti.
+const user = { name: "Asha", address: { city: "Delhi" } };
+SHALLOW                                  DEEP
+user { name, address ──┐ }               user { name, address ──► { city: "Delhi" } }
+                       ├──► { city }
+copy { name, address ──┘ }               copy { name, address ──► { city: "Delhi" } }  ← alag
+Proof
+const shallow = { ...user };
+const deep = structuredClone(user);
+
+shallow.name = "Ravi";           // user.name abhi bhi "Asha" ✅ (top level alag)
+shallow.address.city = "Pune";   // user.address.city = "Pune" 😬 (shared)
+
+deep.address.city = "Mumbai";    // user par asar nahi ✅
+
+
+Shallow copy kaise banayein
+Objects	Arrays
+{ ...obj }	[...arr]
+Object.assign({}, obj)	arr.slice()
+	Array.from(arr)
+	arr.map(x => x)
+
+
+  ⚠️ Array of objects ka shallow copy bhi objects share karta hai:
+
+const list = [{ id: 1 }];
+const copy = [...list];
+copy[0].id = 99;
+list[0].id;   // 99 😬
+
+
+
+Deep copy kaise banayein
+Tareeka	Achha	Problem
+structuredClone(obj)	Nested, Date, Map, Set, circular sab ✅	Functions/DOM par error, class ka prototype kho jaata hai
+JSON.parse(JSON.stringify(obj))	Simple data ke liye theek	undefined/functions gayab, Date string, Map → {}, circular par error
+Recursive function / lodash cloneDeep	Full control	Khud likhna ya library chahiye
+
+
+const original = { d: new Date(), f() {}, u: undefined };
+JSON.parse(JSON.stringify(original));   // { d: "2026-...Z" } ← Date string, f aur u gayab
+⚠️ Common confusion: assignment copy nahi hai
+const a = { x: 1 };
+const b = a;   // ❌ ye copy hi nahi, sirf address share
+
+
+"Shallow copy naya top-level object banata hai, lekin nested objects ke references copy karta hai, toh nested badlav original mein bhi dikhte hain. Spread, Object.assign aur slice shallow copy dete hain. Deep copy har level ki nayi copy banata hai. Modern tareeka structuredClone hai; JSON.parse(JSON.stringify()) simple data ke liye chalta hai par Date, functions, undefined aur circular references ko sahi handle nahi karta."
 ```
 
 
@@ -6802,12 +8453,220 @@ const p = new Person("Priti");
 // Why?
 
 // Because new expects a constructor function.
+
+
+
+```
+
+```js
+ES6+ features
+
+ES6 (ES2015) JavaScript ka sabse bada update tha. Uske baad har saal ek naya version aata hai (ES2016, ES2017...). Interview ke liye ES6+ ka matlab hai ye sab modern features.
+
+Inme se kai hum already detail mein kar chuke hain (✔️ mark kiye hain).
+
+ES6 (2015): sabse important
+1. let / const ✔️
+
+Block scope, TDZ. var ki jagah.
+
+2. Arrow functions ✔️
+const add = (a, b) => a + b;
+
+Short syntax, apna this nahi, arguments nahi, new nahi.
+
+3. Template literals
+const name = "Asha";
+`Hi ${name}, 2 + 2 = ${2 + 2}`;   // expressions andar
+`Multi
+line string`;                     // multi-line bhi
+4. Destructuring
+const { name, age = 18, address: { city } } = user;   // object (default + nested)
+const [first, , third] = [1, 2, 3];                   // array (skip bhi)
+[a, b] = [b, a];                                      // swap
+function greet({ name }) { return name; }             // parameters mein
+5. Default parameters ✔️
+function greet(name = "Guest") { }
+
+Sirf undefined par default lagta hai, null par nahi.
+
+6. Rest aur spread (...)
+function sum(...nums) { }          // REST: bache hue arguments ek array mein
+const arr2 = [...arr1, 4];         // SPREAD: array kholna
+const obj2 = { ...obj1, x: 1 };    // object spread (ES2018), shallow copy
+
+Rest = ikattha karna, spread = phailana.
+
+7. Enhanced object literals
+const name = "Asha";
+const key = "role";
+const user = {
+  name,                 // name: name
+  greet() { },          // method shorthand
+  [key]: "admin",       // computed key → role: "admin"
+};
+8. Classes ✔️
+
+class, extends, super, static, getters/setters. Prototype ke upar syntax.
+
+9. Modules
+// math.js
+export const PI = 3.14;
+export default function add(a, b) { return a + b; }
+
+// app.js
+import add, { PI } from "./math.js";
+
+Har module ka apna scope, aur hamesha strict mode.
+
+10. Promises
+fetch("/api")
+  .then((res) => res.json())
+  .catch((err) => console.error(err));
+
+Callback hell ka solution. (Event loop ke microtasks ✔️)
+
+11. for...of aur iterators
+for (const ch of "hi") { }          // values deta hai
+for (const [k, v] of map) { }
+
+for...in keys deta hai, for...of values (iterables par: arrays, strings, Map, Set).
+
+12. Map / Set / WeakMap / WeakSet
+const set = new Set([1, 2, 2]);     // { 1, 2 } ← unique values
+[...new Set(arr)];                  // array se duplicates hatao
+
+const map = new Map();
+map.set({ id: 1 }, "data");         // key kuch bhi ho sakti hai, object bhi
+map.size;
+
+WeakMap/WeakSet ki keys garbage collect ho sakti hain (memory leak se bachav).
+
+13. Symbol
+
+Unique, kabhi takraane wali key nahi:
+
+const id = Symbol("id");
+user[id] = 123;   // Object.keys mein nahi dikhta
+14. Generators
+function* counter() { yield 1; yield 2; }
+const g = counter();
+g.next();   // { value: 1, done: false }
+
+Function ko beech mein pause/resume kar sakte ho.
+
+15. Proxy / Reflect ✔️
+ES2016 – ES2020
+Feature	Example
+Array.prototype.includes (2016)	[NaN].includes(NaN) → true
+Exponent ** (2016)	2 ** 3 → 8
+async / await (2017)	const data = await fetch(url);
+Object.values / Object.entries (2017)	Object.entries({a: 1}) → [["a", 1]]
+padStart / padEnd (2017)	"5".padStart(3, "0") → "005"
+Object rest/spread (2018)	const { a, ...rest } = obj;
+Promise.prototype.finally (2018)	Success ya fail, dono mein chale
+flat / flatMap (2019)	[1, [2, [3]]].flat(Infinity) → [1, 2, 3]
+Object.fromEntries (2019)	Entries se wapas object
+Optional catch binding (2019)	try {} catch { } (error variable zaroori nahi)
+Optional chaining ?. (2020)	user?.address?.city
+Nullish coalescing ?? (2020)	count ?? 10
+BigInt (2020)	9007199254740993n
+Promise.allSettled (2020)	Sab promises ka result, fail wale bhi
+globalThis (2020)	Har environment mein global object
+?? vs || (bahut poochha jaata hai)
+0 || 10;    // 10 ← || har falsy value par default leta hai
+0 ?? 10;    // 0  ← ?? sirf null/undefined par
+"" ?? "x";  // ""
+ES2021 – ES2025
+Feature	Example
+replaceAll (2021)	"a-b-c".replaceAll("-", "")
+Logical assignment (2021)	x ??= 5; y ||= "d"; z &&= z + 1;
+Numeric separators (2021)	1_000_000
+Promise.any (2021)	Pehla successful promise
+Private fields #x (2022) ✔️	class A { #secret = 1; }
+Top-level await (2022)	Modules mein function ke bahar await
+.at() (2022)	arr.at(-1) → last element
+Object.hasOwn (2022) ✔️	Object.hasOwn(obj, "x")
+Error cause (2022)	new Error("fail", { cause: err })
+findLast / findLastIndex (2023)	Peeche se dhoondo
+toSorted / toReversed / toSpliced / with (2023)	Bina original badle naya array
+Object.groupBy (2024)	Object.groupBy(users, u => u.role)
+Promise.withResolvers (2024)	resolve/reject bahar nikalna
+Set methods (2025)	a.union(b), a.intersection(b), a.difference(b)
+
+structuredClone ✔️ bhi aaj har jagah milta hai, par ye Web/Node API hai, ECMAScript feature nahi.
 ```
 
 ### 89. What is the difference between normal functions and arrow functions?
 
 [↑ Back to top](#table-of-contents)
 The biggest difference is how this works. Normal functions have their own this, and its value is determined by how the function is called. Arrow functions don't have their own this; they lexically capture this from the surrounding scope.
+
+
+```js
+"Arrow functions short syntax aur implicit return dete hain, lekin unka apna this, arguments, super ya prototype nahi hota. Wo this apne lexical scope se lete hain, aur call/bind se bhi nahi badalta. Arrow functions new ke saath use nahi ho sakte aur generator nahi ban sakte. Isliye object methods aur constructors ke liye normal functions, aur callbacks ke liye arrow functions sahi hain."
+
+1. Syntax
+function add(a, b) { return a + b; }   // normal (declaration)
+const add2 = function (a, b) { return a + b; };   // normal (expression)
+
+const add3 = (a, b) => a + b;          // arrow
+
+Arrow ke shortcuts:
+
+const square = x => x * x;             // ek parameter: () optional
+const greet = () => "hi";              // koi parameter nahi: () zaroori
+const sum = (a, b) => { return a + b; };   // {} lagaya toh return likhna padega
+const make = () => ({ id: 1 });        // object return: () mein lapeto
+
+⚠️ () => { id: 1 } undefined deta hai. JS {} ko function body samajhta hai.
+
+2. this (sabse bada farak) ✔️
+Normal: this call ke waqt decide (kaise call hua)
+Arrow: apna this nahi, bahar ke scope se leta hai (lexical)
+'use strict';
+const user = {
+  name: "Asha",
+  normal() { return this?.name; },
+  arrow: () => this?.name,
+  later() {
+    setTimeout(() => console.log(this.name), 0);   // ✅ arrow: later ka this
+  },
+};
+user.normal();   // "Asha"
+user.arrow();    // undefined
+user.later();    // "Asha"
+
+call/apply/bind arrow ka this nahi badal sakte.
+
+3. arguments object
+function normal() { return arguments.length; }
+normal(1, 2, 3);   // 3
+
+const arrow = () => arguments.length;
+arrow(1, 2, 3);    // ❌ ReferenceError (global mein) / bahar wale function ka arguments
+
+Arrow mein rest parameters use karo:
+
+const arrow2 = (...args) => args.length;   // 3 ✅
+4. Constructor (new)
+function User(name) { this.name = name; }
+new User("Asha");   // ✅
+
+const Person = (name) => { this.name = name; };
+new Person("Asha"); // ❌ TypeError: Person is not a constructor
+
+Arrow ke paas prototype property bhi nahi hoti.
+
+5. Hoisting ✔️
+hello();                       // ✅ "hi" (declaration poora hoist)
+function hello() { return "hi"; }
+
+bye();                         // ❌ ReferenceError (const ka TDZ)
+const bye = () => "bye";
+
+Ye arrow ki wajah se nahi, const + expression ki wajah se hai. const f = function(){} bhi same behave karta.
+```
 
 
 ### 90. Spread vs Rest
@@ -6878,6 +8737,67 @@ function addBonus(...numbers) {
 const result = addBonus(10, 20, 30);
 
 console.log(result);
+
+
+
+
+Dono same syntax ... use karte hain, par kaam ulta hai:
+
+Spread = phailana (ek array/object ko alag-alag items mein kholna) 📤
+Rest = ikattha karna (bache hue items ko ek array/object mein jodna) 📥
+Pehchaan ka trick: ... kahan likha hai?
+
+= ke right side ya function call mein → spread
+= ke left side (destructuring) ya function definition ke parameters mein → rest
+Spread: kholna
+Arrays
+const a = [1, 2];
+const b = [...a, 3, 4];        // [1, 2, 3, 4]  ← jodna
+const copy = [...a];           // shallow copy
+const merged = [...a, ...b];
+Function call mein
+const nums = [5, 1, 9];
+Math.max(...nums);   // Math.max(5, 1, 9) → 9
+Objects (ES2018)
+const user = { name: "Asha", age: 25 };
+const updated = { ...user, age: 26 };   // { name: "Asha", age: 26 }
+⚠️ Order matter karta hai. Baad wali key jeet-ti hai:
+
+({ age: 26, ...user });   // { age: 25, name: "Asha" } ← user ki age ne overwrite kiya
+Kisi bhi iterable ko
+[..."hi"];                  // ["h", "i"]
+[...new Set([1, 1, 2])];    // [1, 2] ← duplicates hatao
+⚠️ Array spread ke liye value iterable honi chahiye:
+
+[...{ a: 1 }];   // ❌ TypeError: object is not iterable
+({ ..."hi" });   // { 0: "h", 1: "i" } ← object spread chal jaata hai
+Rest: ikattha karna
+Function parameters
+function sum(...nums) {          // saare arguments ek ASLI array mein
+  return nums.reduce((t, n) => t + n, 0);
+}
+sum(1, 2, 3);   // 6
+
+function log(level, ...messages) { }   // pehla alag, baaki sab ikatthe
+Array destructuring
+const [first, ...others] = [1, 2, 3, 4];
+first;    // 1
+others;   // [2, 3, 4]
+Object destructuring
+const { password, ...safeUser } = { name: "Asha", password: "123" };
+safeUser;   // { name: "Asha" } ← password hata diya
+Rest ke rules ⚠️
+function f(...a, b) {}       // ❌ SyntaxError: rest hamesha LAST mein
+const [...x, y] = arr;       // ❌ SyntaxError
+function g(...a, ...b) {}    // ❌ sirf ek rest
+Rest vs arguments
+function old() { return arguments; }   // array jaisa, par ASLI array nahi
+old(1, 2).map;   // undefined ❌
+
+const modern = (...args) => args.map(x => x * 2);   // ✅ asli array, arrow mein bhi
+
+
+"Spread aur rest dono ... use karte hain. Spread ek iterable ya object ko alag-alag elements ya properties mein kholta hai, jaise array copy, merge ya function call mein arguments dena. Rest bache hue values ko ek array ya object mein jodta hai, jaise function parameters ya destructuring mein, aur wo hamesha last position par hota hai. Rest arguments ka modern replacement hai, kyunki wo asli array deta hai aur arrow functions mein bhi chalta hai."
 ```
 
 
@@ -6886,6 +8806,33 @@ console.log(result);
 [↑ Back to top](#table-of-contents)
 ```Destructuring is an ES6 feature that allows us to extract values from arrays or properties from objects and assign them to variables using a concise syntax. Array destructuring works based on position, while object destructuring works based on property names..```
 ```javascript
+Simple definition: array ya object ke andar se values nikaal kar seedha variables mein daalna, ek hi line mein.
+
+Socho ek dabba (object/array) hai. Destructuring us dabbe ko kholkar har cheez ko apne alag naam wale variable mein rakh deta hai. 📦➡️
+
+Bina destructuring ke
+const user = { name: "Asha", age: 25 };
+const name = user.name;
+const age = user.age;
+Destructuring ke saath
+const { name, age } = user;   // ek line mein dono
+Object destructuring: naam se match
+const user = { name: "Asha", age: 25 };
+const { name, age } = user;          // name = "Asha", age = 25
+const { name: userName } = user;     // naya naam: userName = "Asha"
+const { city = "Delhi" } = user;     // default value
+Array destructuring: position se match
+const colors = ["red", "green", "blue"];
+const [first, second] = colors;      // first = "red", second = "green"
+const [, , third] = colors;          // skip karke: third = "blue"
+	Object	Array
+Brackets	{ }	[ ]
+Match kaise	Key ke naam se	Position (index) se
+Interview one-liner
+
+"Destructuring ek ES6 syntax hai jisse array ya object ki values ko alag-alag variables mein ek line mein nikaal sakte hain. Objects naam se match hote hain aur arrays position se. Isme default values, renaming, nested values aur rest (...) bhi use kar sakte hain."
+
+
 // without destructuring
 const user={
     name:"priti",
@@ -7077,20 +9024,197 @@ const { name: username, age = 18 } = user;
 
 Destructuring can also be used in function parameters, loops, and other ES6+ syntax.
 
+```js
+Sabse bada farak: array position (index) se match karta hai, object key ke naam se.
+
+const [a, b] = [10, 20];              // a = 10, b = 20 (pehla, doosra)
+const { x, y } = { y: 2, x: 1 };      // x = 1, y = 2 (naam se, order se fark nahi)
+1. Order
+// Array: order matter karta hai
+const [first, second] = ["red", "green"];   // first = "red"
+const [second2, first2] = ["red", "green"]; // second2 = "red" ← naam se fark nahi padta
+
+// Object: order matter nahi karta
+const { age, name } = { name: "Asha", age: 25 };   // sahi values
+2. Naam rakhna
+// Array: koi bhi naam rakh lo
+const [hero, villain] = ["Asha", "Ravi"];
+
+// Object: key ka naam hi chahiye, ya rename karo
+const { name: userName } = { name: "Asha" };   // userName = "Asha"
+Isi wajah se React mein useState array return karta hai, taaki tum apne naam rakh sako:
+
+const [count, setCount] = useState(0);
+const [name, setName] = useState("");
+3. Skip karna
+// Array: commas se
+const [, , third] = [1, 2, 3];   // 3
+
+// Object: bas wo key mat likho
+const { age } = { name: "Asha", age: 25 };
+4. Default values (dono mein same rule)
+const [a = 1] = [];               // 1
+const { b = 2 } = {};             // 2
+const { c = 3 } = { c: null };    // null ⚠️ default sirf undefined par
+5. Rest
+const [head, ...tail] = [1, 2, 3];          // tail = [2, 3] (array)
+const { id, ...others } = { id: 1, a: 2 };  // others = { a: 2 } (object)
+6. Kis par kaam karta hai
+// Array destructuring: koi bhi ITERABLE
+const [c1, c2] = "hi";                // "h", "i"
+const [s1] = new Set([5]);            // 5
+const [[k, v]] = new Map([["a", 1]]); // "a", 1
+const [z] = { 0: "x" };               // ❌ TypeError: not iterable
+
+// Object destructuring: koi bhi value (sirf null/undefined nahi)
+const { length } = "hello";           // 5
+const { toFixed } = 5;                // number ka method
+const { 0: zero, length: len } = ["a", "b"];   // array ko object ki tarah
+⚠️ Dono null / undefined par TypeError dete hain:
+
+const { a } = null;   // ❌ TypeError
+const [b] = undefined; // ❌ TypeError
+7. Swap (sirf array style se aasaan)
+let a = 1, b = 2;
+[a, b] = [b, a];   // a = 2, b = 1
+8. Already declared variables
+let x, y;
+[x, y] = [1, 2];       // ✅ seedha chal jaata hai
+({ x, y } = { x: 3, y: 4 });   // ✅ object mein () zaroori
+{ x, y } = obj;        // ❌ SyntaxError: { ko block samajhta hai
+
+
+Kab kya use karein?
+Array: jab position ka matlab ho, jaise useState, Object.entries ke pairs, swap, function se multiple values return karna
+Object: jab naam ka matlab ho, jaise API data, function options, props
+for (const [key, value] of Object.entries(obj)) { }   // array style
+function Card({ title, price }) { }                   // object style (React props)
+
+
+
+"Array destructuring values ko position ke hisaab se nikalta hai, isliye order matter karta hai aur variable ka koi bhi naam rakh sakte ho. Object destructuring key ke naam se match karta hai, order matter nahi karta, aur alag naam ke liye renaming chahiye. Array destructuring kisi bhi iterable par chalta hai, jabki object destructuring null aur undefined ke alawa kisi bhi value par. Defaults dono mein sirf undefined par lagte hain."
+```
+
 ### 93. Computed property names [ ]
 
 [↑ Back to top](#table-of-contents)
 Computed property names let you create object keys dynamically inside an object literal. You wrap a variable, function call, or string math expression in square brackets []. JavaScript evaluates this code at runtime to set the final property name
 
 ```js
+
+Simple definition: object banate waqt key ka naam ek variable ya expression se dena. [ ] ke andar jo likha hai, JS use calculate karke key bana deta hai.
+
 const dynamicKey = "role";
-const user = { [dynamicKey]: "Admin" };
+const user = {
+  name:"priti",
+ [dynamicKey]: "Admin" 
+ };
 // Result: { role: "Admin" }
 
 
 const prefix = "item";
 const cart = { [`${prefix}_id`]: 101 };
 // Result: { item_id: 101 }
+
+
+ES6 se pehle kaise karte the
+const user = { name: "Asha" };
+user[key] = "admin";   // object banane ke BAAD, alag line mein
+Ab ek hi object literal mein ho jaata hai.
+
+[ ] ke andar koi bhi expression
+const i = 2;
+const prefix = "user";
+
+const obj = {
+  ["item" + i]: "pen",          // item2
+  [`${prefix}_id`]: 101,         // user_id
+  [i * 10]: "twenty",            // "20" (key hamesha string ban jaati hai)
+  [getKey()]: "from function",   // function ka return
+};
+Bina [ ] ke kya hota?
+const key = "role";
+const a = { key: "admin" };     // { key: "admin" }  ← literal naam "key"
+const b = { [key]: "admin" };   // { role: "admin" } ← variable ki value
+Bina brackets ke naam literal hai, brackets ke saath value use hoti hai.
+
+Methods, getters aur classes mein bhi
+const action = "save";
+
+const api = {
+  [action]() { return "saved"; },              // save()
+  [`${action}All`]() { return "all saved"; },  // saveAll()
+  get [`is${action}`]() { return true; },      // getter: issave
+};
+api.save();   // "saved"
+
+class Store {
+  [action]() { }                 // class method bhi
+  static ["create" + "One"]() { }
+}
+Symbols ke saath (bahut common)
+Symbol ko key banane ka ek hi tareeka brackets hai:
+
+const id = Symbol("id");
+const user = { [id]: 123, name: "Asha" };
+user[id];   // 123
+Object.keys(user);   // ["name"] ← symbol keys chhupi rehti hain
+Built-in symbols bhi aise hi use hote hain, jaise [Symbol.iterator]() aur static [Symbol.hasInstance]() ✔️.
+
+React form handler: real use
+const [form, setForm] = useState({ email: "", password: "" });
+
+function handleChange(e) {
+  const { name, value } = e.target;
+  setForm({ ...form, [name]: value });   // ek function, saare inputs
+}
+// <input name="email" onChange={handleChange} />
+// <input name="password" onChange={handleChange} />
+Bina computed keys ke har input ke liye alag handler likhna padta.
+
+Destructuring mein bhi
+const field = "email";
+const { [field]: value } = { email: "a@b.com" };
+value;   // "a@b.com"
+Computed key ke saath naya naam dena zaroori hai (: value).
+
+⚠️ Traps
+1. Key hamesha string (ya symbol) banti hai
+
+const obj = { [1 + 1]: "two", [true]: "yes" };
+Object.keys(obj);   // ["2", "true"]
+2. Object ko key banaya toh sab "[object Object]"
+
+const a = { id: 1 }, b = { id: 2 };
+const map = { [a]: "A", [b]: "B" };
+map;   // { "[object Object]": "B" } 😬 dono same key, B ne overwrite kiya
+Object ko key banana ho toh Map use karo.
+
+3. Same key do baar → baad wali jeet-ti hai
+
+const k = "x";
+const k = "x";
+({ x: 1, [k]: 2 });   // { x: 2 }
+
+⚠️ Traps
+1. Key hamesha string (ya symbol) banti hai
+
+const obj = { [1 + 1]: "two", [true]: "yes" };
+Object.keys(obj);   // ["2", "true"]
+2. Object ko key banaya toh sab "[object Object]"
+
+const a = { id: 1 }, b = { id: 2 };
+const map = { [a]: "A", [b]: "B" };
+map;   // { "[object Object]": "B" } 😬 dono same key, B ne overwrite kiya
+Object ko key banana ho toh Map use karo.
+
+3. Same key do baar → baad wali jeet-ti hai
+
+const k = "x";
+({ x: 1, [k]: 2 });   // { x: 2 }
+
+
+"Computed property names ES6 feature hai jisse object literal ya class ke andar key ka naam [ ] mein kisi variable ya expression se de sakte hain. JS expression ko evaluate karke string ya symbol key bana deta hai. Iska use dynamic keys, symbol keys, aur React jaise forms mein [name]: value se ek hi handler likhne mein hota hai. Objects ko key banane par sab '[object Object]' ban jaate hain, uske liye Map use karte hain."
 ```
 
 
@@ -7101,6 +9225,9 @@ Optional chaining ?. is a modern JavaScript operator that safely accesses proper
 
 ?. lets you safely access a property, method, or array element when the value before it might be null or undefined.
 ```js
+
+Simple definition: property padhne se pehle check karta hai ki left side null ya undefined to nahi. Agar hai, toh error dene ki jagah chupchaap undefined return kar deta hai. (ES2020)
+
 const user = null;
 
 // without ? 
@@ -7118,6 +9245,7 @@ const user = {
 };
 
 console.log(user?.name);
+user.address.city;    // ❌ TypeError: Cannot read properties of null
 
 // JavaScript essentially performs this check:👇
 
@@ -7207,10 +9335,80 @@ function processData(callback) {
 }
 
 processData();
+
+
+
+const city = user && user.address && user.address.city;   // lamba aur repetitive
+const city2 = user?.address?.city;                         // ✅ ES2020
 ```
 Optional chaining does not protect against every kind of error. It only short-circuits when the value being optionally accessed is null or undefined. It can be used for property access, method calls, and computed property access such as obj?.[key].
 
+```js
+const user = { name: "Asha", address: null };
 
+user.address.city;    // ❌ TypeError: Cannot read properties of null
+user.address?.city;   // undefined ✅
+Pehle kaise likhte the
+const city = user && user.address && user.address.city;   // lamba aur repetitive
+const city2 = user?.address?.city;                         // ✅ ES2020
+3 forms
+Form	Kis ke liye	Example
+obj?.prop	Property	user?.name
+obj?.[expr]	Dynamic key / array index	user?.["first-name"], arr?.[0]
+fn?.()	Function call (agar function exist kare)	user.greet?.(), onClick?.()
+const key = "email";
+user?.[key];          // dynamic key
+list?.[0]?.title;     // array ka pehla item, agar hai
+props.onSave?.(data); // callback diya ho tabhi call karo
+Ye kaise kaam karta hai
+user?.address?.city
+
+1. user null/undefined?        → haan: poora result undefined, STOP
+2. user.address null/undefined? → haan: undefined, STOP
+3. user.address.city            → normal value
+Sirf null aur undefined par rukta hai. 0, "", false par nahi:
+
+const data = { count: 0 };
+data.count?.toFixed(1);   // "0.0" ✅ 0 par nahi ruka
+Short-circuit: poori chain rukti hai
+const user = null;
+user?.address.city.name;   // undefined ✅ (koi error nahi)
+user null mila, toh aage ka poora chain skip ho gaya, .city.name tak pahuncha hi nahi.
+
+Lekin agar user exist karta hai aur beech mein kuch null hai, toh har level par ?. chahiye:
+
+const user = { address: null };
+user?.address.city;    // ❌ TypeError (address null hai, uske baad ?. nahi tha)
+user?.address?.city;   // undefined ✅
+?.() ka trap
+const obj = { run: "not a function" };
+obj.run?.();   // ❌ TypeError: obj.run is not a function
+?.() sirf null/undefined check karta hai, ye nahi ki value function hai ya nahi.
+
+?? ke saath (best combo)
+const city = user?.address?.city ?? "Unknown";   // undefined ho toh default
+const count = data?.count ?? 0;
+Kahan use nahi kar sakte ⚠️
+1. Assignment ke left side
+
+user?.name = "Ravi";   // ❌ SyntaxError
+2. Undeclared variable par
+
+notDeclared?.x;   // ❌ ReferenceError (variable hi nahi hai)
+?. sirf value check karta hai, variable exist karta hai ya nahi ye nahi. Uske liye typeof x !== "undefined".
+
+3. new ke saath nahi chalta, aur template literal tags ke saath bhi nahi.
+
+delete user?.address chal jaata hai (user null ho toh true deta hai, error nahi).
+
+⚠️ Zyada use mat karo
+user?.profile?.settings?.theme?.color?.hex   // 😬
+Har jagah ?. lagane se asli bugs chhup jaate hain. Agar user kabhi null nahi hona chahiye aur ho gaya, toh crash hona behtar hai taaki bug pata chale. ?. sirf wahan lagao jahan value sach mein optional hai (API data, optional props, user input).
+
+Interview one-liner
+“Optional chaining ?. property access, bracket access ya function call se pehle check karta hai ki left side null ya undefined to nahi. Agar hai, toh TypeError ki jagah undefined return karta hai aur baaki chain short-circuit ho jaati hai. Ye sirf null/undefined par rukta hai, 0 ya '' par nahi. Assignment ke left side use nahi ho sakta, aur aksar ise ?? ke saath default value ke liye use karte hain.”
+
+```
 
 ### 95. Nullish Coalescing (??) vs OR (||)
 
@@ -7332,13 +9530,149 @@ const username =
 // With nullish coalescing:
 
 const username = value ?? "Guest";
+
+
+
+
+
+
+
+
+Dono default value dene ke liye use hote hain. Farak sirf ye hai ki “khaali” kisko maante hain:
+
+|| (OR): left side falsy ho toh right side do
+?? (nullish coalescing): left side sirf null ya undefined ho toh right side do
+0 || 10;    // 10 ← 0 falsy hai
+0 ?? 10;    // 0  ← 0 null/undefined nahi hai
+
+
+Falsy = false, 0, -0, 0n, "", null, undefined, NaN
+Nullish = sirf null, undefined
+
+Real bug jo || se hota hai
+function setVolume(level) {
+  const volume = level || 50;
+  return volume;
+}
+setVolume(0);   // 50 😬 user ne mute kiya tha, par 0 "khaali" maana gaya
+const volume = level ?? 50;
+setVolume(0);   // 0 ✅
+
+Aise hi cases: count = 0, name = "", isActive = false. Ye sab valid values hain jo || galti se replace kar deta hai.
+
+
+Kab kya use karein
+Situation	Use
+0, "", false valid values hain	??
+Koi bhi falsy value "khaali" maani jaaye (jaise empty name ko default)	||
+const page = query.page ?? 1;            // 0 page bhi valid ho sakta hai
+const displayName = user.name || "Guest";   // "" naam ho toh bhi Guest dikhao
+Dono short-circuit karte hain
+
+Right side tabhi chalti hai jab zaroorat ho:
+
+const v = 5 ?? expensive();   // expensive() call hi nahi hua
+?. ke saath best combo
+const city = user?.address?.city ?? "Unknown";
+⚠️ && / || ke saath bina brackets mix nahi kar sakte
+a || b ?? c;     // ❌ SyntaxError
+(a || b) ?? c;   // ✅
+a ?? (b || c);   // ✅
+
+JS jaan-boojhkar ye allow nahi karta, taaki confusion na ho.
+
+Logical assignment (ES2021)
+x ??= 5;    // x null/undefined ho tabhi 5 assign
+y ||= 5;    // y falsy ho tabhi 5 assign
+z &&= z * 2;   // z truthy ho tabhi update
+const opts = { retries: 0 };
+opts.retries ??= 3;   // 0 hi rahega ✅
+opts.retries ||= 3;   // 3 ban jaayega ⚠️
+Ek aur farak: boolean nahi return karte
+
+Dono original value return karte hain, true/false nahi:
+
+"hi" || "x";   // "hi"
+null ?? "x";   // "x"
+
+"|| left side ki koi bhi falsy value, jaise 0, '', false ya NaN, par right side return karta hai, jabki ?? sirf null ya undefined par. Isliye jab 0, khaali string ya false valid values hon, tab ?? sahi hai, warna || unhe galti se default se replace kar deta hai. Dono short-circuit karte hain, aur ?? ko &&/|| ke saath bina brackets mix karna SyntaxError hai."
 ```
 
 
 
 ### 97. Template Literal
+```js
+ backticks (`) se bani string, jisme ${ } ke andar variables ya koi bhi expression seedha daal sakte ho, aur multi-line string bhi likh sakte ho. (ES6)
 
-[↑ Back to top](#table-of-contents)
+const name = "Asha";
+const age = 25;
+
+"Hi " + name + ", tum " + age + " saal ki ho";   // purana tareeka
+`Hi ${name}, tum ${age} saal ki ho`;             // ✅ template literal
+1. Interpolation: ${ } mein koi bhi expression
+`2 + 3 = ${2 + 3}`;                       // "2 + 3 = 5"
+`Status: ${isAdmin ? "Admin" : "User"}`;  // ternary
+`Total: ₹${price * qty}`;                 // maths
+`Name: ${user.name.toUpperCase()}`;       // method call
+`Items: ${items.map(i => i.name).join(", ")}`;
+⚠️ ${ } mein expression chahiye, statement nahi (if, for nahi chalega).
+
+2. Multi-line strings
+const msg = `Line 1
+Line 2
+Line 3`;
+Pehle "Line 1\nLine 2" likhna padta tha.
+
+⚠️ Indentation bhi string ka hissa ban jaati hai:
+
+function f() {
+  return `Hello
+    World`;   // "Hello\n    World" ← spaces bhi aaye
+}
+3. Values string mein kaise badalti hain
+${ } andar ki value ko string mein convert karta hai:
+
+`${null}`;        // "null"
+`${undefined}`;   // "undefined"
+`${[1, 2]}`;      // "1,2"
+`${{ a: 1 }}`;    // "[object Object]" 😬
+`${JSON.stringify({ a: 1 })}`;   // '{"a":1}' ✅
+4. Escaping
+`Price: \${price}`;   // "Price: ${price}" ← interpolate nahi hua
+`Ek backtick: \``;    // "Ek backtick: `"
+`"quotes" aur 'single' dono bina escape ke`;
+5. Nesting
+const cls = `btn ${isActive ? `btn-${color}` : "btn-default"}`;
+6. Tagged templates (advanced)
+Template se pehle ek function ka naam likho. Wo function string ke tukde aur values alag-alag paata hai:
+
+function highlight(strings, ...values) {
+  return strings.reduce((out, str, i) =>
+    out + str + (i < values.length ? `**${values[i]}**` : ""), "");
+}
+
+const name = "Asha", age = 25;
+highlight`Naam ${name}, umar ${age}`;
+// "Naam **Asha**, umar **25**"
+strings = ["Naam ", ", umar ", ""]
+values  = ["Asha", 25]
+Real use: styled-components (styled.div`color: red;`), GraphQL (gql`...`), safe SQL builders, i18n.
+
+String.raw: built-in tag
+Escape sequences ko process nahi karta:
+
+String.raw`C:\new\folder`;   // "C:\new\folder" (\n newline nahi bana)
+`C:\new\folder`;             // "C:" + newline + "ew" + ...
+⚠️ Security
+Template literal sirf string jodta hai, kuch bhi safe/escape nahi karta:
+
+element.innerHTML = `<p>${userInput}</p>`;            // ❌ XSS ka khatra
+db.query(`SELECT * FROM users WHERE id = ${id}`);     // ❌ SQL injection
+
+
+Template literals backticks se bani strings hain jisme ${} ke andar koi bhi expression interpolate kar sakte hain, aur bina \n ke multi-line strings likh sakte hain. Values string mein convert hoti hain, isliye objects '[object Object]' dikhte hain. Tagged templates mein ek function string ke parts aur values alag-alag paata hai, jo styled-components, GraphQL aur String.raw jaise use cases mein kaam aata hai.
+```
+
 ### 98. What are tagged template literals, and what arguments does the tag function receive?
 A tagged template literal allows a function to process a template literal before the final string is created. The tag function receives the static string portions as its first argument and the evaluated interpolation values as the remaining arguments, commonly captured using ...values.
 
@@ -7361,6 +9695,8 @@ const Button = styled.button`
     color: red;
     padding: 10px;
 `;
+```
+```js
 
 ```
 ### 99. What is the difference between ||=, &&=, and ??=?
@@ -7441,6 +9777,78 @@ console.log(b); // ""       ("" is not nullish → ??= keeps it)
 console.log(c); // "World"  (null → ??= assigns)
 console.log(d); // false    (false is falsy → &&= does not assign)
 console.log(e); // 20       (undefined is falsy → ||= assigns)
+
+
+
+
+Teeno "condition true ho tabhi assign karo" wale shortcuts hain. Condition ||, && aur ?? wali hi hai.
+
+Operator	Assign kab hota hai	Matlab
+a ||= b	a falsy ho	"Khaali hai toh bharo"
+a &&= b	a truthy ho	"Kuch hai toh update karo"
+a ??= b	a null/undefined ho	"Missing hai toh bharo"
+Har ek ka example
+let a = 0;
+a ||= 10;   // 10 ← 0 falsy tha
+
+let b = 0;
+b ??= 10;   // 0  ← 0 null/undefined nahi tha
+
+let c = 5;
+c &&= c * 2;   // 10 ← 5 truthy tha
+
+let d = 0;
+d &&= d * 2;   // 0  ← 0 falsy tha, assign nahi hua
+Ek hi value, teeno operators
+x pehle	x ||= "new"	x &&= "new"	x ??= "new"
+undefined	"new"	undefined	"new"
+null	"new"	null	"new"
+0	"new"	0	0
+""	"new"	""	""
+false	"new"	false	false
+"old"	"old"	"new"	"old"
+Asal mein kya likha hai
+a ||= b;   // a || (a = b)
+a &&= b;   // a && (a = b)
+a ??= b;   // a ?? (a = b)
+
+⚠️ Ye a = a || b nahi hai. Farak: condition fail ho toh assignment hota hi nahi, aur b evaluate bhi nahi hota.
+
+let x = 5;
+x ||= expensive();   // expensive() call hi nahi hua
+
+Ye tab matter karta hai jab:
+
+Property par setter ho (setter call nahi hota)
+Object frozen ho (bekaar assignment se strict mode mein TypeError nahi aata)
+'use strict';
+const cfg = Object.freeze({ port: 3000 });
+cfg.port ||= 8080;           // ✅ koi error nahi, assign hi nahi hua
+cfg.port = cfg.port || 8080; // ❌ TypeError, assignment hua
+Real use cases
+??=: missing defaults bharna (0/"" safe)
+function init(options) {
+  options.retries ??= 3;     // retries: 0 diya ho toh 0 hi rahega
+  options.timeout ??= 5000;
+}
+Cache / lazy initialization
+const cache = {};
+function getUser(id) {
+  return (cache[id] ??= fetchUser(id));   // pehli baar fetch, baad mein cache
+}
+||=: koi bhi khaali value replace
+user.displayName ||= "Guest";   // "" naam bhi Guest ban jaayega
+&&=: sirf existing value ko transform karna
+user.name &&= user.name.trim();      // naam hai tabhi trim
+config.items &&= config.items.filter(Boolean);
+Kab kya use karein
+Zaroorat	Use
+0, "", false valid hain, sirf missing bharna hai	??=
+Koi bhi falsy value default se replace karni hai	||=
+Value hai tabhi update karni hai	&&=
+Interview one-liner
+
+"Ye ES2021 ke logical assignment operators hain. a ||= b tab assign karta hai jab a falsy ho, a &&= b jab a truthy ho, aur a ??= b jab a null ya undefined ho. Ye a || (a = b) ke barabar hain, a = a || b ke nahi: condition fail hone par na assignment hota hai, na right side evaluate hoti hai. Defaults ke liye ??= zyada safe hai kyunki wo 0 aur '' ko overwrite nahi karta."
 ```
 
 ### 100. What's the difference between property shorthand and computed property names?
@@ -7451,12 +9859,64 @@ Property shorthand is used when the variable name and object property name are t
 
 Computed property names allow us to dynamically determine an object's property name using an expression inside square brackets, such as { [key]: value }. The expression is evaluated at runtime and its result becomes the property key.
 
+```js
+Dono ES6 ke object literal features hain, par kaam alag hai:
 
+Property shorthand: jab key ka naam aur variable ka naam same ho, toh ek hi baar likho
+Computed property name: key ka naam kisi variable ya expression ki value se banao
+Property shorthand
+const name = "Asha";
+const age = 25;
+
+const user = { name: name, age: age };   // purana
+const user2 = { name, age };             // ✅ shorthand
+// { name: "Asha", age: 25 }
+Key = variable ka naam, value = variable ki value.
+
+Methods ka bhi shorthand hota hai:
+
+const obj = {
+  greet: function () { },   // purana
+  greet2() { },             // ✅ method shorthand
+};
+Computed property name
+const field = "role";
+
+const user = { [field]: "admin" };   // { role: "admin" }
+Key = [ ] ke andar wali value, aur value tum alag se dete ho.
+
+Ek hi variable, dono tareeke
+const role = "admin";
+
+const a = { role };     // { role: "admin" }  ← shorthand
+const b = { [role]: true };   // { admin: true } ← computed
+
+
+Dono saath bhi
+function handleChange(e) {
+  const { name, value } = e.target;
+  setForm({ ...form, [name]: value });   // computed key
+}
+
+function makeUser(id, name) {
+  return { id, name, [`user_${id}`]: true };   // shorthand + computed
+}
+makeUser(7, "Asha");   // { id: 7, name: "Asha", user_7: true }
+Destructuring mein bhi same pattern
+const { name } = user;               // shorthand jaisa: key "name" → variable name
+const key = "age";
+const { [key]: userAge } = user;     // computed: naya naam dena zaroori
+
+
+"Property shorthand mein jab variable ka naam aur key same ho, toh { name } likhte hain, jo { name: name } ke barabar hai. Computed property names mein key [ ] ke andar kisi variable ya expression ki value se banti hai, jaise { [field]: value }. Shorthand sirf typing kam karta hai aur key fixed hoti hai, jabki computed keys dynamic hoti hain aur Symbols ke liye bhi zaroori hain."
+```
 ### 101. What are Object Shorthand & Computed Keys?
+Object shorthand ES6 feature hai jisme same naam ke variable ke liye { name } likhte hain aur methods ke liye greet() {}. Computed keys mein [ ] ke andar expression likhte hain, jiski value runtime par key ban jaati hai, jaise { [field]: value }, jo dynamic keys aur Symbols ke liye use hota hai.
 
 [↑ Back to top](#table-of-contents)
 
 ```js
+Object shorthand ES6 feature hai jisme same naam ke variable ke liye { name } likhte hain aur methods ke liye greet() {}. Computed keys mein [ ] ke andar expression likhte hain, jiski value runtime par key ban jaati hai, jaise { [field]: value }, jo dynamic keys aur Symbols ke liye use hota hai.
 // befor ES6
 const name = "Priti";
 const age = 25;
@@ -7572,6 +10032,30 @@ const config = {
 };
 
 console.log(config);
+
+
+
+Object shorthand
+Jab variable ka naam aur key same ho, toh sirf ek baar likho:
+
+const name = "Asha", age = 25;
+
+const user = {
+  name,           // name: name
+  age,            // age: age
+  greet() { },    // greet: function () { }  (method shorthand)
+};
+Computed keys
+Key ka naam [ ] ke andar kisi variable ya expression se banao:
+
+const field = "role";
+const i = 2;
+
+const user = {
+  [field]: "admin",          // role: "admin"
+  [`item${i}`]: "pen",       // item2: "pen"
+  [Symbol.iterator]() { },   // symbol key
+};
 ```
 
 
@@ -12912,6 +15396,46 @@ JavaScript is a multi-paradigm language that supports functional programming bec
 
 
 ## Array Methods
+```js
+An array is an ordered list of values. Each value has a numbered position called an index, starting at 0.
+
+const fruits = ['apple', 'banana', 'mango'];
+
+fruits[0];        // 'apple'
+fruits.length;    // 3
+fruits[3];        // undefined (no error)
+fruits.at(-1);    // 'mango' (the last item)
+Why do we need arrays?
+
+When you have many things of the same kind, such as 100 products. An object is for one thing with named details. An array is for a list of things, kept in order.
+
+Where are they used in real projects?
+API results: a list of products, users or orders
+A shopping cart, search results, notifications
+React: showing a list with items.map(...)
+The most common real shape is an array of objects:
+
+const products = [
+  { id: 1, name: 'Phone', price: 500 },
+  { id: 2, name: 'Laptop', price: 900 }
+];
+Arrays are objects
+typeof [1, 2] is "object". To check for an array, use Array.isArray(value).
+
+Because arrays are objects, everything you learned about references applies to them too:
+
+const a = [1, 2];
+const b = a;     // same array
+b.push(3);
+console.log(a);  // [1, 2, 3]
+
+
+Arrays get methods like push and map from Array.prototype, through the prototype chain.
+
+
+
+"An array is an ordered list of values, accessed by index. In JavaScript it's a special kind of object, so typeof gives object and we use Array.isArray to check. Arrays are stored by reference, and their methods come from Array.prototype
+```
 
 ### 231. Array Methods
 
@@ -13007,28 +15531,1229 @@ return acc;
 console.log(result)
 ```
 
+```js
+All three loop over an array without changing it. The difference is what they give back:
+
+map transforms every item and returns a new array of the same length
+filter keeps the items that pass a test and returns a new array of the same length or shorter
+reduce combines all items into one result of any type
+
+const nums = [1, 2, 3, 4];
+
+nums.map(n => n * 2);               // [2, 4, 6, 8]
+nums.filter(n => n % 2 === 0);      // [2, 4]
+nums.reduce((sum, n) => sum + n, 0); // 10
+
+
+const nums = [10, 1, 5, 100, 25];
+
+const a = [...nums].sort();
+const b = [...nums].sort((x, y) => x - y);
+
+console.log(a);      // line 1
+console.log(b);      // line 2
+console.log(nums);   // line 3
+
+[1, 10, 100, 25, 5]
+[1, 5, 10, 25, 100]
+[10, 1, 5, 100, 25]
+
+
+Line 1: why the order looks wrong
+
+Without a compare function, sort turns every item into a string and compares them character by character, like words in a dictionary:
+
+"1"   "10"   "100"   "25"   "5"
+ ↑      ↑      ↑       ↑      ↑
+ 1      1      1       2      5    ← first characters compared
+
+Everything starting with 1 comes first. "25" comes before "5" because 2 < 5. The size of the number doesn't matter.
+
+Line 3: the original array is unchanged
+
+[...nums] makes a copy first, so each sort changes only its copy. nums keeps its original order: [10, 1, 5, 100, 25]. Without the spread, sort would have changed nums itself.
+
+
+It can also build an object, for example to count items:
+
+["a", "b", "a"].reduce((acc, x) => {
+  acc[x] = (acc[x] ?? 0) + 1;
+  return acc;
+}, {});   // { a: 2, b: 1 }
+Using them together
+const cart = [
+  { name: "Pen", price: 10, inStock: true },
+  { name: "Bag", price: 500, inStock: false },
+  { name: "Book", price: 100, inStock: true },
+];
+
+cart
+  .filter(item => item.inStock)          // Pen, Book
+  .map(item => item.price)               // [10, 100]
+  .reduce((sum, p) => sum + p, 0);       // 110
+Common traps
+Forgetting return inside { }: nums.map(n => { n * 2 }) gives [undefined, undefined, undefined, undefined].
+No starting value in reduce: the first item becomes the accumulator, and an empty array throws a TypeError. Always pass one.
+Nested objects are shared: map and filter return a new array, but the objects inside are the same references. Changing item.price in the callback changes the original, so return { ...item, price: 20 } instead.
+Using map only to loop: if you don't need the new array, use forEach or for...of.
+
+
+
+"map transforms each element and returns a new array of the same length. filter returns a new array with only the elements that pass a condition. reduce combines the elements into a single value using an accumulator. None of them mutates the original array."
+
+
+
+
+
+
+sort() array ko usi jagah (in place) sort karta hai, yaani original array badal jaata hai, aur wahi array return hota hai. Order kaise decide hoga, yeh comparator par depend karta hai.
+
+1. Comparator ke bina
+Default mein sort() har item ko string maankar compare karta hai, character by character (UTF-16 code ke hisaab se).
+
+["banana", "apple", "cherry"].sort(); // ["apple", "banana", "cherry"] ✅
+[10, 2, 1, 25].sort();                // [1, 10, 2, 25] ❌
+10, 2 se pehle kyun aaya?
+
+"10" vs "2"
+ ↓       ↓
+"1"  <  "2"   → pehla character hi chhota hai, isliye "10" pehle
+Capital letters bhi small letters se pehle aate hain:
+
+["b", "A", "a", "B"].sort(); // ["A", "B", "a", "b"]
+
+2. Comparator ke saath
+
+Aap ek function dete ho jo do items, a aur b, leta hai aur ek number return karta hai:
+
+
+[10, 2, 1, 25].sort((a, b) => a - b); // [1, 2, 10, 25]  ascending
+[10, 2, 1, 25].sort((a, b) => b - a); // [25, 10, 2, 1]  descending
+a - b kaise kaam karta hai?
+
+// a = 10, b = 2  →  10 - 2 = 8   → positive → 2 pehle
+// a = 1,  b = 25 →  1 - 25 = -24 → negative → 1 pehle
+Kaunsa pair kab compare hoga, yeh engine decide karta hai. Aap sirf batate ho ki do items mein se pehle kaun aayega.
+
+
+3. Objects aur strings
+const users = [
+  { name: "Ravi", age: 30 },
+  { name: "Amit", age: 22 },
+];
+
+users.sort((a, b) => a.age - b.age);              // age se: Amit, Ravi
+users.sort((a, b) => a.name.localeCompare(b.name)); // name se: Amit, Ravi
+
+Strings par a - b mat lagao, kyunki "Ravi" - "Amit" ka result NaN hota hai. Unke liye localeCompare use karo.
+
+Common traps
+Original array badal jaata hai. React state mein copy ko sort karo:
+const sorted = [...arr].sort((a, b) => a - b);
+const sorted2 = arr.toSorted((a, b) => a - b); // ES2023, naya array deta hai
+Boolean return karna galat hai. (a, b) => a > b sirf true/false (1/0) deta hai, negative kabhi nahi, isliye sorting bharosemand nahi rehti.
+undefined hamesha end mein jaata hai, aur comparator uske liye call hi nahi hota.
+
+By default, sort() converts elements to strings and compares them by UTF-16 code units, so 10 comes before 2. For numbers, I pass a comparator like (a, b) => a - b: negative puts a first, positive puts b first, and zero keeps their order. It mutates the original array, so I use a copy or toSorted() when I need immutability."
+
+
+
+[...products] creates a new array, but there's a catch. Predict the output:
+
+const products = [
+  { name: 'Phone', price: 500 },
+  { name: 'Case', price: 20 }
+];
+
+const copy = [...products];
+
+copy.push({ name: 'Laptop', price: 900 });
+copy[0].price = 999;
+
+console.log(products.length);     // line 1
+console.log(products[0].price);   // line 2
+console.log(copy === products);   // line 3
+console.log(copy[0] === products[0]);   // line 4
+
+Hint: the spread creates a new outer array. What about the objects inside it: are they copied, or does the new array hold the same references?
+
+
+Line 1: push on the copy doesn’t change the original
+You said that copy === products is false, which means they’re two different arrays. So adding an item to copy can’t change products.length.
+
+What a shallow copy shares and doesn’t share
+products → [ ref#1, ref#2 ]                 2 items
+copy     → [ ref#1, ref#2, ref#3 ]          3 items, a new outer array
+
+products → [ ref#1, ref#2 ]                 2 items
+copy     → [ ref#1, ref#2, ref#3 ]          3 items, a new outer array
+
+ref#1 → { name: 'Phone', price: 999 }   ← shared by both arrays
+ref#2 → { name: 'Case',  price: 20 }    ← shared by both arrays
+ref#3 → { name: 'Laptop', price: 900 }  ← only in copy
+
+
+Rule: a shallow copy creates one new level, the outer array. Everything inside it is still shared.
+
+Interview answer
+
+"The spread operator makes a shallow copy. The outer array is new, so pushing to the copy doesn't affect the original. But the objects inside are the same references, so changing a property through the copy changes the original too
+
+
+What the spread operator copies
+
+You said the spread "creates a top-level copy, but nested objects are stored by reference". That's exactly right. The question is what the top level is.
+
+For an array, the top level is the list itself: which items are in it, and how many there are. The spread creates a new list. That new list contains the same object references.
+
+
+// ─────────────────────────────────────────────────────────────
+// LINE 1: create the original array
+// ─────────────────────────────────────────────────────────────
+const products = [
+  { name: 'Phone', price: 500 },   // creates Obj1
+  { name: 'Case', price: 20 }      // creates Obj2
+];
+// Memory:
+//   Obj1 = { name: 'Phone', price: 500 }
+//   Obj2 = { name: 'Case',  price: 20 }
+//   List A = [ Obj1, Obj2 ]          ← products points here
+//
+//   products → List A (length 2)
+
+
+// ─────────────────────────────────────────────────────────────
+// LINE 2: shallow copy with the spread operator
+// ─────────────────────────────────────────────────────────────
+const copy = [...products];
+// The spread goes through List A and puts each item into a NEW list.
+// The items are object REFERENCES, so the references are copied, not the objects.
+//
+// Memory:
+//   List A = [ Obj1, Obj2 ]          ← products
+//   List B = [ Obj1, Obj2 ]          ← copy (a NEW list, the SAME objects)
+//
+//   Lists in memory: 2    Objects in memory: 2 (not 4!)
+
+
+// ─────────────────────────────────────────────────────────────
+// LINE 3: push a new object into copy
+// ─────────────────────────────────────────────────────────────
+copy.push({ name: 'Laptop', price: 900 });   // creates Obj3
+// push changes the LIST that copy points to, which is List B.
+// List A is a different list, so it is NOT touched.
+//
+// Memory:
+//   Obj3 = { name: 'Laptop', price: 900 }
+//   List A = [ Obj1, Obj2 ]          ← products: still length 2
+//   List B = [ Obj1, Obj2, Obj3 ]    ← copy: now length 3
+
+
+// ─────────────────────────────────────────────────────────────
+// LINE 4: change a property of the first object
+// ─────────────────────────────────────────────────────────────
+copy[0].price = 999;
+// Step 1: copy[0]      → List B, index 0 → Obj1
+// Step 2: .price = 999 → changes Obj1 itself
+// This changes an OBJECT, not a list.
+// List A's index 0 is ALSO Obj1, so products sees the change too.
+//
+// Memory:
+//   Obj1 = { name: 'Phone', price: 999 }   ← changed, shared by both lists
+//   Obj2 = { name: 'Case',  price: 20 }
+//   Obj3 = { name: 'Laptop', price: 900 }
+//   List A = [ Obj1, Obj2 ]
+//   List B = [ Obj1, Obj2, Obj3 ]
+
+
+// ─────────────────────────────────────────────────────────────
+// OUTPUT
+// ─────────────────────────────────────────────────────────────
+
+console.log(products.length);
+// products → List A → [ Obj1, Obj2 ] → 2 items
+// Output: 2
+
+console.log(products[0].price);
+// products → List A → index 0 → Obj1 → price
+// Obj1.price was changed to 999 on line 4
+// Output: 999
+
+console.log(copy === products);
+// copy → List B, products → List A
+// Is List B the same list as List A? No, they're two different lists.
+// Output: false
+
+console.log(copy[0] === products[0]);
+// copy[0]     → List B, index 0 → Obj1
+// products[0] → List A, index 0 → Obj1
+// Is Obj1 the same object as Obj1? Yes.
+// Output: true
+
+
+Change only the marked line so that products[0].price stays 500:
+
+const products = [
+  { name: 'Phone', price: 500 },
+  { name: 'Case', price: 20 }
+];
+
+const copy = [...products];   // ← change this line
+copy[0].price = 999;
+
+console.log(products[0].price);   // should print 500
+
+Give two answers: one using structuredClone, and one using map with the spread operator.
+
+Hint for map: return a new object for each item. Remember to wrap it in ( ), as you learned with arrow functions.
+
+
+const copy = products.map((item) => item);
+
+// copy     → List B: [ Obj1, Obj2 ]   new list
+// products → List A: [ Obj1, Obj2 ]   SAME objects
+
+copy[0].price = 999;
+console.log(products[0].price);   // 999 ❌
+map gives you whatever the callback returns. Return the same object, and the new list holds the same object.
+
+The fix: return a new object
+Copy each object with the spread operator:
+
+const copy = products.map((item) => ({ ...item }));
+
+{ ...item } creates a new object with the same properties.
+The ( ) around it are needed. Without them, { } is read as a function body, so the arrow function returns undefined. (You learned this with implicit returns.)
+
+Now copy[0].price = 999 changes NewObj1 only, and products[0].price stays 500 ✅.
+
+The second answer: structuredClone
+const copy = structuredClone(products);
+
+This copies every level, however deeply nested. For a two-level array like this one, both answers work.
+
+
+const users = [
+  { name: "Ravi", age: 30 },
+  { name: "Amit", age: 22 },
+];
+
+const updated = users.map(user => ({ ...user, age: user.age + 1 }));
+map creates a new array, and { ...user } creates a new object for each item. You need both if you want to change items without touching the originals.
+
+
+Why map alone is not enough
+map gives you a new array, but if you return the same object, both arrays point to it:
+
+const wrong = users.map(user => {
+  user.age = user.age + 1;   // changes the original object
+  return user;               // returns the same reference
+});
+
+wrong === users;        // false (new array)
+wrong[0] === users[0];  // true  (same object)
+
+
+How { ...user, age: user.age + 1 } works
+{ } creates a new empty object.
+...user copies in all its properties: name: "Ravi", age: 30.
+age: user.age + 1 overwrites age with 31.
+Order matters, because the last value wins:
+
+{ ...user, age: 31 }  // age is 31 ✅
+{ age: 31, ...user }  // age is 30 ❌ the old value overwrites it
+
+
+Updating only one item (common in React)
+setUsers(prev =>
+  prev.map(user =>
+    user.id === 2 ? { ...user, age: 23 } : user
+  )
+);
+
+Only the matching item gets a new object. The others keep their old references, which is fine because they didn't change. It also lets components wrapped in React.memo skip re-rendering for those items.
+
+Common traps
+Missing parentheses: user => { ...user } is a SyntaxError, because { is read as a function body. Write user => ({ ...user }).
+Spread is shallow: nested objects are still shared, so copy each level you change:
+{ ...user, address: { ...user.address, city: "Pune" } }
+Primitives don't need it: for numbers or strings, nums.map(n => n * 2) is enough.
+
+
+
+function removeDuplicates(arr) {
+  return arr.filter((item, i) => arr.indexOf(item) === i);
+}
+
+
+indexOf returns the first position of a value. For each item, I check whether its own index equals that first position. If it does, it's the first occurrence, so I keep it. Otherwise it's a repeat, so filter drops it."
+
+Performance follow-up: interviewers often ask about this. indexOf searches the array on every step, so this solution is O(n²). That's slow for large arrays, which is why the Set solution is preferred.
+
+indexOf() searches an array or string from left to right and returns the index of the first match. If nothing matches, it returns -1.
+
+array.indexOf(searchItem, startIndex) // startIndex is optional, default 0
+
+const fruits = ["apple", "banana", "mango", "banana"];
+fruits.indexOf("banana"); // 
+
+
+It stops at the first match, so the second "banana" at index 3 is never checked.
+
+Example 2: Not found
+fruits.indexOf("grape"); // -1
+It checks every item, finds no match and returns -1.
+
+Example 3: With a start index
+fruits.indexOf("banana", 2); // 3
+The search starts at index 2, so it skips the first "banana". The returned index still counts from the start of the array.
+
+Example 4: It uses ===
+[1, 2, 3].indexOf("2"); // -1, because 2 === "2" is false
+
+
+Example 5: Objects
+const user = { id: 1 };
+const list = [user];
+
+list.indexOf({ id: 1 }); // -1, a different object in memory
+list.indexOf(user);      // 0, the same reference
+
+
+To search by a property, use findIndex:
+
+list.findIndex(u => u.id === 1); // 0
+Example 6: Strings
+"hello".indexOf("l");   // 2
+"hello".indexOf("llo"); // 2, where the match starts
+"hello".indexOf("H");   // -1, case-sensitive
+Example 7: Removing duplicates 
+const nums = [1, 2, 1, 3];
+nums.filter((n, i) => nums.indexOf(n) === i); // [1, 2, 3]
+Common traps
+Index 0 is falsy:
+if (fruits.indexOf("apple")) { }        // ❌ doesn't run, index is 0
+if (fruits.indexOf("apple") !== -1) { } // ✅
+if (fruits.includes("apple")) { }       // ✅ cleaner for yes/no
+It can't find NaN: [NaN].indexOf(NaN) is -1, because NaN === NaN is false. [NaN].includes(NaN) is true.
+Interview one-liner
+
+"indexOf searches from left to right using strict equality and returns the first matching index, or -1 if there is none. Objects match by reference, so I use findIndex to search by a property and includes when I only need true or false."
+
+
+
+
+Fix 1: Why does it return -1?
+The index belongs to the array, and the array is ordered. indexOf only asks whether each item is === to the one you passed. For objects, === compares references, not contents.
+
+const user = { id: 1 };
+const list = [user];
+
+list.indexOf({ id: 1 }); // -1
+
+
+Every { } literal creates a new object in memory, so the contents match but the references don’t:
+
+user    ──┐
+          ├──► { id: 1 }   (object A)
+list[0] ──┘
+
+{ id: 1 } ───► { id: 1 }   (object B, new)
+
+A === B  →  false  →  -1
+
+
+
+Fix 2: Why does it return 0?
+list.indexOf(user); // 0
+user is a variable holding the reference to object A, and list[0] holds the same reference. So list[0] === user is true, and the match is at index 0.
+
+The 0 is only its position. If the object were second in the array, you would get 1:
+
+[{ id: 5 }, user].indexOf(user); // 1
+A computed key is something different. It uses [ ] to create a property name:
+
+const key = "name";
+const obj = { [key]: "Ravi" }; // { name: "Ravi" }
+
+
+
+
+const user = { id: 1 };
+const list = [user];
+
+list.indexOf({ id: 1 }); 
+
+
+No, there is no dynamic key here. [user] is an array literal: it creates an array with one item, the value stored in user. The brackets look the same as in a computed key, but they are in a different place.
+
+Step by step
+
+Step 1: const user = { id: 1 };
+An object is created in memory (call it object A). user stores a reference to it, not the object itself.
+
+user ──► { id: 1 }   (object A)
+
+Step 2: const list = [user];
+
+[ ] creates a new array.
+JavaScript reads the variable user and gets the reference to object A.
+That reference is copied into index 0.
+user ─────────────────┐
+                      ├──► { id: 1 }   (object A)
+list ──► [ 0: ref ] ──┘
+
+The object is not copied, so there is still only one object. The name "user" isn't stored in the array either, only the reference:
+
+console.log(list);             // [ { id: 1 } ]
+console.log(list[0] === user); // true
+
+user.id = 50;
+console.log(list[0].id);       // 50, same object
+
+(Ignore that id change for the next step.)
+
+Step 3: list.indexOf({ id: 1 });
+
+The { id: 1 } in the parentheses creates a brand-new object (object B).
+indexOf checks index 0: list[0] === object B.
+These are different references, so the result is false.
+No items are left, so it returns -1
+
+
+What do the brackets mean?
+
+Their position decides it:
+
+Code	Where [ ] is	Meaning
+[user]	On its own, as a value	Creates an array
+{ [key]: 1 }	Inside { }, before a :	Computed key
+list[0]	Right after a variable	Accesses an item or property
+const [x] = list	Left of = in a declaration	Destructuring
+
+
+const key = "name";
+
+const arr = [key];             // ["name"]           array, key's value is an item
+const obj = { [key]: "Ravi" }; // { name: "Ravi" }   object, key's value is a property name
+
+[user] is an array literal containing the reference held by user, so list[0] and user point to the same object. indexOf({ id: 1 }) returns -1 because that literal creates a new object with a different reference."
+
+
+
+
+slice
+
+slice copies a part of an array into a new array. It doesn't change the original.
+
+start: the index to begin at (included)
+end: the index to stop before (not included)
+
+arr.slice(start, end)
+slice() array ya string ka ek hissa copy karke naya array/string deta hai. Original nahi badalta.
+
+
+const arr = ["a", "b", "c", "d", "e"];
+arr.slice(1, 4); // ["b", "c", "d"]
+
+
+index:   0    1    2    3    4
+        "a"  "b"  "c"  "d"  "e"
+              ↑              ↑
+            start=1        end=4 (yahan ruk jao, "e" nahi aayega)
+
+
+Trick: positive indexes mein kitne items milenge = end - start, yahan 4 - 1 = 3.
+
+
+Negative index ka formula: length + index. Yahan -2 yaani 5 - 2 = 3, isliye index 3 se start.
+
+String par bhi chalta hai
+"JavaScript".slice(0, 4); // "Java"
+"JavaScript".slice(-6);   // "Script"
+
+
+const nums = [10, 20, 30, 40, 50];
+//  index:     0   1   2   3   4
+
+nums.slice(1, 3);   // [20, 30]          index 1 and 2 (stops before 3)
+nums.slice(2);      // [30, 40, 50]      no end, so it goes to the end
+nums.slice();       // [10, 20, 30, 40, 50]  a full (shallow) copy
+nums.slice(-2);     // [40, 50]          negative counts from the end
+nums.slice(1, -1);  // [20, 30, 40]      from index 1, stopping before the last item
+nums.slice(3, 1);   // []                start is after end, so it's empty
+
+console.log(nums);  // [10, 20, 30, 40, 50]  unchanged
+
+
+
+Where it's used in real code
+Pagination: items.slice(0, 10) for the first page
+The last few items: messages.slice(-5)
+A copy before using a mutating method: arr.slice().sort()
+Strings have slice too: 'JavaScript'.slice(0, 4) → 'Java'
+
+
+"slice returns a shallow copy of part of an array, from the start index up to but not including the end index. It doesn't change the original. splice does change the original: its second argument is how many items to remove, and it returns the removed items."
+
+slice(start, end) returns a shallow copy of part of an array, including start but excluding end. It doesn't mutate the original and supports negative indexes. splice mutates the array by removing or inserting items."
+
+
+
+splice() array mein items ko delete, insert ya replace karta hai. Yeh original array ko badal deta hai aur delete kiye hue items ka array return karta hai.
+
+
+
+
+arr.splice(start, deleteCount, ...newItems)
+start: kis index se kaam shuru karna hai
+deleteCount: kitne items delete karne hain
+newItems: usi jagah kya daalna hai (optional)
+1. Delete
+const arr = ["a", "b", "c", "d"];
+const removed = arr.splice(1, 2);
+
+removed; // ["b", "c"]
+arr;     // ["a", "d"]
+Pehle:  a  [b  c]  d     → index 1 se 2 items hatao
+Baad:   a  d             → "d" index 3 se index 1 par aa gaya
+2. Insert (deleteCount = 0)
+const arr = ["a", "d"];
+arr.splice(1, 0, "b", "c"); // [] return, kuch delete nahi hua
+arr;                        // ["a", "b", "c", "d"]
+Naye items index 1 se pehle aate hain, aur "d" aage khisak jaata hai.
+
+3. Replace
+const arr = ["a", "b", "c"];
+arr.splice(1, 1, "X"); // ["b"]
+arr;                   // ["a", "X", "c"]
+Delete aur insert ki ginti barabar hona zaroori nahi hai.
+
+
+
+Common traps
+Return value ko naya array samajhna:
+const result = [1, 2, 3].splice(0, 1); // [1], yaani deleted item, bacha hua array nahi
+indexOf ka -1 seedha de dena:
+const a = [1, 2, 3];
+a.splice(a.indexOf(99), 1); // splice(-1, 1) → 3 delete ho gaya! ❌
+
+Pehle index !== -1 check karo.
+
+Loop mein aage jaate hue delete karna: items khisakne se agla item skip ho jaata hai. filter use karo ya peeche se loop chalao.
+React state par lagana: mutation hoti hai. Iske badle filter, ya ES2023 ka toSpliced() use karo:
+const next = arr.toSpliced(1, 1); // naya array, original safe
+Interview one-liner
+
+"splice(start, deleteCount, ...items) removes, inserts or replaces elements in place and returns an array of the removed elements. It mutates the original, so for React state I use filter, slice with spread, or toSpliced.
+
+
+
+
+findIndex() array mein pehle aise item ka index deta hai jo aapki condition pass kare. Koi match na mile to -1 deta hai. Original array nahi badalta.
+
+arr.findIndex((item, index, array) => condition)
+Basic example
+const nums = [5, 12, 8, 130];
+nums.findIndex(n => n > 10); // 1
+
+
+130 bhi condition pass karta hai, par wahan tak search pahunchti hi nahi.
+
+Objects ke saath (sabse zyada use)
+const users = [
+  { id: 1, name: "Ravi" },
+  { id: 2, name: "Amit" },
+];
+
+users.findIndex(u => u.id === 2);  // 1
+users.findIndex(u => u.id === 99); // -1
+users.indexOf({ id: 2, name: "Amit" }); // -1, naya object, alag reference
+
+findIndex yahan kaam karta hai kyunki hum object ka reference nahi, uski property compare kar rahe hain.
+
+
+
+Practical use: item update karna
+const i = users.findIndex(u => u.id === 2);
+
+if (i !== -1) {
+  const updated = users.with(i, { ...users[i], name: "Sumit" }); // ES2023, naya array
+}
+
+
+Common traps
+-1 check na karna: users.splice(-1, 1) aakhri item delete kar dega.
+if (i) likhna: index 0 falsy hai aur -1 truthy, yaani dono cases ulte ho jaate hain. i !== -1 likho.
+{ } mein return bhoolna: findIndex(u => { u.id === 2 }) hamesha -1 dega.
+Value seedha dena: nums.findIndex(12) TypeError deta hai, kyunki function chahiye.
+Interview one-liner
+
+"findIndex returns the index of the first element that satisfies a callback, or -1 if none does. I use indexOf for a known primitive value, findIndex for a condition or object property, and find when I need the element itself.
+
+
+
+find() aapko item khud deta hai, aur includes() sirf batata hai ki value hai ya nahi (true/false). Dono original array nahi badalte.
+
+1. find()
+Isme function dete ho. Jo pehla item condition pass kare, wahi milta hai. Na mile to undefined.
+
+const users = [
+  { id: 1, name: "Ravi" },
+  { id: 2, name: "Amit" },
+];
+
+users.find(u => u.id === 2);  // { id: 2, name: "Amit" }
+users.find(u => u.id === 99); // undefined
+Dry run (id === 2):
+
+// index 0: 1 === 2 → false, aage badho
+// index 1: 2 === 2 → true, yeh object return karo aur ruk jao
+2. includes()
+Isme value dete ho, function nahi.
+
+const fruits = ["apple", "mango"];
+
+fruits.includes("mango");    // true
+fruits.includes("grape");    // false
+fruits.includes("apple", 1); // false, search index 1 se shuru hui
+String par bhi chalta hai:
+
+"JavaScript".includes("Script"); // true
+"JavaScript".includes("script"); // false, case-sensitive
+
+
+Common traps
+find copy nahi deta, same reference deta hai:
+const u = users.find(u => u.id === 1);
+u.name = "Sumit";
+users[0].name; // "Sumit", original bhi badla
+undefined par property padhna:
+users.find(u => u.id === 99).name;  // ❌ TypeError
+users.find(u => u.id === 99)?.name; // ✅ undefined
+includes mein naya object dena:
+users.includes({ id: 2, name: "Amit" }); // false, alag reference
+users.some(u => u.id === 2);             // true ✅
+
+Condition ke saath true/false chahiye to some use karo.
+
+find mein falsy item: [0, 5].find(n => n < 3) 0 deta hai. Item mila hai, par if (result) fail ho jaayega.
+
+Bonus: [NaN].includes(NaN) true hai, jabki [NaN].indexOf(NaN) -1 hai.
+
+Interview one-liner
+
+"find takes a callback and returns the first matching element, or undefined. includes takes a value and returns a boolean. Objects in includes match by reference, so to check by a property I use some.
+
+
+
+Main ise lastIndexOf() maan raha hoon. Yeh array ya string mein value ka aakhri match dhoondta hai aur uska index deta hai. Na mile to -1.
+
+arr.lastIndexOf(value, fromIndex) // fromIndex optional hai
+Basic example
+const arr = ["a", "b", "c", "b", "d"];
+
+arr.indexOf("b");     // 1, left se pehla match
+arr.lastIndexOf("b"); // 3, right se pehla match
+arr.lastIndexOf("z"); // -1
+
+Dry run (lastIndexOf("b")):
+
+// index 4: "d" === "b" → false, peeche jao
+// index 3: "b" === "b" → true, 3 return karo aur ruk jao
+
+Search right se left hoti hai, par index hamesha shuru se hi gina jaata hai. Isliye answer 3 hai.
+
+fromIndex ke saath
+arr.lastIndexOf("b", 2); // 1
+
+Search index 2 se shuru hokar peeche jaati hai (2 → 1 → 0), isliye index 3 wala "b" check hi nahi hota.
+
+String par use
+const file = "photo.final.png";
+const dot = file.lastIndexOf("."); // 11
+
+file.slice(dot + 1); // "png"
+
+indexOf(".") yahan 5 deta, aur extension galat nikalta ("final.png").
+
+
+Common traps
+=== use hota hai: [1, 2].lastIndexOf("2") -1 hai. Objects sirf same reference par match hote hain, aur NaN kabhi nahi milta.
+Function dena: lastIndexOf(n => n > 10) -1 dega, kyunki woh function ko hi value samajhkar dhoondta hai. Condition ke liye findLastIndex use karo.
+Interview one-liner
+
+"lastIndexOf searches from right to left using strict equality and returns the index of the last occurrence, or -1. The index is still counted from the start. For a condition, I use findLastIndex."
+
+Trick: agar arr.indexOf(x) === arr.lastIndexOf(x) aur result -1 nahi hai, to x array mein sirf ek baar hai.
+
+
+some() aur every() dono array par condition check karke true/false dete hain:
+
+some: kya kam se kam ek item condition pass karta hai? (OR || jaisa)
+every: kya saare items condition pass karte hain? (AND && jaisa)
+const nums = [2, 5, 8];
+
+nums.some(n => n > 6);  // true,  8 pass hua
+nums.every(n => n > 6); // false, 2 fail hua
+nums.every(n => n > 0); // true,  sab pass
+Dono jaldi ruk jaate hain (short-circuit)
+// nums.some(n => n > 4)
+// 2 > 4 → false, aage badho
+// 5 > 4 → true  → STOP, return true (8 check nahi hua)
+
+// nums.every(n => n > 4)
+// 2 > 4 → false → STOP, return false (5 aur 8 check nahi hue)
+
+
+Empty array par every true kyun?
+every ek fail hone wala item dhoondta hai. Empty array mein koi item hi nahi, to koi fail bhi nahi hua, isliye true. Ise vacuous truth kehte hain.
+
+[].some(n => n > 0);  // false
+[].every(n => n > 0); // true
+Real use
+const cart = [
+  { name: "Pen", inStock: true },
+  { name: "Bag", inStock: false },
+];
+
+cart.some(i => !i.inStock); // true,  koi item out of stock hai
+cart.every(i => i.inStock); // false, sab available nahi hain
+Dono ek doosre ke ulte bhi likhe ja sakte hain:
+
+arr.every(fn) === !arr.some(x => !fn(x)); // hamesha true
+
+
+"Sab pass hain" ka matlab hai "koi bhi fail nahi hai".
+
+Common traps
+{ } mein return bhoolna: callback undefined deta hai, to some hamesha false dega, aur every bhi false (non-empty array par).
+Validation mein empty array: items.every(isValid) khaali list par bhi true hai. Zaroorat ho to items.length > 0 && lagao.
+filter(...).length > 0 likhna: kaam karta hai, par poora array ghoomta hai. some pehle match par ruk jaata hai.
+Interview one-liner
+
+"some returns true if at least one element passes the test, and every returns true only if all do. Both short-circuit. On an empty array, some returns false and every returns true
+
+
+flat(): nested array ko khol kar kam level wala naya array deta hai.
+flatMap(): pehle map karta hai, phir result ko 1 level flat karta hai.
+Dono original array nahi badalte.
+
+1. flat(depth)
+depth batata hai kitne level kholne hain. Default 1 hai.
+
+const arr = [1, [2, [3, [4]]]];
+
+arr.flat();         // [1, 2, [3, [4]]]
+arr.flat(2);        // [1, 2, 3, [4]]
+arr.flat(Infinity); // [1, 2, 3, 4], saare level
+Har level par bracket ki ek parat hat-ti hai.
+
+2. flatMap(fn)
+const lines = ["hello world", "good morning"];
+
+lines.map(s => s.split(" "));
+// [["hello", "world"], ["good", "morning"]]   nested
+
+lines.flatMap(s => s.split(" "));
+// ["hello", "world", "good", "morning"]       flat
+Dry run:
+
+// "hello world"  → ["hello", "world"]  → dono items result mein
+// "good morning" → ["good", "morning"] → dono items result mein
+Yaani arr.flatMap(fn) ka result arr.map(fn).flat() jaisa hi hai.
+
+Real use
+Nested data nikaalna:
+
+const users = [
+  { name: "Ravi", skills: ["JS", "React"] },
+  { name: "Amit", skills: ["Node"] },
+];
+users.flatMap(u => u.skills); // ["JS", "React", "Node"]
+Filter aur map ek saath: [] return karo to item hat jaata hai.
+
+[1, 2, 3, 4].flatMap(n => (n % 2 === 0 ? [n * 10] : [])); // [20, 40]
+
+
+Common traps
+flatMap sirf 1 level kholta hai: [1, 2].flatMap(n => [[n]]) [[1], [2]] deta hai.
+flat() sab kuch nahi kholta: poora kholne ke liye flat(Infinity) likho.
+String nahi khulti: ["ab", ["cd"]].flat() ["ab", "cd"] hai, letters alag nahi hote.
+Khaali slots hat jaate hain: [1, , 3].flat() [1, 3] hai. null aur undefined rehte hain.
+
+
+
+"flat returns a new array with nested arrays flattened to a given depth, which is 1 by default. flatMap maps each element and flattens the result by one level, so it's useful when a callback returns an array."
+
+
+
+
+"map returns a new array of transformed values, while forEach returns undefined and is meant for side effects. I use map when I need the result, and forEach when I only need to do something with each item. Neither supports break.
+
+Kab kaunsa?
+// Sirf kaam karna hai → forEach
+users.forEach(u => console.log(u.name));
+
+// Naya data chahiye → map
+const names = users.map(u => u.name);
+React mein map hi kyun? JSX ko elements ka array chahiye. forEach undefined deta hai, to screen par kuch nahi dikhega.
+
+{users.map(u => <li key={u.id}>{u.name}</li>)}     // ✅
+{users.forEach(u => <li key={u.id}>{u.name}</li>)} // ❌ kuch render nahi hoga
+
+Common traps
+forEach mein return loop nahi rokta, sirf us item ka callback khatam karta hai (continue jaisa):
+[1, 2, 3].forEach(n => {
+  if (n === 2) return;
+  console.log(n); // 1, 3
+});
+
+Beech mein rokna ho to for...of ke saath break use karo.
+
+forEach await ka intezaar nahi karta:
+ids.forEach(async id => { await save(id); });
+console.log("done"); // saves poore hone se pehle print
+
+for (const id of ids) await save(id);           // ✅ ek ke baad ek
+await Promise.all(ids.map(id => save(id)));     // ✅ ek saath
+"map original ko kabhi nahi badalta" adhoora sach hai: map khud nahi badalta, par callback mein user.age = 5 likhoge to original object badlega. forEach par bhi yahi baat lagu hai.
+
+Speed: fark aam taur par itna chhota hota hai ki uske basis par choose mat karo. Dekho ki naya array chahiye ya nahi.
+
+
+
+
+
+
+
+
+1. arr.entries()
+const fruits = ["apple", "mango"];
+
+for (const [i, fruit] of fruits.entries()) {
+  console.log(i, fruit);
+}
+// 0 "apple"
+// 1 "mango"
+
+[i, fruit] array destructuring hai, jo har pair ko do variables mein kholta hai. Fayda yeh hai ki index bhi milta hai, aur forEach ke ulat break aur await bhi chalte hain.
+
+Iterator ka matlab: values ek-ek karke, maangne par milti hain.
+
+const it = fruits.entries();
+
+it.next(); // { value: [0, "apple"], done: false }
+it.next(); // { value: [1, "mango"], done: false }
+it.next(); // { value: undefined, done: true }
+
+Poora array chahiye to spread karo:
+
+[...fruits.entries()]; // [[0, "apple"], [1, "mango"]]
+2. Object.entries(obj)
+const user = { name: "Ravi", age: 30 };
+
+Object.keys(user);    // ["name", "age"]
+Object.values(user);  // ["Ravi", 30]
+Object.entries(user); // [["name", "Ravi"], ["age", 30]]
+
+Object.fromEntries iska ulta hai, pairs se object banata hai. Dono milakar object ko transform kar sakte ho:
+
+const prices = { pen: 10, bag: 500 };
+
+const doubled = Object.fromEntries(
+  Object.entries(prices).map(([k, v]) => [k, v * 2])
+);
+// { pen: 20, bag: 1000 }
+Common traps
+Object par seedha for...of: for (const x of user) TypeError deta hai, kyunki plain object iterable nahi hai. Object.entries(user) use karo.
+user.entries() likhna: plain object par yeh method nahi hota, isliye TypeError. Object.entries(user) sahi hai.
+Iterator ek hi baar chalta hai: ek baar poora ghoomne ke baad [...it] [] dega.
+Object ki keys string hoti hain: Object.entries({ 1: "a" }) [["1", "a"]] deta hai, jabki arr.entries() mein index number hota hai.
+Inherited properties nahi aati: Object.entries sirf object ki apni enumerable string keys deta hai.
+Interview one-liner
+
+"array.entries() returns an iterator of [index, value] pairs, which is handy in for...of when I need the index. Object.entries(obj) returns an actual array of an object's own enumerable [key, value] pairs, and Object.fromEntries reverses it."
+
+
+
+
+1. split(separator, limit)
+"I love JS".split(" ");   // ["I", "love", "JS"]
+"hello".split("");        // ["h", "e", "l", "l", "o"]
+"a,b,c".split(",", 2);    // ["a", "b"], sirf pehle 2
+2. join(separator)
+const w = ["I", "love", "JS"];
+
+w.join(" "); // "I love JS"
+w.join("");  // "IloveJS"
+w.join();    // "I,love,JS"
+
+Separator sirf items ke beech mein lagta hai, shuru ya end mein nahi.
+
+Use cases
+
+1. String reverse karna (interview favourite)
+
+"hello".split("").reverse().join(""); // "olleh"
+// "hello" → ["h","e","l","l","o"] → ["o","l","l","e","h"] → "olleh"
+
+2. Palindrome check
+
+const isPalindrome = s => s === s.split("").reverse().join("");
+isPalindrome("madam"); // true
+
+3. URL slug banana
+
+"Learn JavaScript Fast".toLowerCase().split(" ").join("-");
+// "learn-javascript-fast"
+
+4. Har word ka pehla letter capital
+
+"hello world"
+  .split(" ")
+  .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+  .join(" "); // "Hello World"
+
+5. User ka comma-separated input saaf karna
+
+"js, react , node".split(",").map(s => s.trim()); // ["js", "react", "node"]
+
+6. React mein class names jodna
+
+["btn", isActive && "active"].filter(Boolean).join(" "); // "btn active" ya "btn"
+Common traps
+Extra space se empty string aati hai: "a  b".split(" ") ["a", "", "b"] deta hai. split(/\s+/) use karo.
+Empty string: "".split(",") [""] hai (length 1), [] nahi. Par "".split("") [] hai.
+null aur undefined join mein khaali ban jaate hain: [1, null, 2].join("-") "1--2" hai.
+Emoji toot jaate hain: "😀".split("") do tukde deta hai. [..."😀"] use karo.
+Numbers string ban jaate hain: "1,2".split(",") ["1", "2"] hai. Numbers ke liye .map(Number) lagao.
+Interview one-liner
+
+"split breaks a string into an array using a separator, and join combines array elements into a string. Neither mutates the original. A common pattern is split, transform the array, then join, for example to reverse a string."
+
+
+Array.from()
+
+Array.from() creates a new array from something that is like an array but isn't one.
+
+
+Array.from(source, mapFn)
+source: what to convert
+mapFn (optional): changes each item while it’s being added, like map
+
+// 1. String → array of characters
+Array.from('hello');            // ['h', 'e', 'l', 'l', 'o']
+
+// 2. Set → array (removes duplicates)
+const unique = Array.from(new Set([1, 2, 2, 3]));   // [1, 2, 3]
+
+// 3. Map → array of [key, value] pairs
+Array.from(new Map([['a', 1], ['b', 2]]));   // [['a', 1], ['b', 2]]
+
+// 4. Array-like object → array
+Array.from({ length: 3, 0: 'x', 1: 'y', 2: 'z' });   // ['x', 'y', 'z']
+
+// 5. Only a length → empty slots become undefined
+Array.from({ length: 3 });      // [undefined, undefined, undefined]
+
+
+The second argument: mapFn
+Array.from([1, 2, 3], (n) => n * 10);          // [10, 20, 30]
+Array.from({ length: 5 }, (_, i) => i + 1);    // [1, 2, 3, 4, 5]
+
+The callback gets (value, index), the same as map. With { length: 5 }, every value is undefined, so we skip it with _ and only use the index.
+
+Dry run: Array.from({ length: 3 }, (_, i) => i * 2)
+
+
+Where it's used in real code
+
+1. DOM elements
+
+const buttons = document.querySelectorAll('button');   // a NodeList, not an array
+Array.from(buttons).filter((btn) => !btn.disabled);    // now array methods work
+
+2. Making a range of numbers
+
+const pages = Array.from({ length: 10 }, (_, i) => i + 1);   // [1, 2, ..., 10]
+
+3. Building a grid
+
+const grid = Array.from({ length: 3 }, () => Array(3).fill(0));
+// [[0, 0, 0], [0, 0, 0], [0, 0, 0]], three separate rows
+
+4. arguments in a normal function
+
+function sum() {
+  return Array.from(arguments).reduce((a, n) => a + n, 0);
+}
+sum(1, 2, 3);   // 6
+Array.from vs the spread operator
+
+
+[...{ length: 3 }];          // ❌ TypeError
+Array.from({ length: 3 });   // ✅ [undefined, undefined, undefined]
+Two common traps
+1. It’s a shallow copy.
+
+const original = [{ n: 1 }];
+const copy = Array.from(original);
+copy[0].n = 99;
+console.log(original[0].n);   // 99: the object is shared
+You learned this with the spread operator, and it’s the same here.
+
+
+2. The fill trap with nested arrays.
+
+const bad = Array(3).fill([]);               // ONE array, used 3 times
+bad[0].push('x');
+console.log(bad);   // [['x'], ['x'], ['x']] ❌
+
+const good = Array.from({ length: 3 }, () => []);   // a NEW array every time
+good[0].push('x');
+console.log(good);  // [['x'], [], []] ✅
+
+fill puts the same reference in every slot. mapFn runs once per slot, so each call to () => [] creates a new array. It's the same rule as before: count how many times the code that creates the value runs.
+
+Interview answer
+
+"Array.from creates a new array from any iterable or array-like object, such as a string, a Set, a NodeList or { length: n }. Its optional second argument maps each item as it's added, so it's handy for making ranges like Array.from({ length: 5 }, (_, i) => i). Unlike the spread operator, it also works with array-like objects that aren't iterable. It makes a shallow copy.
+
+
+
+
+
+
+
+
+
+Array.isArray([1, 2]); // ✅ static
+[1, 2].map(n => n);    // ✅ instance method, Array.prototype se aata hai
+[1, 2].isArray();      // ❌ TypeError
+1. Array.isArray(x): kya yeh array hai?
+Array.isArray([]);            // true
+Array.isArray("hi");          // false
+Array.isArray({ length: 2 }); // false
+Zaroorat kyun? typeof [] "object" deta hai, to typeof se array aur object mein fark pata nahi chalta.
+
+2. Array.from(x, mapFn): kisi cheez se array banao
+Do tarah ki cheezein leta hai:
+
+Iterable: jis par for...of chale (string, Set, Map)
+Array-like: jisme length aur indexes hon (arguments, { length: 3 })
+Array.from("hi");              // ["h", "i"]
+Array.from(new Set([1, 1, 2])); // [1, 2], duplicates hat gaye
+Array.from([1, 2], n => n * 2); // [2, 4], saath mein map bhi
+Array.from({ length: 3 }, (_, i) => i) ka dry run:
+
+// { length: 3 } → "3 items hain", par index 0, 1, 2 par kuch nahi
+// _ = value (undefined), kaam ki nahi, isliye naam _
+// i = 0 → 0
+// i = 1 → 1
+// i = 2 → 2
+// Result: [0, 1, 2]
+1 se 5 chahiye to: Array.from({ length: 5 }, (_, i) => i + 1).
+
+Spread se fark: [...x] sirf iterable par chalta hai, isliye [...{ length: 3 }] TypeError deta hai.
+
+3. Array.of(...items): arguments se array
+Array.of(7);       // [7]
+Array.of(1, 2, 3); // [1, 2, 3]
+
+new Array(7);       // 7 khaali slots, length 7
+new Array(1, 2, 3); // [1, 2, 3]
+new Array ek akele number ko length samajhta hai. Array.of use hamesha item maanta hai. Roz ke code mein [7] hi likhte hain.
+
+Khaali slots ka trap: map unhe skip karta hai.
+
+new Array(3).map((_, i) => i);         // 3 khaali slots hi rahenge ❌
+new Array(3).fill(0).map((_, i) => i); // [0, 1, 2] ✅
+4. Array.fromAsync(x): async data se array
+Yeh Promise return karta hai, isliye await lagta hai. Naya method hai, purane environments mein nahi milega.
+
+async function* getPages() {
+  yield "page1";
+  yield "page2";
+}
+
+await Array.fromAsync(getPages()); // ["page1", "page2"]
+Promises ke array par:
+
+const ps = [Promise.resolve(1), Promise.resolve(2)];
+
+Array.from(ps);             // [Promise, Promise], wait nahi karta
+await Array.fromAsync(ps);  // [1, 2], ek-ek karke wait
+await Promise.all(ps);      // [1, 2], sab ka ek saath wait
+Promises pehle se array mein hain to aam taur par Promise.all behtar hai. fromAsync async iterables ke liye hai.
+
+Interview one-liner
+“Static methods are called on Array itself. isArray checks for an array, from builds one from iterable or array-like data, of builds one from its arguments, and fromAsync does what from does for async data and returns a promise.”
+```
 
 ### 236. Can map() / filter() Mutate Objects?
 
 [↑ Back to top](#table-of-contents)
-The methods themselves don't mutate the array.
-
-But your callback can mutate objects inside the array.
-
-map(), filter(), and reduce() don't inherently mutate the original array, but the callback can still mutate referenced objects or other external state.
+Yes, indirectly. map() and filter() never change the original array themselves, but the objects inside are shared by reference. If your callback changes an object, the original changes too.
 ```js
-const users=[
-  {name:"A",age:20},
-  {name:"B",age:25}
-];
 
+Yes, indirectly. map() and filter() never change the original array themselves, but the objects inside are shared by reference. If your callback changes an object, the original changes too.
+
+const users = [{ name: "Ravi", age: 30 }];
 const result = users.map(user=>{
-  user.age++;
+  user.age++; // your code mutates the object
   return user;
 })
 console.log(users)
 
 
+
+
+const result = users.map(u => {
+  u.age = 31;   // your code mutates the object
+  return u;
+});
+
+users[0].age;           // 31, the original changed ❌
+result === users;       // false, new array
+result[0] === users[0]; // true, same object
+
+
+users[0]  ──┐
+            ├──► { name: "Ravi", age: 31 }
+result[0] ──┘
+
+
+filter() shares objects too
+
+filter doesn't copy the items it keeps, so changing one later also affects the original:
+
+const users = [{ name: "Ravi", age: 30 }, { name: "Amit", age: 15 }];
+const adults = users.filter(u => u.age >= 18);
+
+adults[0].name = "Sumit";
+users[0].name; // "Sumit" ❌
+
+
+A typo can also mutate inside the callback:
+
+users.filter(u => u.age = 18); // = instead of ===, sets every age to 18 and keeps everyone
+
+The fix
+// One level
+users.map(u => ({ ...u, age: 31 }));
+
+// Nested: spread each level you change
+users.map(u => ({ ...u, address: { ...u.address, city: "Pune" } }));
+
+
+Why does it matter in React?
+
+React compares references. If you mutate an object and return the same reference, a React.memo component sees the same prop and may skip the re-render, leaving old data on screen.
+
+Interview one-liner
+
+"map and filter don't mutate the original array, but they make no copies of the objects inside. If the callback mutates an object, the original is affected. To stay immutable, I return a new object with spread, and spread nested levels too."
 
 
 // The Orignal objects have changed ,
@@ -13037,8 +16762,6 @@ console.log(users)
 // map() never mutates anything
 ```
 ### 237. filter()
-
-[↑ Back to top](#table-of-contents)
 filter() iterates through every element of an array and calls the callback function with the current value, index, and
 original array. If the callback returns a truthy value, the original element is added to a new array. If it returns a falsy
 value, the element is skipped. After processing all elements, filter() returns the new filtered array without modifying
@@ -13469,6 +17192,11 @@ map() transforms every element and returns an array with the same number of elem
 
 
 ```js
+Map ek key-value collection hai. Object jaisa hi, par iski key kisi bhi type ki ho sakti hai: number, object, function, kuch bhi.
+
+const m = new Map([["name", "Ram"], ["age", 30]]); // pairs se banao
+
+
 const users = ["Priti", "Vipin"];
 
 const a = users.flatMap(name => [name, name.length]);
@@ -13484,26 +17212,92 @@ console.log(b);
 //     "Vipin",
 //     5
 // ]
+
+Object key ko string bana deta hai (Symbol ko chhodkar), Map nahi:
+
+const u1 = { id: 1 };
+const u2 = { id: 2 };
+
+const obj = {};
+obj[u1] = "Ravi";
+obj[u2] = "Amit";  // dono ki key "[object Object]" bani
+obj[u1];           // "Amit" ❌ overwrite ho gaya
+
+const m = new Map();
+m.set(u1, "Ravi");
+m.set(u2, "Amit");
+m.get(u1);         // "Ravi" ✅
+
+A Map is a key-value collection that allows keys of any type, keeps insertion order, has a size property and is directly iterable. I use it for dynamic keys or frequent additions and deletions, and a plain object for fixed, structured data.
+
+Use case: ginti karna
+const count = new Map();
+for (const ch of "hello") {
+  count.set(ch, (count.get(ch) ?? 0) + 1);
+}
+count.get("l"); // 2
+
+
+
+Kyunki object ki key sirf string ya Symbol ho sakti hai. u1 aur u2 objects hain, to JavaScript dono ko string mein badalta hai, aur dono ki string same nikalti hai:
+
+String(u1); // "[object Object]"
+String(u2); // "[object Object]"
+id alag hai, par default toString() object ke andar ka data nahi dekhta.
+
+Step by step
+1. obj[u1] = "Ravi"
+
+u1 → "[object Object]"
+obj = { "[object Object]": "Ravi" }
+2. obj[u2] = "Amit"
+
+u2 → "[object Object]"   ← yeh key pehle se hai!
+obj = { "[object Object]": "Amit" }   "Ravi" ki jagah "Amit"
+3. obj[u1]
+
+u1 → "[object Object]" → "Amit"
+Yaani JavaScript ke liye aapka code asal mein yeh tha:
+
+obj["[object Object]"] = "Ravi";
+obj["[object Object]"] = "Amit"; // same key, isliye overwrite
+Bilkul waise hi jaise obj.name = "Ravi" ke baad obj.name = "Amit".
+
+Check karo:
+
+Object.keys(obj); // ["[object Object]"], do nahi, ek hi key
+Map mein kyun nahi hua?
+Map key ko string nahi banata, object ka reference hi key rehta hai. u1 aur u2 memory mein alag objects hain, isliye do alag entries banti hain:
+
+Map
+ ├─ #1 (u1) → "Ravi"
+ └─ #2 (u2) → "Amit"
+Object hi use karna ho to?
+Unique property ko key banao:
+
+obj[u1.id] = "Ravi"; // key "1"
+obj[u2.id] = "Amit"; // key "2"
+obj[u1.id];          // "Ravi" ✅
+
+
+"Object keys can only be strings or symbols, so using an object as a key converts it to "[object Object]". Two different objects therefore become the same key and the second overwrites the first. Map compares object keys by reference, so they stay separate."
 ```
 ### 255. Objects Are Not Flattened
 
 [↑ Back to top](#table-of-contents)
-
+flat only flattens nested arrays. Objects are kept as they are, by reference, even with Infinity, and arrays inside them aren't touched. To pull arrays out of objects I use flatMap, and to flatten a nested object I write a recursive function
 flat() only knows about arrays
 ```js
-const arr = [
-    [1, 2],
-    { name: "Priti" }
-];
 
-console.log(arr.flat());// 
+flat() sirf arrays ko kholta hai. Array ke andar object mile to use waisa hi chhod deta hai, chahe flat(Infinity) likho.
 
-[
-    1,
-    2,
-    { name: "Priti" }
-]
+flat only flattens nested arrays. Objects are kept as they are, by reference, even with Infinity, and arrays inside them aren't touched. To pull arrays out of objects I use flatMap, and to flatten a nested object I write a recursive function
 
+
+const arr = [1, [2, { a: 3 }], [[{ b: [4, 5] }]]];
+
+arr.flat(Infinity);
+// [1, 2, { a: 3 }, { b: [4, 5] }]
 // It doesn't somehow flatten object properties.
 
 // flattening doesn't perform a deep clone.
@@ -13562,6 +17356,52 @@ console.log(words);
     "is",
     "awesome"
 ]
+
+
+Dhyaan do: b ke andar ka [4, 5] bhi nahi khula, kyunki flat() object ke andar jaata hi nahi.
+
+Kyun?
+flat() har item par poochta hai: “kya yeh array hai?”
+
+1           → array nahi → result mein daalo
+[2, {...}]  → array hai  → kholo
+{ a: 3 }    → array nahi → waisa hi daalo
+Object ko kholne ka koi ek sahi matlab bhi nahi hai: keys chahiye, values ya dono? Isliye yeh aapko khud batana padta hai.
+
+Object ke andar ka data chahiye to?
+1. Andar ka array nikaalna: flatMap
+
+const users = [{ skills: ["JS", "React"] }, { skills: ["Node"] }];
+
+users.flat();                 // same do objects, kuch nahi khula
+users.flatMap(u => u.skills); // ["JS", "React", "Node"] ✅
+2. Sirf values: Object.values
+
+Object.values({ a: 1, b: [2, 3] }).flat(); // [1, 2, 3]
+3. Nested object ko flat karna (interview favourite)
+
+function flattenObject(obj, prefix = "", result = {}) {
+  for (const [key, value] of Object.entries(obj)) {
+    const path = prefix ? `${prefix}.${key}` : key;
+
+    if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+      flattenObject(value, path, result); // object hai → andar jao
+    } else {
+      result[path] = value;               // warna seedha rakho
+    }
+  }
+  return result;
+}
+
+flattenObject({ name: "Ravi", address: { city: "Pune", geo: { lat: 18 } } });
+// { name: "Ravi", "address.city": "Pune", "address.geo.lat": 18 }
+
+
+Yeh simple objects ke liye hai. Date ya khaali {} jaisi values result se gayab ho jaayengi.
+
+Common traps
+Objects copy nahi hote: flat() ke naye array mein bhi wahi references hain, to arr.flat()[0].x = 5 original object ko badal dega.
+Array-like bhi nahi khulta: [{ 0: "a", length: 1 }].flat() mein object waisa hi rehta hai.
 ```
 
 ### 256. What is the difference between map() and forEach()?
