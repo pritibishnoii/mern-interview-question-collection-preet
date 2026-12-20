@@ -795,36 +795,66 @@ const fruits = ["apple", "banana", "apple", "mango", "banana", "apple"];
 // console.log(copy === products);   // line 3
 // console.log(copy[0] === products[0]);   // line 4
 
-// Hint: the spread creates a new outer array. What about the objects inside it: are they copied, or does the new array hold the same references?
+// // Hint: the spread creates a new outer array. What about the objects inside it: are they copied, or does the new array hold the same references?
 
-function removeDuplicates(arr) {
-  // your code
-  return arr.filter((item, i) => arr.indexOf(item) == i); // 1 1  2 2 3 2...
-}
+// function removeDuplicates(arr) {
+//   // your code
+//   return arr.filter((item, i) => arr.indexOf(item) == i); // 1 1  2 2 3 2...
+// }
 
-console.log(removeDuplicates([1, 2, 2, 3, 1, 4])); // [1, 2, 3, 4]
+// console.log(removeDuplicates([1, 2, 2, 3, 1, 4])); // [1, 2, 3, 4]
 
-const users = [
-  { name: "A", age: 20 },
-  { name: "B", age: 25 },
-];
+// const users = [
+//   { name: "A", age: 20 },
+//   { name: "B", age: 25 },
+// ];
 
-const result = users.map((user) => {
-  user.age++;
-  return user;
-});
-console.log(users);
+// const result = users.map((user) => {
+//   user.age++;
+//   return user;
+// });
+// console.log(users);
 
 
-const u1 = { id: 1 };
-const u2 = { id: 2 };
+// const u1 = { id: 1 };
+// const u2 = { id: 2 };
 
-const obj = {};
-obj[u1] = "Ravi";
-obj[u2] = "Amit";  // dono ki key "[object Object]" bani
-console.log(obj[u1])         // "Amit" ❌ overwrite ho gaya
+// const obj = {};
+// obj[u1] = "Ravi";
+// obj[u2] = "Amit";  // dono ki key "[object Object]" bani
+// console.log(obj[u1])         // "Amit" ❌ overwrite ho gaya
 
-const m = new Map();
-m.set(u1, "Ravi");
-m.set(u2, "Amit");
-console.log(m.get(u1))      // "Ravi" ✅
+// const m = new Map();
+// m.set(u1, "Ravi");
+// m.set(u2, "Amit");
+// console.log(m.get(u1))      // "Ravi" ✅
+
+
+
+// // A Set has no indexes, so s[0] is undefined. Convert it to an array if you need positions.
+
+// const s = new Set(['a', 'b', 'c']);
+
+// for (const v of s) console.log(v);   // a, b, c (insertion order is kept)
+// s.forEach((v) => console.log(v));
+
+// [...s];             // ['a', 'b', 'c']
+// Array.from(s);      // ['a', 'b', 'c']
+
+
+
+
+// const arr = [1, 2];
+
+// console.log(arr instanceof Array);    // line 1
+// console.log(arr instanceof Object);   // line 2
+// console.log(arr instanceof Map);      // line 3
+// console.log(arr.push === [].push);    // line 4
+
+
+let name = 'vipin';
+name.toUpperCase();    // returns a NEW string 'VIPIN'
+console.log(name);     // 'vipin': the original is unchanged
+
+name = 'asha';         // this is reassignment: the variable points to a new value
+console.log(name)

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    
+    
+<!-- <ul id="list">
+  <li class="item">A</li>
+  <li class="item">B</li>
+</ul>
+
+<p class="note"></p> -->
+
+<div id="card">              <!-- parent: click par details khulte hain -->
+  <h3>Laptop Bag, ₹500</h3>
+  <button id="buy">Buy</button>  <!-- child: is par do listeners -->
+</div>
+
+<script>
+
+// const photo = document.querySelectorAll(".item");
+// const cctv = document.getElementsByClassName("item");
+// // dono mein abhi 2 items
+
+// const li = document.createElement("li");
+// li.className = "item";
+// document.getElementById("list").append(li); // teesra item joda
+
+// photo.length; // 2, purani list
+// cctv.length;  // 3, khud update ho gayi
+// console.log(photo.length)
+// console.log(cctv.length)
+
+
+// const live = document.getElementsByClassName("note");  // live
+// const fixed = document.querySelectorAll(".note");      // static
+
+// live[0].remove(); // A page se hat gaya
+
+// live.length;  // 1 → sirf B
+// fixed.length; // 2 → A aur B dono
+
+// Button, listener 1: login check
+buy.addEventListener("click", (e) => {
+  // yahan stopPropagation ya stopImmediatePropagation
+  stopPropagation()
+});
+
+// Button, listener 2: order place karo
+buy.addEventListener("click", placeOrder);
+
+// Parent: details kholo
+card.addEventListener("click", openDetails);
+</script>
+</body>
+</html>

@@ -1291,3 +1291,65 @@ console.log(typeof NaN);         // "number"
 
 // A SyntaxError is found while parsing, so no line runs at all. You've missed this twice, here and in B7.
 // Every function call creates a new execution context, even when it's the same function.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+1. Set
+
+English: A Set is a collection of unique values. Adding a duplicate has no effect.
+
+Hinglish: Set unique values ka collection hai. Same value dobara daaloge to kuch nahi hoga.
+
+const s = new Set([1, 2, 2]);
+s.size; // 2
+
+Real use: array se duplicates hatana: [...new Set(arr)]
+
+2. Map
+
+English: A Map is a collection of key-value pairs where a key can be of any type.
+
+Hinglish: Map key-value pairs ka collection hai, jisme key kisi bhi type ki ho sakti hai: string, number, object.
+
+const m = new Map([["u1", "Ravi"]]);
+m.get("u1"); // "Ravi"
+
+Real use: id se user jaldi dhoondna, ya items ki ginti karna
+
+3. WeakSet
+
+English: A WeakSet is a collection of unique objects held weakly, so it doesn't stop them from being garbage collected.
+
+Hinglish: WeakSet sirf objects rakhta hai, aur unhe memory mein zabardasti nahi rokta. Object kahin aur use nahi ho raha, to woh saaf ho sakta hai.
+
+const seen = new WeakSet();
+const user = { id: 1 };
+seen.add(user);
+seen.has(user); // true
+
+Real use: yaad rakhna ki yeh object pehle process ho chuka hai ya nahi
+
+4. WeakMap
+
+English: A WeakMap stores key-value pairs whose keys are objects held weakly. Once a key is no longer used elsewhere, its entry can be garbage collected.
+
+Hinglish: WeakMap mein key object hoti hai aur value kuch bhi. Key wala object kahin aur use nahi ho raha, to uski entry bhi memory se hat sakti hai.
+
+const cache = new WeakMap();
+const obj = { id: 1 };
+cache.set(obj, "result");
+cache.get(obj); // "result"
+
+Real use: object ke saath cache ya extra data jodna, bina memory leak ke

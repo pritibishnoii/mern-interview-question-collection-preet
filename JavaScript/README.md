@@ -10061,7 +10061,226 @@ const user = {
 
 
 
-## Functions & Async: HOFs, Callbacks, Promises
+## Functions & Async: HOFs, Callbacks, Promises  setTimeOut setInterval
+
+```js
+setTimeout() ek function ko kam se kam itni der baad, ek baar chalane ke liye schedule karta hai. Woh code ko rokta nahi, aage ka code turant chalta rehta hai.
+
+const id = setTimeout(callback, delay, arg1, arg2);
+
+setTimeout((name) => console.log("Hi", name), 1000, "Ravi"); // ~1 sec baad: Hi Ravi
+delay milliseconds mein hai (1000 = 1 second), default 0
+Return mein timer id milti hai, jisse cancel kar sakte ho: clearTimeout(id)
+Internally kya hota hai?
+
+setTimeout JavaScript language ka hissa nahi hai, browser ya Node deta hai. Timer JavaScript ke bahar chalta hai.
+
+console.log("A");
+setTimeout(() => console.log("B"), 0);
+Promise.resolve().then(() => console.log("C"));
+console.log("D");
+// A, D, C, B
+1. "A" print
+2. setTimeout → timer browser ko diya, JS aage badha
+3. Promise    → C microtask queue mein
+4. "D" print  → call stack khaali
+5. Event loop: pehle saare microtasks → "C"
+6. Phir macrotask queue se timer callback → "B"
+Call stack ──► Browser timer ──(delay poora)──► Macrotask queue
+    ▲                                                │
+    └────────── Event loop (stack khaali ho tab) ────┘
+Delay guarantee nahi, minimum hai
+setTimeout(() => console.log("timer"), 100);
+
+const start = Date.now();
+while (Date.now() - start < 2000) {} // 2 sec tak stack busy
+// "timer" ~2 sec baad aayega, 100ms par nahi
+
+Delay poora hone par callback sirf queue mein jaata hai. Stack khaali hone tak wait karta hai.
+
+Iske alawa, 5 level se zyada nested timers mein browser kam se kam 4ms rakhta hai, aur background tabs mein timers aur dheeme ho jaate hain.
+
+Kahan use hota hai?
+
+1. Message kuch der baad hatana
+
+setTimeout(() => toast.remove(), 3000);
+
+2. Debounce: typing rukne par hi search (interview favourite)
+
+function debounce(fn, delay) {
+  let id;
+  return (...args) => {
+    clearTimeout(id);                          // purana timer cancel
+    id = setTimeout(() => fn(...args), delay); // naya shuru
+  };
+}
+input.addEventListener("input", debounce(() => search(input.value), 300));
+
+3. await ke saath rukna
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+await sleep(1000);
+
+4. Bhaari kaam ko tukdon mein baantna, taaki UI freeze na ho.
+
+Common traps
+Function turant call karna: setTimeout(save(), 1000) ❌ abhi chalega. setTimeout(save, 1000) ✅
+var loop: for (var i = 0; i < 3; i++) setTimeout(() => console.log(i), 0) 3 3 3 deta hai. let se 0 1 2.
+this kho jaana: setTimeout(user.greet, 1000) ❌. setTimeout(() => user.greet(), 1000) ✅
+try/catch bahar lagana: callback ka error nahi pakdega, kyunki callback baad mein chalta hai. try/catch callback ke andar lagao.
+React mein cleanup bhoolna: useEffect se return () => clearTimeout(id) karo.
+
+
+
+
+setTimeout vs setInterval
+
+setTimeout ek baar chalta hai, setInterval baar-baar, jab tak clearInterval(id) na karo. Animation ke liye requestAnimationFrame behtar hai.
+
+Interview one-liner
+
+"setTimeout schedules a callback to run once after at least the given delay. The browser or Node handles the timer, then puts the callback in the macrotask queue. The event loop runs it only when the call stack is empty and the microtasks are done, so the delay is a minimum, not a guarantee."
+
+
+
+Yes. A common real project use is an OTP "Resend in 30s" countdown. setTimeout runs only once, so to make a counter, the function schedules itself again each second.
+
+Simple countdown
+function countdown(n) {
+  console.log(n);
+  if (n === 0) return;                  // stop condition
+  setTimeout(() => countdown(n - 1), 1000);
+}
+
+countdown(3); // 3, 2, 1, 0 (about one per second)
+countdown(3) → prints 3 → schedules countdown(2)
+   ~1s later → prints 2 → schedules countdown(1)
+   ~1s later → prints 1 → schedules countdown(0)
+   ~1s later → prints 0 → return, nothing scheduled
+
+This doesn't fill the call stack, because each call finishes before the next one starts.
+
+Real version: Start and Stop
+
+Timers can run late, so counting n - 1 slowly drifts. A reliable timer saves the end time and calculates what is left:
+
+<h1 id="time">30</h1>
+<button id="start">Start</button>
+<button id="stop">Stop</button>
+const time = document.getElementById("time");
+let timerId;
+
+function start(seconds) {
+  clearTimeout(timerId);                     // avoid two timers at once
+  const endTime = Date.now() + seconds * 1000;
+
+  function tick() {
+    const msLeft = Math.max(0, endTime - Date.now());
+    time.textContent = Math.ceil(msLeft / 1000);
+
+    if (msLeft === 0) {
+      time.textContent = "Time's up!";
+      return;
+    }
+    timerId = setTimeout(tick, 250);         // check 4 times a second
+  }
+  tick();
+}
+
+document.getElementById("start").addEventListener("click", () => start(30));
+document.getElementById("stop").addEventListener("click", () => clearTimeout(timerId));
+
+Even if the tab is in the background and timers slow down, the next tick shows the correct time.
+
+React version
+function Resend() {
+  const [left, setLeft] = useState(30);
+
+  useEffect(() => {
+    if (left === 0) return;
+    const id = setTimeout(() => setLeft(left - 1), 1000);
+    return () => clearTimeout(id);           // cleanup on re-render or unmount
+  }, [left]);
+
+  return (
+    <button disabled={left > 0} onClick={() => setLeft(30)}>
+      {left > 0 ? `Resend in ${left}s` : "Resend OTP"}
+    </button>
+  );
+}
+
+This one uses simple counting, which is fine for a short UI timer. The server must still enforce the real OTP limit.
+
+
+
+setInterval() ek function ko har itni der baad, baar-baar chalata hai, jab tak aap clearInterval() se use band na karo.
+
+const id = setInterval(callback, delay, arg1, arg2);
+
+let n = 0;
+const id = setInterval(() => {
+  n++;
+  console.log(n);                  // 1, 2, 3
+  if (n === 3) clearInterval(id);  // band karo, warna chalta rahega
+}, 1000);
+(Upar ki pehli line sirf syntax hai.) Pehli baar callback 1 second baad chalta hai, turant nahi. Turant chahiye to pehle khud ek baar call karo.
+
+Internally kya hota hai?
+1. setInterval → timer browser ko diya, JS aage badha
+2. Delay poora → callback macrotask queue mein
+3. Stack khaali aur microtasks khatam → callback chala
+4. Browser agla round schedule karta hai → step 2, baar-baar
+setTimeout ki tarah yahan bhi delay guarantee nahi hai. Stack busy ho to callback late chalega.
+
+Callback delay se lamba chale to?
+setInterval(() => heavyWork(), 100); // heavyWork 300ms leta hai
+Do callbacks ek saath nahi chalte, kyunki JavaScript single-threaded hai.
+Browser chhoote hue saare rounds jama nahi karta.
+Par callbacks ke beech saans lene ki jagah kam bachti hai, to page atak sakta hai.
+Async kaam mein asli dikkat: setInterval await ka wait nahi karta.
+
+// ❌ API 3 sec le, to requests ek doosre par chadh jaayengi
+setInterval(async () => { await fetchData(); }, 1000);
+
+// ✅ Pehla poora ho, tab agla
+async function poll() {
+  try { await fetchData(); } catch (e) { console.error(e); }
+  setTimeout(poll, 1000);
+}
+poll();
+
+
+
+
+Real example: digital clock
+const clock = document.getElementById("clock");
+const show = () => { clock.textContent = new Date().toLocaleTimeString(); };
+
+show();                             // turant dikhao
+const clockId = setInterval(show, 1000);
+
+Aur use: carousel auto-slide, draft auto-save.
+
+React ka famous trap: stale closure
+useEffect(() => {
+  const id = setInterval(() => {
+    setCount(count + 1);     // ❌ count hamesha 0 → 1 par atak jaata hai
+    // setCount(c => c + 1); // ✅ hamesha latest value
+  }, 1000);
+  return () => clearInterval(id); // cleanup zaroori
+}, []);
+
+Effect ek baar chala, to callback ne pehle render wala count (0) yaad rakha. Yeh closure ka asar hai.
+
+Common traps
+clearInterval bhoolna: callback chalta rehta hai aur uska data memory mein atka rehta hai.
+Start par do baar click: do intervals chalne lagte hain. Pehle clearInterval(id) karo.
+Time ginne ke liye bharosa karna: dheere-dheere fark aata hai. Date.now() use karo.
+Interview one-liner
+
+"setInterval runs a callback repeatedly with a given delay until clearInterval is called. The delay isn't guaranteed, because callbacks wait for the call stack. It doesn't wait for async work, so for polling I prefer recursive setTimeout. In React, I clear it in the effect cleanup and use a functional state update."
+```
 
 ### 102. Higher-Order Functions
 
@@ -10069,6 +10288,263 @@ const user = {
 ```A Higher-Order Function is a function that takes one or more functions as arguments or returns a function. Common examples in JavaScript are map, filter, and reduce. Higher-order functions are useful for abstraction, code reuse, and functional programming.```
 
 ```javascript 
+
+Higher-Order Function (HOF) woh function hai jo in dono mein se kam se kam ek kaam kare:
+
+Function ko argument mein le
+Function return kare
+
+Yeh isliye possible hai kyunki JavaScript mein functions first-class hain, yaani unhe baaki values ki tarah variable mein rakh sakte ho, pass kar sakte ho aur return kar sakte ho.
+
+1. Function leta hai
+function repeat(n, fn) {       // HOF
+  for (let i = 0; i < n; i++) fn(i);
+}
+repeat(3, i => console.log(i)); // 0, 1, 2
+repeat HOF hai, aur jo function andar diya, woh callback hai.
+
+2. Function return karta hai
+function multiplyBy(x) {       // HOF
+  return n => n * x;           // closure: x yaad rahega
+}
+const double = multiplyBy(2);
+const triple = multiplyBy(3);
+
+double(5); // 10
+triple(5); // 15
+multiplyBy(2) → return n => n * 2 → double
+double(5)     → 5 * 2 → 10
+
+
+Fayda kya hai?
+
+Common logic ek baar likho, badalne wala hissa bahar se do:
+
+function withLog(fn) {
+  return (...args) => {
+    console.log("Args:", args);
+    return fn(...args);
+  };
+}
+const add = (a, b) => a + b;
+const addWithLog = withLog(add);
+
+addWithLog(2, 3); // Args: [2, 3] → 5
+
+add ko badle bina usme logging jud gayi.
+
+Interview favourite: map khud likho
+function myMap(arr, fn) {
+  const result = [];
+  for (let i = 0; i < arr.length; i++) result.push(fn(arr[i], i, arr));
+  return result;
+}
+myMap([1, 2], n => n * 10); // [10, 20]
+Common traps
+Call karke pass karna: arr.map(double()) ❌, arr.map(double) ✅
+HOF aur callback mein confusion: jo function leta hai woh HOF, jo diya jaata hai woh callback.
+Pehla call bhoolna: multiplyBy(2) 2 ka double nahi, ek function deta hai. multiplyBy(2)(5) 10 hai.
+
+React mein: Higher-Order Component isi idea par hai: component leta hai, naya component deta hai.
+
+Interview one-liner
+
+"A higher-order function takes a function as an argument, returns a function, or both. It works because functions are first-class values in JavaScript. Examples are map, filter and debounce. They let me reuse common logic and pass in only the part that changes."
+
+
+
+function withLog(fn) {
+  return (...args) => {
+    console.log("Args:", args);
+    return fn(...args);
+  };
+}
+// withLog sirf bana hai, abhi chala nahi
+
+const add = (a, b) => a + b;
+// add ──► function #1
+
+const addWithLog = withLog(add);
+// 1. withLog call hua, fn = #1 (add ka reference, add chala nahi)
+// 2. Naya arrow function #2 bana, jo closure mein fn ko yaad rakhta hai
+// 3. #2 return hua → addWithLog ──► #2
+// Abhi tak kuch print nahi hua
+
+addWithLog(2, 3);
+// 1. #2 call hua
+// 2. (...args) REST: 2, 3 ko array mein jama kiya → args = [2, 3]
+// 3. console.log("Args:", args)  → print: Args: [2, 3]
+// 4. fn kahan hai? #2 mein nahi → closure mein mila → #1 (add)
+// 5. fn(...args) SPREAD: array ko khola → add(2, 3)
+// 6. a = 2, b = 3 → 2 + 3 = 5
+// 7. add ne 5 diya → #2 ne wahi 5 return kiya
+
+
+
+Do alag calls hain
+const addWithLog = withLog(add); // Call 1: fn = add
+addWithLog(2, 3);                // Call 2: args = [2, 3]
+
+Call 1: withLog(add)
+
+// fn = add
+// return (...args) => { ... }
+//   → function BANA aur bahar gaya
+//   → andar ki lines abhi NAHI chali
+//   → args abhi hai hi nahi
+
+Yaani ab addWithLog mein yeh function rakha hai:
+
+(...args) => {
+  console.log("Args:", args);
+  return fn(...args);   // fn = add, closure se yaad hai
+}
+
+Call 2: addWithLog(2, 3)
+
+// (...args)            → 2 aur 3 array mein jama → args = [2, 3]
+// console.log(...)     → print: Args: [2, 3]
+// fn(...args)          → array khula → add(2, 3) → 5
+// return               → 5 bahar gaya
+...args kyun likha?
+
+Kyunki withLog ko nahi pata ki fn kitne arguments lega. ...args kitne bhi arguments jama kar leta hai:
+
+
+Agar (a, b) => likhte, to yeh sirf do arguments wale functions ke liye sahi chalta. args sirf ek naam hai, ...items bhi likh sakte ho.
+
+Do return hain, dono ka kaam alag
+return	Kya bahar bhejta hai	Kab chalta hai
+return (...args) => {...}	Naya function	withLog(add) par
+return fn(...args)	Result (5)	addWithLog(2, 3) par
+Arrow function ki jagah normal function
+
+Yeh bilkul same kaam karta hai, shayad zyada saaf dikhe:
+
+function withLog(fn) {
+  function newFunction(...args) {
+    console.log("Args:", args);
+    return fn(...args);
+  }
+  return newFunction; // () nahi lagaya, isliye chala nahi, sirf bahar diya
+}
+
+Example: withLog ek gift wrapper hai. Andar ka gift (add) wahi hai, bas upar logging ki parat chadh gayi.
+
+
+To function usi waqt chal jaata, bina arguments ke, aur addWithLog mein function ki jagah uska result aata. Phir addWithLog(2, 3) error deta.
+
+Case 1: return newFunction();
+function withLog(fn) {
+  function newFunction(...args) {
+    console.log("Args:", args);
+    return fn(...args);
+  }
+  return newFunction(); // ❌ () laga diya
+}
+
+const addWithLog = withLog(add);
+// 1. newFunction() turant chala, koi argument nahi → args = []
+// 2. print: Args: []
+// 3. fn() → add() → a = undefined, b = undefined
+// 4. undefined + undefined → NaN
+// 5. addWithLog = NaN   (function nahi, number!)
+
+addWithLog(2, 3);
+// NaN(2, 3) → ❌ TypeError: addWithLog is not a function
+Case 2: sirf newFunction();, return ke bina
+  newFunction(); // ❌ chala, par kuch bahar nahi diya
+}
+
+const addWithLog = withLog(add);
+// print: Args: []
+// add() ka NaN kahin use nahi hua
+// withLog mein return nahi → addWithLog = undefined
+
+addWithLog(2, 3); // ❌ TypeError: addWithLog is not a function
+
+
+
+Matlab: newFunction chala aur usne result bhi diya, par withLog ne woh result aage nahi bheja. Isliye bahar undefined mila.
+
+function withLog(fn) {
+  function newFunction(...args) {
+    console.log("Args:", args);
+    return fn(...args);    // yeh return sirf newFunction ka hai
+  }
+  newFunction();           // NaN yahan aaya, kisi ne pakda nahi → kho gaya
+}                          // withLog ka apna return nahi → undefined
+
+const addWithLog = withLog(add); // undefined
+Har return sirf ek level bahar bhejta hai
+add ──return NaN──► newFunction ──return NaN──► withLog ──✗ return nahi──► addWithLog
+                                                                          undefined
+
+newFunction ka return value ko withLog ke andar tak laata hai. Wahan se bahar bhejne ke liye withLog ko apna return chahiye.
+
+Rule
+
+JavaScript mein jis function mein return na ho, woh call hone par undefined deta hai. (Ek line wala arrow n => n * 2 alag hai, usmein return apne aap hota hai.)
+
+example
+function inner() {
+  return 5;
+}
+
+function noReturn() {
+  inner();          // 5 aaya aur kho gaya
+}
+
+function withReturn() {
+  return inner();   // 5 aage bheja
+}
+
+console.log(noReturn());   // undefined
+console.log(withReturn()); // 5
+
+
+function a() { return "A"; }
+function b() { a(); }
+function c() { return a(); }
+function d() { return a; }
+
+console.log(a());   // ?
+console.log(b());   // ?
+console.log(c());   // ?
+console.log(d()()); // ?
+
+
+Why d()() gives “A”
+You’re right that d() returns the function. But there are two pairs of (), so that returned function is called too:
+
+d()()
+// Step 1: d()  → returns a (the function, not called yet)
+// Step 2: a()  → the second () calls it → "A"
+
+
+Code	Result
+d	The function d
+d()	The function a ← your answer fits here
+d()()	"A"
+
+The same thing in two lines:
+
+const x = d(); // x is the function a
+x();           // "A"
+
+This is the same pattern as withLog(add)(2, 3): the first () gives a function, the second one runs it.
+
+Rule
+
+Read from left to right. Each () means "call whatever we have so far".
+
+c and d look similar, but differ
+function c() { return a(); } // returns a's RESULT → "A"
+function d() { return a; }   // returns a ITSELF   → function
+
+So c() and d()() both end up as "A", but in d the caller decides when a runs.
+
+
  function greet(name){
 return `Hello ${name}`
 }
@@ -10120,6 +10596,273 @@ function showUser(user) {
 
 getUser(showUser);
 
+
+
+. Callback kya hai?
+Callback ek function hai jo doosre function ko argument mein diya jaata hai, taaki woh use sahi waqt par chalaye.
+
+button.addEventListener("click", () => console.log("Clicked")); // yeh arrow function callback hai
+2. Zaroorat kyun padti hai?
+A. Async kaam ka result lene ke liye. JavaScript timer ya API ke liye rukta nahi, isliye return se result nahi mil sakta:
+
+function getData() {
+  setTimeout(() => { return "data"; }, 1000); // yeh return getData ka nahi hai
+}
+getData(); // undefined ❌
+
+function getData2(cb) {
+  setTimeout(() => cb("data"), 1000);         // ready hone par batao
+}
+getData2(d => console.log(d)); // ~1 sec baad "data" ✅
+B. Events ke liye. User kab click karega, pata nahi. Callback kehta hai: “jab ho, tab yeh chalana”.
+
+C. Code dobara use karne ke liye. filter ka loop ek hi hai, condition aap dete ho:
+
+nums.filter(n => n > 10);
+nums.filter(n => n % 2 === 0);
+3. Issues kya hain?
+A. Callback hell: code andar ghusta jaata hai, padhna mushkil.
+
+login(user => {
+  getCart(user, cart => {
+    pay(cart, receipt => {
+      console.log(receipt);
+    });
+  });
+});
+B. Inversion of control: callback dene ke baad control doosre code ke paas chala jaata hai. Woh use do baar chala de, ya kabhi na chalaye, to?
+
+thirdPartyPay(cart, () => chargeCard()); // do baar chala to do baar paise kate ❌
+C. Error handling mushkil: bahar ka try/catch async callback ka error nahi pakadta.
+
+try {
+  setTimeout(() => { throw new Error("fail"); }, 0);
+} catch (e) {
+  // yahan kabhi nahi aayega ❌
+}
+Isliye Node mein har callback ka pehla argument error hota hai: (err, data) => {}. Use har level par check karna padta hai.
+
+D. this kho jaana: setTimeout(user.greet, 1000) mein this user nahi rehta.
+
+Solution: Promise aur async/await
+try {
+  const user = await login();
+  const cart = await getCart(user);
+  const receipt = await pay(cart);
+} catch (e) {
+  console.error(e); // saare errors ek jagah
+}
+
+"A callback is a function passed to another function to be called at the right time. We need callbacks for async results, events and reusable logic. Their main problems are callback hell, inversion of control and difficult error handling, which promises and async/await address."
+
+
+
+Callback hell tab hota hai jab ek async kaam ke andar doosra, uske andar teesra callback likhna pade. Code seedha neeche jaane ke bajay daayin taraf ghusta jaata hai. Ise Pyramid of Doom bhi kehte hain.
+
+getUser(1, (err, user) => {
+  if (err) return showError(err);
+  getOrders(user.id, (err, orders) => {
+    if (err) return showError(err);
+    getDetails(orders[0].id, (err, details) => {
+      if (err) return showError(err);
+      console.log(details);
+    });
+  });
+});
+Yeh banta kyun hai?
+
+Har step ko pichhle ka result chahiye, aur woh result sirf callback ke andar milta hai:
+
+user chahiye   → orders ke liye  → isliye getOrders, user wale callback ke andar
+orders chahiye → details ke liye → isliye getDetails, orders wale callback ke andar
+
+Bahar likhoge to result abhi aaya hi nahi hoga:
+
+let user;
+getUser(1, (err, u) => { user = u; });
+getOrders(user.id, cb); // ❌ TypeError, user abhi undefined hai
+Issues kya hain?
+Padhna mushkil: kaunsa } kiska hai, samajh nahi aata.
+Error handling baar-baar: har level par if (err). Ek bhoole to error chhup jaata hai.
+Badalna mushkil: beech mein naya step jodna ho to poora andar ka code khiskana padta hai.
+Variable ke naam takraate hain: har level par err pichhle err ko shadow karta hai.
+Loop ya condition jodna aur uljha deta hai.
+
+Dhyaan do: program galat nahi hota, chalta hai. Dikkat use padhne, badalne aur debug karne mein hai.
+
+Solution
+
+1. Promise chain: nesting hat jaati hai, ek hi catch
+
+getUser(1)
+  .then(user => getOrders(user.id))
+  .then(orders => getDetails(orders[0].id))
+  .then(details => console.log(details))
+  .catch(showError);
+
+2. async/await: sabse saaf
+
+async function showDetails() {
+  try {
+    const user = await getUser(1);
+    const orders = await getOrders(user.id);
+    const details = await getDetails(orders[0].id);
+    console.log(details);
+  } catch (err) {
+    showError(err);
+  }
+}
+
+Dono mein functions ko callback lene ke bajay Promise return karna hoga.
+
+
+
+let saved = "empty";
+
+function load(cb) {
+  setTimeout(() => cb("Amit"), 100);
+}
+
+load(n => { saved = n; });
+console.log(saved);                         // ?
+setTimeout(() => console.log(saved), 500);  // ?
+
+
+
+load call hone par callback chalta nahi, sirf timer lagta hai. Aapne khud pehle sahi kaha tha ki setTimeout ka callback baad mein chalta hai, bas wahi yahan bhi lagana tha.
+
+load(n => { saved = n; });
+// Yeh line kehti hai: "100ms baad saved badal dena"
+// Yeh NAHI kehti: "saved abhi badal do"
+
+Dry run time ke saath
+let saved = "empty";
+// 0ms: saved = "empty"
+
+load(n => { saved = n; });
+// 0ms: timer 1 laga (100ms), load khatam
+//      callback abhi NAHI chala, saved = "empty"
+
+console.log(saved);
+// 0ms: print: empty
+
+setTimeout(() => console.log(saved), 500);
+// 0ms: timer 2 laga (500ms)
+
+// ~100ms: timer 1 → cb("Amit") → n = "Amit" → saved = "Amit"
+// ~500ms: timer 2 → print: Amit
+0ms ─────────────── 100ms ──────────────── 500ms
+saved = "empty"     saved = "Amit"         print "Amit"
+print "empty"
+Rule: do round mein socho
+Round 1: saara sync code upar se neeche chalao. setTimeout mile to callback ko side mein likh do, chalao mat.
+Round 2: ab side wale callbacks time ke hisaab se chalao.
+
+0ms ka timer bhi Round 2 mein hi aata hai.
+
+
+"The first log prints "empty", because calling load only schedules the callback and the synchronous code continues. After about 100ms the callback sets saved to "Amit", so the log at 500ms prints "Amit"."
+
+
+function fetchUser(cb) {
+  setTimeout(() => cb("Ravi"), 100);
+  return "done";
+}
+
+const r = fetchUser(name => console.log(name));
+console.log(r);
+Kya print hoga, kis order mein?
+r mein "Ravi" kyun nahi hai?
+Hint: return "done" pehle chalta hai ya cb("Ravi")?
+
+
+
+Pehli baat bilkul sahi hai: return "done" pehle chalta hai, callback baad mein. Par name milta hai, bas r mein nahi, callback ke andar aur ~100ms baad.
+
+
+const r = fetchUser(name => console.log(name));
+// 1. cb = name => console.log(name)
+// 2. setTimeout → timer browser ko diya (100ms), JS ruka nahi
+// 3. return "done" → fetchUser khatam, r = "done"
+
+console.log(r);
+// 4. print: done
+
+// ... ~100ms baad, stack khaali hai ...
+// 5. timer ka arrow function chala → cb("Ravi")
+// 6. name = "Ravi" → print: Ravi
+
+
+
+fetchUser khatam ho gaya, phir cb kaise mila?
+
+Closure ki wajah se. () => cb("Ravi") fetchUser ke andar bana tha, isliye woh cb ko yaad rakhta hai, chahe fetchUser kab ka return ho chuka ho.
+
+return sirf fetchUser ko khatam karta hai. Jo timer lag chuka hai, use cancel nahi karta.
+
+
+
+Isliye name se jo bhi kaam karna hai, callback ke andar karo:
+
+fetchUser(name => {
+  console.log("Hello", name); // ✅ yahan name ready hai
+});
+await se seedha variable mein chahiye to Promise return karo:
+
+function fetchUser() {
+  return new Promise(resolve => setTimeout(() => resolve("Ravi"), 100));
+}
+const name = await fetchUser(); // "Ra
+
+
+
+
+let x = 1;
+
+setTimeout(() => { x = 2; }, 0);
+console.log(x);                        // ?
+
+x = 3;
+console.log(x);                        // ?
+
+setTimeout(() => console.log(x), 100); // ?
+Hint: Round 1 mein x = 2 nahi chalega. Aakhri timer tak x ko sabse baad mein kisne badla?
+
+
+pehla setTimeout schedule hua. Par schedule hua callback baad mein chalta bhi hai, aur woh x = 2 kar deta hai, 100ms wale print se pehle.
+
+
+
+let n = 0;
+// n = 0
+
+// ========== ROUND 1: SYNC CODE (runs first) ==========
+
+setTimeout(() => { n = n + 10; }, 50);
+// Timer A is scheduled for 50ms. The callback does not run yet.
+
+setTimeout(() => console.log(n), 100);
+// Timer B is scheduled for 100ms. The callback does not run yet.
+
+setTimeout(() => { n = n * 2; }, 20);
+// Timer C is scheduled for 20ms. The callback does not run yet.
+
+n = 5;
+// Sync code, so it runs immediately: n = 5
+
+console.log(n);
+// Sync code, so it prints first → 5
+
+// ========== ROUND 2: TIMERS (run in order of delay) ==========
+
+// ~20ms:  Timer C runs (the last one in the code, but the shortest delay)
+//         n = n * 2  → 5 * 2   → n = 10     (nothing printed)
+
+// ~50ms:  Timer A runs (the first one in the code)
+//         n = n + 10 → 10 + 10 → n = 20     (nothing printed)
+
+// ~100ms: Timer B runs (the middle one in the code, longest delay)
+//         console.log(n) → prints 20
 ```
 
 
@@ -10269,6 +11012,205 @@ loginUser()
   .catch((error) => {
     console.log("Error:", error);
   });
+
+
+
+
+A Promise is an object that represents the future result of an async operation. You don't have the value yet, but you will get either the value or an error.
+
+An analogy: you order food and get a token. The token isn't the food, but it promises that you'll get the food (fulfilled) or a "sorry, not available" (rejected). Until then it is pending.
+
+The three states
+             resolve(value) ──► fulfilled ──► .then()
+pending ────┤
+             reject(error)  ──► rejected  ──► .catch()
+
+Once a promise is fulfilled or rejected, it never changes again
+
+
+function getUser(id) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (id > 0) resolve({ id, name: "Ravi" });
+      else reject(new Error("Invalid id"));
+    }, 100);
+  });
+}
+
+getUser(1)
+  .then(user => console.log(user.name))     // "Ravi"
+  .catch(err => console.error(err.message)) // runs only on failure
+  .finally(() => console.log("Done"));      // runs either way
+
+
+
+
+  Real uses
+1. Call an API (fetch already returns a promise)
+
+async function loadUsers() {
+  try {
+    const res = await fetch("/api/users");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.error("Could not load users:", err.message);
+    return [];
+  }
+}
+await is a cleaner way to write .then. Check res.ok, because fetch doesn’t reject on a 404 or 500.
+
+2. Steps that depend on each other
+
+const user = await getUser(1);
+const orders = await getOrders(user.id);
+3. Independent requests at the same time
+
+const [user, products] = await Promise.all([getUser(1), getProducts()]);
+// two 1-second requests take about 1 second, not 2
+
+
+Common traps
+Forgetting return in a chain: the next .then gets undefined.
+Forgetting await: you get a Promise object instead of the value.
+Thinking it's all async: the function inside new Promise(...) runs immediately. Only the .then callbacks run later, as microtasks.
+
+
+
+
+the function inside new Promise(...) (the executor) runs immediately, and the .then callback runs later as a microtask.
+
+Why the difference?
+The executor starts the work, so JavaScript calls it right away, like a normal function.
+The .then callback needs the result, and it always waits until the current code finishes, even if the result is already there. This keeps the order predictable.
+
+
+
+console.log("1");
+// Sync → prints 1
+
+const p = new Promise(resolve => {
+  console.log("2");
+  resolve("3");
+});
+// 1. A promise object is created: { state: pending, value: undefined }
+// 2. The executor is called NOW → prints 2
+// 3. resolve("3") → { state: fulfilled, value: "3" }
+//    No .then is attached yet, so nothing is queued
+
+p.then(v => console.log(v));
+// p is already fulfilled → the callback goes into the MICROTASK queue
+// It does not run yet
+
+setTimeout(() => console.log("4"), 0);
+// Timer is given to the browser → its callback goes to the MACROTASK queue
+
+console.log("5");
+// Sync → prints 5
+
+// ----- Sync code done, call stack is empty -----
+// Microtask queue: v => console.log(v) with v = "3" → prints 3
+// Macrotask queue: timer callback                   → prints 4
+
+
+.then(cb) checks the state:
+
+The pending case
+const p = new Promise(resolve => {
+  setTimeout(() => resolve("data"), 100);
+});
+// Executor runs now: it only starts a timer. State: pending
+
+p.then(v => console.log(v));
+// Pending → the callback is STORED inside p
+
+console.log("end");
+// prints: end
+
+// ~100ms: the timer runs resolve("data")
+//   → state: fulfilled, value: "data"
+//   → the stored callback moves to the microtask queue
+//   → it runs → prints: data
+A very small version of the idea
+class MiniPromise {
+  state = "pending";
+  value = undefined;
+  callbacks = [];
+
+  constructor(executor) {
+    const resolve = (value) => {
+      if (this.state !== "pending") return;  // settles only once
+      this.state = "fulfilled";
+      this.value = value;
+      this.callbacks.forEach(cb => queueMicrotask(() => cb(value)));
+    };
+    executor(resolve);                       // runs immediately
+  }
+
+  then(cb) {
+    if (this.state === "fulfilled") queueMicrotask(() => cb(this.value));
+    else this.callbacks.push(cb);            // wait for resolve
+  }
+}
+
+This leaves out errors and chaining. The real .then also returns a new promise.
+
+
+const p = new Promise(resolve => {
+  console.log("A");
+  resolve("B");
+  console.log("C");
+  resolve("D");
+});
+
+p.then(v => console.log(v));
+console.log("E");
+
+
+Hint: does resolve stop the executor like return does? And can a promise settle twice?
+
+A C E  B D
+
+A C E B is right, and in the right order. But D never prints. Score: 8/10
+
+You correctly saw that resolve doesn't stop the executor (so C prints) and that .then runs after the sync code (so E comes before B).
+
+Why does D not print?
+
+A promise settles only once. The first resolve("B") locks it, so resolve("D") is silently ignored, with no error.
+
+const p = new Promise(resolve => {
+  console.log("A");   // prints A
+  resolve("B");       // state: pending → fulfilled, value: "B" (locked)
+  console.log("C");   // resolve is not return, so this runs → prints C
+  resolve("D");       // already settled → ignored
+});
+
+p.then(v => console.log(v));
+// p is fulfilled → ONE callback queued, with v = "B"
+
+console.log("E");     // prints E
+
+// Microtask: prints B
+
+Output: A C E B
+
+There is a second reason: one .then callback runs at most once for a promise. There is only one console.log(v), so it can print only one value.
+
+
+
+resolve vs return
+Settles the promise	Stops the executor
+resolve(x)	✅	❌
+return	❌	✅
+return resolve(x)	✅	✅
+That is why you often see return resolve(x) or return reject(err) in real code: it prevents the lines below from running by mistake.
+
+It works the same with reject
+new Promise((resolve, reject) => {
+  resolve("ok");
+  reject(new Error("fail")); // ignored, already fulfilled
+});
 ```
 
 
@@ -10388,6 +11330,128 @@ Promise.reject() creates a rejected Promise with the provided reason."
 ```javascript
 Promise.reject("Something went wrong")
   .catch((error) => console.log(error));
+
+
+
+const p = new Promise((resolve, reject) => {
+  reject("X");
+  resolve("Y");
+  console.log("1");
+});
+
+p.then(v => console.log("then", v))
+ .catch(e => console.log("catch", e))
+ .then(() => console.log("after"));
+
+console.log("2");
+
+1, 2 and catch X are right, and so is your reason: reject came first, so resolve("Y") is ignored. But the chain doesn't stop there: after prints too.
+
+
+1
+2
+catch X
+after
+Why does after print?
+.catch() handles the error. It also returns a new promise, and that one is fulfilled if the catch callback finishes without throwing. So the next .then runs.
+
+It works like try/catch: the code after the catch block continues.
+
+Dry run
+const p = new Promise((resolve, reject) => {
+  reject("X");        // pending → rejected, value "X" (locked)
+  resolve("Y");       // ignored
+  console.log("1");   // reject doesn't stop the executor → prints 1
+});
+
+p.then(v => console.log("then", v))      // p is rejected → skipped, error passes on
+ .catch(e => console.log("catch", e))    // catches it → prints: catch X
+                                         // returns undefined → new promise FULFILLED
+ .then(() => console.log("after"));      // fulfilled → prints: after
+
+console.log("2");     // sync → prints 2 before any callback
+
+
+
+p rejected
+   │
+ .then   ── skipped ──┐   error track
+                      ▼
+ .catch  ── handles "X" ──┐
+                          ▼   back on the success track
+ .then   ── prints "after"
+
+
+
+ To keep the error going
+
+Throw it again inside catch:
+
+.catch(e => {
+  console.log("catch", e);
+  throw e;                           // still rejected
+})
+.then(() => console.log("after"));   // skipped now
+
+You then need another .catch at the end, or you get an unhandled rejection.
+
+
+
+
+
+
+
+
+Promise chain matlab ek ke baad ek kai .then() lagana, jahan har step ka result agle step ko milta hai. Yeh isliye chalta hai kyunki har .then() ek naya promise return karta hai.
+
+Promise.resolve(2)
+  .then(v => v * 5)               // 10
+  .then(v => v + 1)               // 11
+  .then(v => console.log(v));     // print: 11
+2 ──► [×5] ──10──► [+1] ──11──► [print]
+Callback jo return kare, agle ko wahi milta hai
+
+
+
+fetch("/api/users/1")
+  .then(res => {
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();                     // promise return → chain wait karegi
+  })
+  .then(user => fetch(`/api/orders/${user.id}`))
+  .then(res => res.json())
+  .then(orders => console.log(orders))
+  .catch(err => console.error(err.message)) // upar kahin bhi error ho, yahan aayega
+  .finally(() => hideLoader());             // dono haal mein
+
+
+
+  Common traps
+1. return bhoolna (sabse common)
+
+getUser(1)
+  .then(user => { getOrders(user.id); })  // ❌ { } hai, return nahi
+  .then(orders => console.log(orders));   // undefined
+Fix: .then(user => getOrders(user.id))
+
+2. Nesting karna: .then ke andar .then likhne se callback hell wapas aata hai. Promise return karo, chain seedhi rakho.
+
+3. Ek hi promise par alag-alag .then, chain nahi hai
+
+const p = Promise.resolve(1);
+p.then(v => v + 1);
+p.then(v => console.log(v)); // 1, kyunki yeh p se juda hai, pichhle .then se nahi
+
+
+Promise chaining works because then returns a new promise. Whatever the callback returns becomes the input for the next step, and if it returns a promise, the chain waits for it. An error skips ahead to the nearest catch, so one catch can cover the whole chain.
+
+Promise.resolve(1)
+  .then(v => { console.log(v); return v + 1; })            // print 1, aage 2
+  .then(v => { console.log(v); throw new Error("Oops"); }) // print 2, error
+  .then(v => console.log("skip?", v))                      // skip
+  .catch(e => { console.log(e.message); return 10; })      // print Oops, aage 10
+  .then(v => console.log(v));                              // print 10
+// Output: 1, 2, Oops, 10
 ```
 
 ### 107. Can a Promise change its state after it is fulfilled or rejected?
@@ -10395,12 +11459,70 @@ Promise.reject("Something went wrong")
 [↑ Back to top](#table-of-contents)
 No. A Promise starts in the pending state and can transition only once to either fulfilled or rejected. Once it becomes fulfilled or rejected, it is settled and its state is immutable. Any subsequent calls to resolve() or reject() are ignored.
 
+```js
+No. Once a promise is fulfilled or rejected, it is settled, and neither its state nor its value can change again.
+
+const p = new Promise((resolve, reject) => {
+  resolve("first");            // pending → fulfilled, locked
+  resolve("second");           // ignored
+  reject(new Error("fail"));   // ignored
+  throw new Error("oops");     // also ignored, already settled
+});
+
+p.then(v => console.log(v));   // "first"
+
+The later calls are ignored silently, without an error.
+
+
+Allowed changes
+pending ──► fulfilled   ✅
+pending ──► rejected    ✅
+fulfilled ──► rejected  ❌
+rejected ──► fulfilled  ❌
+settled ──► pending     ❌
+Why is it designed this way?
+Reliable results: everyone who uses the promise gets the same value.
+No double runs: a callback can't fire twice, which was a real risk with plain callbacks.
+Late listeners work: you can attach .then much later and still get the result.
+p.then(v => console.log(v)); // "first"
+p.then(v => console.log(v)); // "first" again, same saved value
+"But catch turns a rejection into success?"
+
+It doesn't change the original promise. It returns a new one:
+
+const p1 = Promise.reject("X");
+const p2 = p1.catch(() => "recovered");
+
+// p1 → still rejected with "X"
+// p2 → a different promise, fulfilled with "recovered"
+p1 === p2; // false
+Two fine points
+
+1. The value is locked, but an object inside it isn't frozen:
+
+const user = { name: "Ravi" };
+const p3 = Promise.resolve(user);
+user.name = "Amit";
+p3.then(u => console.log(u.name)); // "Amit", same object reference
+
+2. Resolved is not always fulfilled. If you resolve with another promise, yours follows it and stays pending until that one settles:
+
+new Promise(resolve => {
+  resolve(new Promise(r => setTimeout(() => r("done"), 1000))); // pending for ~1s
+  resolve("other"); // ignored, it's already locked to the first one
+});
+
+Need to try again? You can't restart a promise. Call the function again to create a new one, for example to retry a failed request.
+```
+
 
 ### 108. What happens when you return a value, return a Promise, or throw an error inside .then()?
 
 [↑ Back to top](#table-of-contents)
 .then() always returns a new Promise. If the callback returns a normal value, the new Promise fulfills with that value, conceptually through Promise.resolve(). If the callback returns a Promise, the new Promise adopts the state of that returned Promise and waits for it to settle. If the callback throws an error, the new Promise becomes rejected with that error. This behavior allows us to build Promise chains where values flow forward and errors propagate down to .catch().
 ```js
+.then() always returns a new promise, and what your callback does decides how that new promise settles:
+
 Promise.resolve("Start")
     .then((value) => {
         console.log(value);
@@ -10413,6 +11535,46 @@ Promise.resolve("Start")
     .catch((error) => {
         console.log("Caught:", error.message);
     });
+
+1. Return a value
+Promise.resolve(1)
+  .then(v => v + 1)
+  .then(v => console.log(v)); // 2
+2. Return a promise
+
+The chain waits and passes on the result, not the promise object:
+
+const wait = (ms, v) => new Promise(r => setTimeout(() => r(v), ms));
+
+Promise.resolve(1)
+  .then(v => wait(1000, v + 1)) // chain pauses for about 1 second
+  .then(v => console.log(v));   // 2, not a Promise
+
+If the returned promise rejects, the chain goes to .catch.
+
+3. Throw an error
+Promise.resolve(1)
+  .then(() => { throw new Error("Oops"); })
+  .then(() => console.log("skipped"))
+  .catch(e => console.log(e.message)); // "Oops"
+
+Accidental errors work the same way: undefined.name inside a .then also goes to .catch.
+
+
+    Common traps
+
+1. Returning an error is not throwing it
+
+.then(() => new Error("fail"))          // ❌ a normal value, next .then runs
+.then(() => { throw new Error("fail"); }) // ✅ goes to .catch
+
+2. Forgetting to return the promise
+
+.then(v => { wait(1000, v); }) // ❌ the chain doesn't wait, next gets undefined
+
+3. Throwing inside a setTimeout: the chain can't catch it, because that callback runs later, outside the .then. Use a promise and call reject instead.
+
+The same rules apply inside .catch(): if it returns a value, the chain is back on the success track.
 ```
 
 
@@ -10432,6 +11594,133 @@ const [user, posts] = await Promise.all([
     getUser(),
     getPosts()
 ]);
+
+Sequential await starts each task only after the previous one finishes. Promise.all() waits for tasks that are already running at the same time.
+
+const wait = (ms, v) => new Promise(r => setTimeout(() => r(v), ms));
+
+// Sequential: about 2 seconds
+const a = await wait(1000, "A");
+const b = await wait(1000, "B"); // starts after A is done
+
+// Promise.all: about 1 second
+const [x, y] = await Promise.all([wait(1000, "A"), wait(1000, "B")])
+
+
+
+When to use each?
+
+Sequential: when a step needs the previous result, or order matters
+
+const user = await getUser(1);
+const orders = await getOrders(user.id); // needs user
+
+Promise.all: when tasks are independent and you need all of them
+
+const [user, products, offers] = await Promise.all([
+  getUser(1), getProducts(), getOffers(),
+]);
+
+Often you need both:
+
+const user = await getUser(1);            // first
+const [orders, address] = await Promise.all([
+  getOrders(user.id), getAddress(user.id), // then together
+]);
+Common traps
+
+1. await inside the array makes it sequential again
+
+await Promise.all([await getA(), await getB()]); // ❌ one by one
+await Promise.all([getA(), getB()]);             // ✅
+
+2. map with async returns promises
+
+const users = ids.map(async id => getUser(id));            // ❌ array of promises
+const users2 = await Promise.all(ids.map(id => getUser(id))); // ✅
+
+3. One failure loses all results. To keep the successful ones, use Promise.allSettled.
+
+4. Too many at once: 1,000 requests together can hit rate limits. Send them in smaller batches.
+
+A fine point: Promise.all doesn't start anything. Tasks start when you call the functions. And JavaScript still runs on one thread: it's the waiting (network, timers) that overlaps, so this doesn't speed up heavy calculations.
+
+
+
+
+
+async/await Promise par hi bana hai, bas likhne ka tareeka saaf hai. Isliye await aur .then ka order ka rule same hai. setTimeout ka callback alag queue mein jaata hai, isliye baad mein chalta hai.
+
+Same kaam, teen tareeke
+// Callback
+getUser(1, (err, user) => {
+  if (err) return console.error(err);
+  console.log(user);
+});
+
+// Promise
+getUser(1).then(user => console.log(user)).catch(console.error);
+
+// async/await
+async function show() {
+  try {
+    const user = await getUser(1);
+    console.log(user);
+  } catch (err) { console.error(err); }
+}
+
+
+Order kaise chalta hai?
+1. Sync code  (async function ka pehle await tak ka hissa bhi)
+2. Microtasks (.then callbacks, aur await ke baad wala code)
+3. Macrotasks (setTimeout callbacks)
+Dry run
+console.log("1");
+setTimeout(() => console.log("2"), 0);   // callback
+
+async function run() {
+  console.log("3");
+  await null;
+  console.log("4");
+}
+run();
+
+Promise.resolve().then(() => console.log("5"));
+console.log("6");
+
+
+"1"          → print 1
+setTimeout   → "2" macrotask queue mein
+run()        → print 3  (await se pehle sab sync hai)
+await null   → run RUKA, baaki hissa ("4") microtask queue mein
+               control bahar wapas aaya
+.then        → "5" microtask queue mein
+"6"          → print 6
+Microtasks   → 4, phir 5
+Macrotask    → 2
+
+
+Output: 1 3 6 4 5 2
+
+4, 5 se pehle isliye, kyunki woh queue mein pehle gaya. await ko .then par koi priority nahi hai.
+
+await kya rokta hai?
+
+Sirf usi async function ko, poore JavaScript ko nahi. await ke baad ka code samjho .then ke andar hai:
+
+await x;
+console.log("4");
+// lagbhag barabar:
+Promise.resolve(x).then(() => console.log("4"));
+Common traps
+"async function poora baad mein chalta hai" galat hai. Pehle await tak turant chalta hai.
+await bhoolna: const u = getUser(1) mein user nahi, Promise milta hai.
+"Har callback macrotask hota hai" galat hai. map ka callback sync hai.
+
+
+
+
+
 ```
 
 
@@ -10444,6 +11733,79 @@ A key difference is that try/catch doesn't automatically catch an asynchronous P
 
 Therefore, for an awaited asynchronous operation, I would write try { await operation(); } catch (error) { ... }, or explicitly attach .catch() to the Promise.
 
+```js
+Both handle a rejected promise. .catch() is a method attached to a promise chain. try/catch is normal JavaScript syntax, and it catches a rejection only when you await the promise inside try.
+
+// .catch()
+getUser(1)
+  .then(user => console.log(user))
+  .catch(err => console.error(err.message));
+
+// try/catch
+async function show() {
+  try {
+    const user = await getUser(1);
+    console.log(user);
+  } catch (err) {
+    console.error(err.message);
+  }
+}
+
+You can combine them to give one call a fallback:
+
+const user = await getUser(1).catch(() => null); // null on failure
+What if you forget await?
+
+The catch block doesn't run, and you get an unhandled rejection.
+
+const fail = () => Promise.reject(new Error("Oops"));
+
+async function test() {
+  try {
+    fail();                   // ❌ no await
+    console.log("success?");
+  } catch (err) {
+    console.log("caught");
+  }
+}
+test();
+1. fail() returns a rejected promise. Nothing is thrown
+2. "success?" prints
+3. try ends normally, so catch is skipped
+4. Nobody handled the rejection → unhandled rejection
+
+Browsers log Uncaught (in promise) Error: Oops. In Node, the process exits by default.
+
+Why? A rejected promise is just an object. await is what turns the rejection into a thrown error at that line, and try/catch only sees thrown errors.
+
+The tricky one: return vs return await
+async function a() {
+  try { return fail(); }            // ❌ this catch doesn't run
+  catch { return "handled"; }
+}
+
+async function b() {
+  try { return await fail(); }      // ✅ this catch runs
+  catch { return "handled"; }
+}
+
+In a, the promise leaves the function before it's checked, so the caller has to handle the error. Inside try, use return await.
+
+Another common trap: forEach
+try {
+  ids.forEach(async id => { await save(id); }); // ❌ errors are not caught here
+} catch (e) {}
+
+try {
+  await Promise.all(ids.map(id => save(id)));   // ✅
+} catch (e) {}
+
+The ESLint rule no-floating-promises (from typescript-eslint) helps find missing awaits.
+
+Interview one-liner
+
+".catch() handles rejections in a promise chain, while try/catch handles them in async functions because await converts a rejection into a thrown error. Without await, the try block finishes normally, catch never runs, and the error becomes an unhandled rejection."
+```
 
 ### 111. What actually happens with async/await?
 
@@ -10841,6 +12203,1024 @@ Yes. setTimeout(fn, 0) only makes the callback eligible to run in a future task;
 
 ## Map, Set, WeakMap, WeakSet
 
+```js
+Set and WeakSet
+Part 1: Set
+
+A Set is a collection of unique values. Adding a value that's already there does nothing.
+
+const s = new Set([1, 2, 2, 3, 3, 3]);
+console.log(s);        // Set(3) { 1, 2, 3 }
+console.log(s.size);   // 3
+Why use a Set?
+Keeping values unique automatically, with no if checks
+Fast lookups: set.has(x) is O(1), while array.includes(x) searches the whole array, O(n)
+
+
+const tags = new Set();
+
+tags.add('js');           // add (returns the Set, so you can chain)
+tags.add('react').add('js');   // 'js' again is ignored
+tags.has('js');           // true
+tags.delete('react');     // true (it was there and is removed)
+tags.size;                // 1 (a property, not .length)
+tags.clear();             // removes everything
+
+
+
+
+// A Set has no indexes, so s[0] is undefined. Convert it to an array if you need positions.
+
+const s = new Set(['a', 'b', 'c']);
+
+for (const v of s) console.log(v);   // a, b, c (insertion order is kept)
+s.forEach((v) => console.log(v));
+
+[...s];             // ['a', 'b', 'c']
+Array.from(s);      // ['a', 'b', 'c']
+
+
+
+
+How does a Set decide what counts as "the same"?
+const s = new Set();
+
+s.add(1);
+s.add('1');        // a different type, so both are kept
+s.add(NaN);
+s.add(NaN);        // NaN equals NaN here, so it's kept only once
+s.add({ id: 1 });
+s.add({ id: 1 });  // two different objects, so both are kept!
+
+console.log(s.size);   // 5
+
+Objects are compared by reference, as you learned with ===. Two objects that look the same are still two objects.
+
+
+
+
+
+Combining sets (ES2025)
+const a = new Set([1, 2, 3]);
+const b = new Set([2, 3, 4]);
+
+a.union(b);                 // Set {1, 2, 3, 4}   in either
+a.intersection(b);          // Set {2, 3}         in both
+a.difference(b);            // Set {1}            in a but not b
+a.symmetricDifference(b);   // Set {1, 4}         in only one
+a.isSubsetOf(b);            // false
+
+These are new and work in current browsers and Node 22+. In interviews, you're often asked to do them by hand:
+
+
+
+const common = [...a].filter((x) => b.has(x));   // [2, 3]
+Where Set is used in real code
+// 1. Remove duplicates
+const unique = [...new Set([1, 2, 2, 3])];   // [1, 2, 3]
+
+// 2. Track what you've already seen
+const seen = new Set();
+for (const id of [5, 3, 5, 8]) {
+  if (seen.has(id)) console.log('duplicate:', id);   // duplicate: 5
+  seen.add(id);
+}
+
+// 3. Selected items in a UI
+const selected = new Set();
+selected.has(itemId) ? selected.delete(itemId) : selected.add(itemId);   // toggle
+
+
+
+WeakSet
+
+A WeakSet is like a Set, with three big differences:
+
+It can only hold objects, not numbers or strings
+It holds them weakly: it doesn't stop them being removed from memory
+Because of that, it can't be looped over and has no size
+
+
+
+const ws = new WeakSet();
+const user = { name: 'Asha' };
+
+ws.add(user);
+ws.has(user);     // true
+ws.delete(user);  // true
+
+ws.add(1);        // ❌ TypeError: Invalid value used in weak set
+It only has three methods: add, has and delete.
+
+What does “weak” mean?
+You learned with closures that the garbage collector removes objects that nothing can reach any more.
+
+With a Set, the set itself keeps the object reachable:
+
+let user = { name: 'Asha' };
+const s = new Set([user]);
+
+user = null;
+// The object is still in memory, because s still refers to it.
+// It can't be cleaned up until it's removed from the Set.
+With a WeakSet, its reference doesn’t count:
+
+
+let user = { name: 'Asha' };
+const ws = new WeakSet([user]);
+
+user = null;
+// Nothing else refers to the object, so the garbage collector can remove it.
+// It disappears from ws automatically.
+
+
+
+Why can't you loop over a WeakSet or get its size?
+
+The garbage collector runs whenever the engine decides. If you could loop over a WeakSet, you might get different results from one moment to the next. So JavaScript only lets you ask about an object you already have: ws.has(obj).
+
+Where WeakSet is used in real code
+
+Marking objects without keeping them alive. You want to remember "I've already handled this", without causing a memory leak:
+
+const processed = new WeakSet();
+
+function handle(element) {
+  if (processed.has(element)) return;   // already done
+  processed.add(element);
+  // ... set it up
+}
+// When an element is removed from the page and nothing else uses it,
+// it's cleaned up, and it drops out of `processed` too.
+
+
+Other uses: tracking visited objects while copying or walking nested data (to avoid infinite loops with circular references), and marking which objects were created by a class.
+
+
+Map and WeakMap follow exactly the same pattern, but store key–value pairs instead of single values.
+
+
+A WeakMap holds its keys weakly, so an entry doesn't stop its key object from being garbage collected. I use it to attach metadata or cached results to objects without memory leaks. Because entries can disappear at any time, it has no size and isn't iterable."
+
+
+
+A Set stores unique values of any type, keeps insertion order, and has O(1) lookup with has. It's commonly used to remove duplicates or track seen values. A WeakSet only stores objects, and it holds them weakly, so an object can still be garbage collected when nothing else refers to it. Because of that, a WeakSet has no size and can't be iterated. It's used to mark objects without causing memory leaks."
+
+
+WeakMap isliye hai taaki kisi object ke saath extra data jod sako, bina us object ko memory mein zabardasti roke. Object ka kaam khatam, to uski entry bhi apne aap saaf ho sakti hai.
+
+Problem: Map object ko pakad kar rakhta hai
+let user = { name: "Ravi" };
+const m = new Map();
+m.set(user, "extra data");
+
+user = null; // humein ab object nahi chahiye
+m.size;      // 1, par Map ne use abhi bhi pakda hua hai
+user ──✗
+Map  ──────► { name: "Ravi" }   strong reference → memory mein atka hai
+
+Aisi entries badhti rahein to memory leak ho jaata hai.
+
+Solution: WeakMap
+let user = { name: "Ravi" };
+const wm = new WeakMap();
+wm.set(user, "extra data");
+
+user = null; // ab object garbage collect ho sakta hai
+user    ──✗
+WeakMap ╌╌╌► { name: "Ravi" }   weak reference → garbage collector hata sakta hai
+
+Garbage collector woh memory saaf karta hai jahan tak koi strong reference nahi pahunchta. Yeh kab chalega, engine decide karta hai, turant hona zaroori nahi.
+
+
+Loop aur size kyun nahi? Entry kabhi bhi gayab ho sakti hai, to result garbage collector ki timing par depend karta.
+
+String key kyun nahi? "a" jaisi value kabhi bhi dobara likhi ja sakti hai, to JavaScript kabhi nahi keh sakta ki "ab iski zaroorat nahi".
+
+
+Use cases
+
+1. Cache
+
+const cache = new WeakMap();
+
+function process(obj) {
+  if (cache.has(obj)) return cache.get(obj); // pehle se ready
+  const result = Object.keys(obj).length;    // maan lo yeh bhaari kaam hai
+  cache.set(obj, result);
+  return result;
+}
+
+2. DOM element ka data: element page aur code dono se hat jaaye, to uska data bhi saaf ho sakta hai.
+
+3. Private data: aaj kal iske liye class mein #private fields zyada use hote hain.
+
+Common traps
+wm.set("name", 1) TypeError deta hai.
+Sirf key weak hai, value nahi: jab tak key zinda hai, value bhi memory mein rahegi.
+Kahin aur reference bacha ho to object saaf nahi hoga, jaise woh kisi array mein bhi pada ho.
+
+
+you can't loop over a WeakMap. It isn't iterable, and it has no forEach, keys(), values(), entries() or size.
+
+const a = { id: 1 };
+const wm = new WeakMap([[a, "hello"]]);
+
+for (const x of wm) {}  // ❌ TypeError: wm is not iterable
+[...wm];                // ❌ TypeError
+wm.forEach(() => {});   // ❌ TypeError: wm.forEach is not a function
+Why not?
+
+The garbage collector can remove an entry at any time once its key is no longer used elsewhere. If loops were allowed, the same code could show 3 entries on one run and 2 on another, depending on when memory was cleaned. JavaScript avoids this by not letting you list the entries at all.
+
+
+What can you do?
+
+You can only ask about a key you already have:
+
+wm.get(a);    // "hello"
+wm.has(a);    // true
+wm.set(a, 1); // update
+wm.delete(a); // true
+If you need a loop
+
+Option 1: Use a Map
+
+const m = new Map([[a, "hello"]]);
+for (const [key, value] of m) console.log(key, value); // ✅
+
+The trade-off is that Map keeps its keys in memory until you delete them.
+
+Option 2: Loop over your own list of keys
+
+const users = [a];
+for (const u of users) console.log(wm.get(u)); // "hello"
+
+Here you are looping over the array, not the WeakMap. The array also holds strong references, so those objects stay in memory as long as the array does.
+
+
+A WeakMap can't be iterated because its entries may be garbage collected at any time, so the result would be unpredictable. You can only use get, set, has and delete with a key you already hold. If I need iteration, I use a Map."
+
+
+const s = new Set([1, 2, 2, '2', NaN, NaN]);
+const obj = { a: 1 };
+s.add(obj);
+s.add(obj);
+s.add({ a: 1 });
+
+console.log(s.size);     // line 1
+console.log(s.has(2));   // line 2
+console.log(s[0]);       // line 3
+Give all three outputs. For line 1, go through the values one by one and decide whether each is new or a repeat.
+
+It prints 6, true, undefined. The number 2 and the string '2' are different values, NaN is stored once, and objects are compared by reference. A Set has no indexes, so s[0] is undefined.
+
+6
+true
+undefined
+
+s.add(obj) twice adds it only once, because it's the same reference. The second object in the set comes from the separate { a: 1 }.
+
+
+Line 2 ✅ true.
+
+Line 3 ❌ It's undefined, not 1. You correctly said that a Set has no indexes. But this code never converts it to an array, so s[0] just looks for a property named 0 and doesn't find one. You'd get 1 only with [...s][0].
+
+
+
+
+
+
+
+
+// ─────────────────────────────────────────────────────────────
+// STEP 1: create the Set from an array
+// ─────────────────────────────────────────────────────────────
+const s = new Set([1, 2, 2, '2', NaN, NaN]);
+// The Set takes the values one by one and asks: "Do I already have this?"
+//
+//   1     → no  → add    s = { 1 }                  size 1
+//   2     → no  → add    s = { 1, 2 }               size 2
+//   2     → YES → skip   s = { 1, 2 }               size 2
+//   '2'   → no  → add    s = { 1, 2, '2' }          size 3
+//           (a string and a number are different values)
+//   NaN   → no  → add    s = { 1, 2, '2', NaN }     size 4
+//   NaN   → YES → skip   s = { 1, 2, '2', NaN }     size 4
+//           (NaN === NaN is false, but a Set treats them as the same)
+
+
+// ─────────────────────────────────────────────────────────────
+// STEP 2: create one object
+// ─────────────────────────────────────────────────────────────
+const obj = { a: 1 };
+// Memory: obj → Obj1 { a: 1 }
+// The Set hasn't changed yet. Size is still 4.
+
+
+// ─────────────────────────────────────────────────────────────
+// STEP 3: add objects (compared by REFERENCE)
+// ─────────────────────────────────────────────────────────────
+s.add(obj);
+// Is Obj1 in the Set? No → add
+// s = { 1, 2, '2', NaN, Obj1 }          size 5
+
+s.add(obj);
+// obj still points to Obj1. Is Obj1 in the Set? YES → skip
+// s = { 1, 2, '2', NaN, Obj1 }          size 5
+
+s.add({ a: 1 });
+// These { } create a NEW object: Obj2 { a: 1 }
+// Is Obj2 in the Set? No. It looks like Obj1, but the reference is different → add
+// s = { 1, 2, '2', NaN, Obj1, Obj2 }    size 6
+
+
+// ─────────────────────────────────────────────────────────────
+// OUTPUT
+// ─────────────────────────────────────────────────────────────
+console.log(s.size);
+// 1, 2, '2', NaN, Obj1, Obj2 → 6 values
+// Output: 6
+
+console.log(s.has(2));
+// Is the number 2 in the Set? Yes
+// Output: true
+
+console.log(s[0]);
+// A Set has no indexes. s[0] looks for a PROPERTY named "0",
+// and there isn't one.
+// Output: undefined
+
+Count the { } again. There are two in the code, so there are two objects, and the Set holds both.
+
+
+
+
+
+
+
+
+
+
+
+const k = {};
+const m = new Map([[k, 1]]);
+const w = new WeakMap([[k, 1]]);
+
+console.log([...m].length); // ?
+console.log(w.get(k));      // ?
+console.log([...w].length); // ?
+console.log(w.forEach);     // ?
+
+const k = {};
+// Memory: a new empty object is created, call it #1
+// k ──► #1 {}
+
+const m = new Map([[k, 1]]);
+// Outer [ ] = list of entries
+// Inner [k, 1] = ONE entry → key: #1, value: 1
+// m = Map { #1 → 1 }          (1 entry, strong reference to #1)
+
+const w = new WeakMap([[k, 1]]);
+// Same single entry → key: #1, value: 1
+// w = WeakMap { #1 ⇢ 1 }      (1 entry, weak reference to #1)
+
+console.log([...m].length);
+// 1. m has Symbol.iterator?  → yes, so spread works
+// 2. Map gives its entries one by one → [#1, 1], then done
+// 3. [...m] = [ [#1, 1] ]    → outer array has 1 item
+// 4. .length                 → 1
+// Output: 1
+
+console.log(w.get(k));
+// 1. k holds reference #1
+// 2. Does w have key #1?     → yes
+// 3. Return its value        → 1   (the value, not a count)
+// Output: 1
+
+console.log([...w].length);
+// 1. w has Symbol.iterator?  → no
+// 2. Spread cannot loop      → throws here
+// 3. .length is never reached
+// ❌ TypeError: w is not iterable
+// The script STOPS here
+
+console.log(w.forEach);
+// Not reached if you run everything together.
+// Run separately:
+// 1. Look for forEach on w   → not found
+// 2. WeakMap.prototype       → not found
+// 3. Object.prototype        → not found
+// 4. Chain ends at null      → undefined
+// Only reading, not calling, so no error
+// Output: undefined
+
+
+Output if you run it all together
+1
+1
+TypeError: w is not iterable
+The fourth line never prints, because an uncaught error stops the script.
+
+To see all four results, catch the error:
+
+try {
+  console.log([...w].length);
+} catch (e) {
+  console.log(e.name); // "TypeError"
+}
+
+console.log(w.forEach); // undefined, now it runs
+
+
+
+
+
+
+
+Yes, you can store objects in a Set. The Set stores the object’s reference, not a copy. So “unique” means a unique reference, not unique contents.
+
+const user = { id: 1 };
+const s = new Set();
+
+s.add(user);
+s.add(user);      // same reference → ignored
+s.add({ id: 1 }); // new object → added
+
+s.size; // 2
+user ────┐
+         ├──► #1 { id: 1 }
+Set[0] ──┘
+Set[1] ─────► #2 { id: 1 }   same contents, different object
+
+
+
+
+
+
+
+What follows from this?
+
+1. has also checks the reference
+
+s.has(user);      // true
+s.has({ id: 1 }); // false, this literal is another new object
+
+2. Changing the object shows up in the Set
+
+user.id = 50;
+[...s][0].id; // 50, same object   // a Set has no index access, so we spread it into an array first
+
+3. The Set keeps the object in memory
+
+let u = { id: 2 };
+const s2 = new Set([u]);
+u = null;
+s2.size; // 1, the object is still there
+
+
+Step by step
+user.id = 50;
+// user points to object #1, so #1 becomes { id: 50 }
+
+[...s][0].id;
+// 1. [...s]  → new array of the Set's items: [#1, #2]
+// 2. [0]     → first item: #1
+// 3. .id     → read id from #1: 50
+user     ──┐
+Set item ──┼──► #1 { id: 50 }
+array[0] ──┘
+The array is new, but the object inside it is the same one. That is why you see 50 and not the old 1.
+
+What if you use an index on the Set directly?
+s[0];    // undefined, no property named "0"
+s[0].id; // ❌ TypeError, reading id of undefined
+
+
+A Set does keep insertion order, it just doesn’t give you access by index.
+
+Other ways to get the first item
+const [first] = s;       // destructuring works on any iterable
+first.id;                // 50
+
+s.values().next().value; // also #1, without building an array
+To go through every item, you don’t need an array at all:
+
+for (const item of s) console.log(item.id); // 50, 1
+
+
+
+A Map accepts keys of any type, both primitives and objects. Primitives match by value and type, and objects match by reference. Only WeakMap restricts its keys to objects and non-registered symbols, because it relies on garbage collection."
+
+
+
+WeakMap mein primitive kyun nahi?
+
+WeakMap ki entry tab hatti hai jab key wala object kahin use na ho raha ho. "name" jaisi value code mein kabhi bhi dobara likhi ja sakti hai, isliye JavaScript kabhi nahi keh sakta ki uski zaroorat khatam ho gayi.
+
+
+
+
+
+Map bhi index use nahi karta. Map aur object dono key se value dhoondte hain. Index sirf array (aur string) mein hota hai.
+
+Confusion isliye hai ki order aur index alag cheezein hain:
+
+Order: loop karne par items kis kram mein milenge
+Index: position number se seedha item nikaalna, jaise arr[0]
+
+Map mein order hai, par index nahi.
+
+
+
+const m = new Map([["bag", 1], ["pen", 2]]);
+
+m.get("bag"); // 1 ✅ key se
+m[0];         // undefined ❌ index se nahi
+m.get(0);     // undefined, 0 ko key samjha, position nahi
+Position se chahiye to pehle array banao:
+
+[...m][0];          // ["bag", 1], pehli entry
+[...m.keys()][0];   // "bag"
+[...m.values()][0]; // 1
+
+
+
+
+
+
+Trap: obj[0] index jaisa dikhta hai
+const obj = { 5: "five", 0: "zero" };
+
+obj[0]; // "zero", kyunki "0" naam ki KEY hai
+obj[1]; // undefined, "1" naam ki key nahi hai
+
+Agar yeh index hota, to obj[1] doosra item deta.
+
+
+
+const m = new Map([[1, "one"], [0, "zero"]]);
+
+m.get(0);
+// Looks for the KEY 0 → found in the second entry → "zero"
+
+m[0];
+// Looks for a PROPERTY named "0" on the Map object, not an entry
+// Not found → undefined
+
+[...m][0];
+// [...m] = [ [1, "one"], [0, "zero"] ]
+// POSITION 0 → [1, "one"]
+
+
+: in m[0], you are "trying to get an index", but JavaScript sees it as a normal property lookup. That is why it gives undefined and not an error.
+
+
+
+
+const m = new Map([["x", 1], ["y", 2]]);
+m.set("x", 5);
+m[0] = "hello";
+
+console.log(m[0]);         // ?
+console.log(m.get(0));     // ?
+console.log(m.size);       // ?
+console.log([...m][0][1]); // ?
+
+
+
+const m = new Map([["x", 1], ["y", 2]]);
+// entries: x → 1, y → 2            size 2
+
+m.set("x", 5);
+// "x" already exists → updated, not added
+// entries: x → 5, y → 2            size 2
+
+m[0] = "hello";
+// saved as a property, entries untouched
+//                                  size 2
+
+m[0];         // property "0" → "hello"
+m.get(0);     // entry with key 0? no → undefined
+m.size;       // counts entries only → 2
+[...m][0][1]; // [["x", 5], ["y", 2]] → ["x", 5] → 5
+
+
+Even with m.set(0, "hello"), the size would be 3, not 4, because m.set("x", 5) only updates an existing key.
+
+
+Yes, you have the right idea. Two details to add: there are two index reads here, and the Map itself isn’t converted. The spread makes a new array and m stays a Map.
+
+const m = new Map([["x", 5], ["y", 2]]);
+
+[...m][0][1];
+// 1. [...m]  → [ ["x", 5], ["y", 2] ]   new array of entries
+// 2. [0]     → ["x", 5]                 first entry (a [key, value] pair)
+// 3. [1]     → 5                        second item of that pair = value
+
+
+[ ["x", 5], ["y", 2] ]
+    │   │
+    │   └── [0][1] → 5     value
+    └────── [0][0] → "x"   key
+So the first bracket picks which entry, and the second picks key (0) or value (1):
+
+
+
+A more readable way
+const [[key, value]] = m; // destructure the first entry
+key;   // "x"
+value; // 5
+
+[...m.values()][0]; // 5, only the first value
+
+If you already know the key, skip all this and use m.get("x"). Use the spread only when you need a position.
+
+
+
+The Map itself has no index at all. The index belongs to the array made by [...m].
+
+const m = new Map([["x", 5], ["y", 2]]);
+[...m]  =  [ ["x", 5],   ["y", 2] ]
+               ↑            ↑
+            index 0      index 1
+
+Each inner pair also starts at 0:
+
+["x", 5]
+  ↑   ↑
+  0   1
+ key value
+Reading [...m][0][1]
+[...m][0]     // first entry    → ["x", 5]
+[...m][0][1]  // its value      → 5
+
+[...m][1]     // second entry   → ["y", 2]
+[...m][1][1]  // its value      → 2   ← this is the 2 you were thinking of
+
+I think the mix-up came from the [1] at the end. It doesn't mean "entry 1". It means "item 1 inside the entry we already picked", which is the value.
+
+
+
+
+A Map has two separate places
+A Map is also an object, so it can hold normal properties. But its entries live in separate internal storage:
+
+m
+├─ Entries (set / get / has / size / loop)
+│    "x" → 5
+│    "y" → 2
+│
+└─ Object properties (m[0], m.name)
+     "0" → "hello"
+
+
+
+
+
+This is where WeakSet helps: it doesn't keep the object alive.
+
+Common trap: removing duplicate objects
+const users = [
+  { id: 1, name: "Ravi" },
+  { id: 1, name: "Ravi" },
+  { id: 2, name: "Amit" },
+];
+
+[...new Set(users)].length; // 3 ❌ nothing was removed
+
+Use a Map with a unique property as the key:
+
+const unique = [...new Map(users.map(u => [u.id, u])).values()];
+// [{ id: 1, name: "Ravi" }, { id: 2, name: "Amit" }] ✅
+
+This works because id is a primitive, so both 1s are the same key. If duplicates differ, the last one is kept.
+
+
+A Set can store objects, but it compares them by reference. Adding the same object twice keeps one entry, while two objects with identical contents are both stored. To remove duplicates by a property, I use a Map keyed by that property."
+
+
+
+
+does a Map have a prototype?
+
+Yes, it does. The chain is:
+
+
+const o = {};
+const m = new Map();
+
+console.log("toString" in o);     // ?
+console.log(m.has("toString"));   // ?
+
+
+o[1] = "a"; o["1"] = "b";
+m.set(1, "a"); m.set("1", "b");
+
+console.log(Object.keys(o).length); // ?
+console.log(m.size);                // ?
+
+
+
+m ──► Map.prototype ──► Object.prototype ──► null
+      (get, set, has)    (toString)
+
+
+That is where m.set and m.get come from. But m.has() checks only the entries and never looks for keys on the prototype chain:
+
+m.has("toString"); // false, no such entry
+"toString" in m;   // true, found through the prototype chain
+
+So the difference is not whether a prototype exists, but where each one looks.
+
+
+
+
+why is the object's length 1?
+
+Object keys become strings, so 1 and "1" are the same key:
+
+o[1] = "a";   // key "1" → "a"
+o["1"] = "b"; // key "1" again → overwritten with "b"
+
+Object.keys(o); // ["1"] → length 1
+o[1];           // "b"
+
+Map doesn't convert keys, so the types keep them apart:
+
+m.set(1, "a");   // key 1 (number)
+m.set("1", "b"); // key "1" (string)
+m.size;          // 2
+
+This is the same reason obj[u1] and obj[u2] overwrote each other earlier: both became the same string.
+
+
+"in checks an object's own properties and its prototype chain, so "toString" in {} is true. A Map also has a prototype, but has only checks its entries. Objects convert 1 and "1" to the same string key, while a Map keeps them separate."
+
+
+
+
+a Set has a prototype chain too, just like a Map. Every Set is an object, and its methods come from Set.prototype.
+
+s ──► Set.prototype ──► Object.prototype ──► null
+      add, has, delete   toString,
+      size, forEach      hasOwnProperty
+const s = new Set([1, 2]);
+
+Object.getPrototypeOf(s) === Set.prototype;                // true
+Object.getPrototypeOf(Set.prototype) === Object.prototype; // true
+
+s instanceof Set;    // true
+s instanceof Object; // true
+
+
+
+Values and methods are in different places
+The values you add are not on the prototype chain. They live in the Set’s own internal storage:
+
+s.has(1);     // true, 1 is a stored value
+s.has("add"); // false, `has` checks only stored values
+
+"add" in s;   // true, `in` checks properties and the prototype chain
+1 in s;       // false, 1 is a value, not a property
+
+
+
+A Set instance inherits methods like add and has from Set.prototype, which inherits from Object.prototype. The stored values are kept internally, so has checks the values, while in checks properties along the prototype chain.
+
+
+
+Both are objects, so both have a prototype chain:
+
+wm ──► WeakMap.prototype ──► Object.prototype ──► null
+       get, set, has, delete   toString
+
+ws ──► WeakSet.prototype ──► Object.prototype ──► null
+       add, has, delete        toString
+const wm = new WeakMap();
+const ws = new WeakSet();
+
+Object.getPrototypeOf(wm) === WeakMap.prototype; // true
+Object.getPrototypeOf(ws) === WeakSet.prototype; // true
+
+"toString" in wm; // true, from Object.prototype
+
+
+They don’t inherit from Map and Set
+The names suggest it, but WeakMap is not a child of Map:
+
+wm instanceof WeakMap; // true
+wm instanceof Object;  // true
+wm instanceof Map;     // false ❌
+ws instanceof Set;     // false ❌
+
+
+Map.prototype does have forEach, but it isn't on this chain, so JavaScript never looks there.
+
+
+
+Yes. WeakMap and WeakSet instances inherit from their own prototypes, and then from Object.prototype. They don't inherit from Map or Set, which is why methods like forEach aren't available on them
+
+
+
+Iska matlab: forEach Map.prototype aur Set.prototype par rakha hua hai.
+
+
+WeakMap aur WeakSet ki chain mein yeh dono prototypes aate hi nahi, isliye unhe forEach nahi milta.
+
+
+
+m  ──► Map.prototype      ──► Object.prototype ──► null
+       forEach ✅
+
+wm ──► WeakMap.prototype  ──► Object.prototype ──► null
+       forEach ❌             forEach ❌
+Inherit na karne ka matlab: naam mein “Map” hone se WeakMap, Map ka child nahi ban jaata. Dono alag-alag classes hain.
+
+const m = new Map();
+const wm = new WeakMap();
+
+typeof m.forEach; // "function", Map.prototype par mila
+wm.forEach;       // undefined, poori chain mein nahi mila
+wm.forEach(() => {}); // ❌ TypeError, undefined ko call kiya
+
+
+
+get aur set phir kaise chalte hain?
+WeakMap.prototype par uske apne get, set, has, delete hain. Naam same hain, par functions alag hain:
+
+WeakMap.prototype.get === Map.prototype.get; // false
+
+
+
+"forEach is defined on Map.prototype and Set.prototype. WeakMap and WeakSet have separate prototypes that don't include it, so reading it gives undefined. It was left out by design, because entries can be garbage collected at any time, which would make iteration unpredictable."
+
+
+
+
+
+
+
+
+
+
+
+// ─────────────────────────────────────────────────────────────
+// STEP 1: create an empty WeakMap
+// ─────────────────────────────────────────────────────────────
+const wm = new WeakMap();
+// wm is an object. Its prototype chain is:
+//
+//   wm → WeakMap.prototype → Object.prototype → null
+//        { get, set,         { toString,
+//          has, delete }       hasOwnProperty, ... }
+
+
+// ─────────────────────────────────────────────────────────────
+// LINE 1
+// ─────────────────────────────────────────────────────────────
+console.log(typeof wm.get);
+// Is get on wm itself?           No
+// Is it on WeakMap.prototype?    YES → it's a function
+// There's no () after get, so it isn't called. We only check its type.
+// Output: function
+
+
+// ─────────────────────────────────────────────────────────────
+// LINE 2
+// ─────────────────────────────────────────────────────────────
+console.log(typeof wm.forEach);
+// Is forEach on wm itself?       No
+// Is it on WeakMap.prototype?    No (a WeakMap can't be looped over)
+// Is it on Object.prototype?     No
+// Reached null → wm.forEach is undefined
+// Output: undefined   (no error, because we only READ it)
+
+
+// ─────────────────────────────────────────────────────────────
+// LINE 3
+// ─────────────────────────────────────────────────────────────
+console.log(typeof wm.toString);
+// Is toString on wm itself?      No
+// Is it on WeakMap.prototype?    No
+// Is it on Object.prototype?     YES → it's a function
+// Output: function
+
+
+// ─────────────────────────────────────────────────────────────
+// LINE 4
+// ─────────────────────────────────────────────────────────────
+console.log(wm instanceof Map);
+// instanceof asks: "Is Map.prototype anywhere in wm's prototype chain?"
+//   WeakMap.prototype → is it Map.prototype?  No
+//   Object.prototype  → is it Map.prototype?  No
+//   null              → stop
+// Output: false
+
+
+
+
+
+
+
+
+
+
+
+forEach Object.prototype par nahi hota. Bas yahi confusion hai. toString wahan hota hai, forEach nahi.
+
+forEach alag-alag jagah par alag se bana hua hai:
+
+Method	Kahan hota hai
+toString, hasOwnProperty, valueOf	Object.prototype → har normal object ko milta hai
+forEach	Array.prototype, Map.prototype, Set.prototype → sirf inhi ko milta hai
+
+
+const user = { name: 'Asha' };
+
+console.log(typeof user.toString);   // function   (Object.prototype se mila)
+console.log(typeof user.forEach);    // undefined  (Object.prototype par hai hi nahi)
+
+user.forEach(() => {});              // TypeError: user.forEach is not a function
+
+
+
+Agar forEach Object.prototype par hota, toh ye normal object par bhi chalta. Isiliye object par loop karne ke liye Object.keys(user).forEach(...) likhte hain: Object.keys ek array deta hai, aur array ke paas forEach hota hai.
+
+Array mein forEach kaise milta hai
+arr → Array.prototype { forEach ✅, map, push } → Object.prototype { toString } → null
+      ↑ yahin mil gaya, aage jaane ki zaroorat nahi
+
+
+
+      wm ki chain mein Array.prototype ya Map.prototype aata hi nahi, isliye unka forEach use nahi mil sakta.
+
+Interview answer (English mein)
+
+"forEach isn't on Object.prototype. It's defined separately on Array.prototype, Map.prototype and Set.prototype. A WeakMap's prototype chain only has WeakMap.prototype and Object.prototype, so forEach isn't found and the result is undefined. toString is on Object.prototype, so it is found.
+
+
+const obj = { a: 1 };
+const arr = [1, 2];
+
+console.log(typeof obj.map);              // line 1
+console.log(typeof arr.map);              // line 2
+console.log(typeof arr.hasOwnProperty);   // line 3
+
+
+undefined
+function
+function
+
+
+
+Array.prototype doesn't have hasOwnProperty, and Object.prototype does. The missing step is that Object.prototype is also in the array's chain, so JavaScript keeps going and finds it there:
+
+arr  →  Array.prototype  →  Object.prototype  →  null
+        hasOwnProperty?     hasOwnProperty?
+        ❌ keep going        ✅ found → function
+
+You only get undefined when the search reaches null, not when the first prototype doesn't have it.
+
+
+
+
+{}	Object.prototype → null
+[]	Array.prototype → Object.prototype → null
+function () {}	Function.prototype → Object.prototype → null
+new Map()	Map.prototype → Object.prototype → null
+new WeakMap()	WeakMap.prototype → Object.prototype → null
+
+They all end with Object.prototype, so toString and hasOwnProperty work on all of them. It only goes one way, though: arrays get methods from Object.prototype, but plain objects don't get methods from Array.prototype. That's why line 1 is undefined.
+
+A small wording fix: map is a method on Array.prototype. "Map prototype" sounds like Map.prototype, which belongs to the Map collection.
+
+
+
+
+
+
+
+const arr = [1, 2];
+
+console.log(arr instanceof Array);    // line 1
+console.log(arr instanceof Object);   // line 2
+console.log(arr instanceof Map);      // line 3
+console.log(arr.push === [].push);    // line 4
+
+true
+true
+false
+true
+
+
+Line 3: Map.prototype isn't in the array's chain. Arrays and maps both inherit from Object.prototype, but not from each other, like two children of the same parent.
+Line 4: you had the right idea. [] creates a new array, not a new prototype. Neither array has its own push, so both find the same function on Array.prototype. The same reference gives true.
+
+
+An array's prototype chain is Array.prototype, then Object.prototype, so instanceof is true for both and false for Map. push lives
+```
+
+
 ### 123. What problem does Map solve?
 
 [↑ Back to top](#table-of-contents)
@@ -10881,87 +13261,80 @@ const user = { name: "Priti" };
 map.set(user, "Developer");
 
 console.log(map.get(user));//Developer
+
+
+
+Map solves the problems you hit when a plain object is used as a dictionary, meaning a collection of key-value pairs where keys are added and removed as the program runs.
+
+Problem 1: Object keys become strings
+const obj = {};
+obj[{ id: 1 }] = "Ravi";
+obj[{ id: 2 }] = "Amit";
+Object.keys(obj); // ["[object Object]"], one key, "Ravi" is lost ❌
+Map: keys can be any type and are never converted.
+
+const u1 = { id: 1 }, u2 = { id: 2 };
+const m = new Map([[u1, "Ravi"], [u2, "Amit"]]);
+m.get(u1); // "Ravi" ✅
+Problem 2: Inherited keys get in the way
+const obj = {};
+obj["toString"]; // a function, though you never added it ❌
+This matters when keys come from users, for example when counting words and someone types “constructor”.
+
+Map: contains only what you put in.
+
+new Map().get("toString"); // undefined ✅
+Problem 3: Number keys lose their order
+Object.keys({ 205: "Bag", 101: "Pen" });         // ["101", "205"] ❌
+[...new Map([[205, "Bag"], [101, "Pen"]]).keys()]; // [205, 101] ✅
+
+
+Problem 4: No direct size or loop
+Need	Object	Map
+Count	Object.keys(obj).length	m.size
+Loop	Object.entries(obj) first	for (const [k, v] of m)
+Remove all	Delete each key, or make a new object	m.clear()
+Problem 5: Frequent adding and deleting
+
+Map is designed for this and usually performs better with many changing keys. For small data, you won't notice a difference.
+
+Real example: counting words safely
+const count = new Map();
+for (const w of ["js", "constructor", "js"]) {
+  count.set(w, (count.get(w) ?? 0) + 1);
+}
+// Map { "js" → 2, "constructor" → 1 }
+
+With {}, count["constructor"] would start as an inherited function, and the count would be wrong.
+
+When is an object still better?
+Fixed, known fields: { name: "Ravi", age: 30 }
+Data you send as JSON
+
+
+"Map solves the problems of using objects as dictionaries. Objects turn keys into strings, inherit keys from the prototype, reorder integer-like keys, and have no built-in size. Map allows any key type, has no inherited keys, keeps insertion order, and gives me size and direct iteration."
 ```
 
-### 124. Map() Data Structure
-
-[↑ Back to top](#table-of-contents)
-Map is a built-in JavaScript data structure used to store key-value pairs.    Unlike regular objects, Map allows keys of any data type and provides methods such as set, get, has, delete, and clear. It is commonly used for frequency counting, caching, lookup tables, and DSA problems such as Two Sum."
-```JS
-// map accept any value as key 
-const map = new Map();
-
-map.set("name", "Priti");
-map.set(10, "number");
-map.set(true, "boolean");
-map.set(null, "null");
-map.set({}, "object");
-
-
-// Map keys can be ANY type.
-map.set("name", "Priti");
-map.set("age", 25);
-
-map.set(100, "Hundred");
-map.set(true, "Boolean");
-
-const objKey = { id: 1 };
-
-map.set(objKey, "Object Key");
-
-console.log(map.get(objKey)); // Object Key
-console.log(map.get("name")); // Priti
-console.log(map.get("age"));  // 25
-has()   // Checks whether a key exists.
-console.log(map.has("name"));
-// true
-
-console.log(map.has("city"));
-// false
-map.delete("age");//Removes a key-value pair.
-console.log(map.size);//Returns the number of entries.
-map.clear();//Removes everything.
-
-                                      Key        Value
-                                      ↓           ↓
-                                      "name"  →  "Priti"
-                                      "age"   →  25
-
-const users = new Map();
-
-users.set("user1", "Priti");
-users.set("user2", "Rahul");
-
-for (const [key, value] of users) {
-  console.log(key, value);
-}
 
 
 
-const metadata = new WeakMap();
-
-const button = document.querySelector("#button");
-
-metadata.set(button, {
-  clicks: 0,
-  createdAt: Date.now()
-});
-
-Now:
-
-console.log(metadata.get(button));
-// could gives 
-{
-  clicks: 0,
-  createdAt: 123456789
-}
-```
 
 ### 125. What does "Strong Reference" mean?
 
 [↑ Back to top](#table-of-contents)
 
+
+A strong reference is a normal reference that keeps an object alive in memory. As long as your running code can reach an object through strong references, the garbage collector can't remove it.
+
+Almost every reference you write is strong: variables, array items, object properties, and Map and Set entries.
+
 ```js
+
+A strong reference is a normal reference that keeps an object alive in memory. As long as your running code can reach an object through strong references, the garbage collector can't remove it.
+
+Almost every reference you write is strong: variables, array items, object properties, and Map and Set entries.
+
+
 const map = new Map();
 
 let user = {
@@ -11023,148 +13396,163 @@ user=null;
 // Can remove it
 
 // The WeakMap entry effectively disappears along with the key.
-```
 
 
-### 126. Map vs Object
-
-[↑ Back to top](#table-of-contents)
-Both Map and Object can store key-value pairs, but Map is specifically designed as a key-value collection, while Object is primarily used to represent structured data.
-A Map can use any value as a key:
-
-```javascript
-const cart = new Map();
-
-cart.set(101, {
-  name: "Laptop",
-  quantity: 1,
-  price: 50000
-});
-
-cart.set(102, {
-  name: "Mouse",
-  quantity: 2,
-  price: 1000
-});
-console.log(cart)
-const product = cart.get(101);
-
-console.log(product);
-// cart.set(101, updatedProduct);
-cart.get(101);
-cart.delete(101);
-cart.has(101);
-cart.size   // size is a property, not a method (cart.size() → TypeError)
-cart.clear()
-// Map(2) {
-//   101 => { name: 'Laptop', quantity: 1, price: 50000 },
-//   102 => { name: 'Mouse', quantity: 2, price: 1000 }
-// }
+let user = { name: "Ravi" }; // strong reference
+user = null;                 // gone → the object can be collected
 
 
-const products = [
-  "Laptop",
-  "Phone",
-  "Laptop",
-  "Mouse",
-  "Phone",
-  "Laptop"
-];
-const frequency = new Map();
-for (const product of products) {
-  frequency.set(
-    product,
-    (frequency.get(product) || 0) + 1
-  );
-}
 
-console.log(frequency);
+More than one strong reference
+let a = { name: "Ravi" };
+let b = a;  // second strong reference to the same object
 
-// A Map can use any value as a key:
-const map = new Map();
-const objKey = { id: 1 };
-map.set(objKey, "User Data");
+a = null;
+b.name;     // "Ravi", still alive because of b
 
-console.log(map.get(objKey)); //User Data
+b = null;   // none left → can be collected
+a ──✗
+b ─────► { name: "Ravi" }   one strong reference is enough to keep it
+
+Setting a = null doesn't delete the object. It only removes one reference to it.
 
 
-```
+Strong vs weak
+let u1 = { id: 1 };
+const m = new Map([[u1, "data"]]);
+u1 = null; // object stays, the Map still holds it strongly
 
-### 127. Set
-
-[↑ Back to top](#table-of-contents)
-Set is a built-in JavaScript collection that stores unique values. It is useful when we need uniqueness, such as removing duplicate IDs, checking whether a value already exists, or tracking unique users. Common methods are add(), has(), delete(), and clear()."
-```javascript
-const productIds = [
-  101,
-  102,
-  101,
-  103,
-  102,
-  104
-];
-const uniqueProductIds = [...new Set(productIds)];
-console.log(uniqueProductIds);
-// Example 2
-const loggedInUsers = new Set();
-
-loggedInUsers.add(101);
-loggedInUsers.add(102);
-loggedInUsers.add(103);
-
-console.log(loggedInUsers.has(102));
-// true
-
-console.log(loggedInUsers.has(999));
-// false
-loggedInUsers.delete(102);
-
-console.log(loggedInUsers.has(102));
-// false
+let u2 = { id: 2 };
+const wm = new WeakMap([[u2, "data"]]);
+u2 = null; // object can be collected, a weak reference doesn't count
 
 
-// set can store any type of values 
-const set = new Set();
+“Reachable” is what matters
+Two objects can point to each other and still be collected if nothing else reaches them:
 
-set.add(10);            // number
-set.add("hello");       // string
-set.add(true);          // boolean
-set.add(null);          // null
-set.add(undefined);     // undefined
-
-const obj = {};
-set.add(obj);           // object
-
-const fn = () => {};
-set.add(fn);            // function
+let x = {}, y = {};
+x.friend = y;
+y.friend = x;
+x = y = null; // both can be collected
 
 
-// Set is Iterable
-const set = new Set([10, 20, 30]);
+"A strong reference is a normal reference that prevents an object from being garbage collected while it's reachable. Map and Set hold their contents strongly, while WeakMap keys and WeakSet values are held weakly, so they don't keep objects alive."
 
-for (const value of set) {
-  console.log(value);
-}
-//10
-//20
-//30
-// can also do this like 
-const iterator = set.values();
 
-console.log(iterator.next());
-console.log(iterator.next());
-console.log(iterator.next());
-console.log(iterator.next());
+let a = { name: "A" };  // a ──► A
+let b = { name: "B" };  // b ──► B
+let c = { name: "C" };  // c ──► C
 
-// { value: 10, done: false }
-// { value: 20, done: false }
-// { value: 30, done: false }
-// { value: undefined, done: true }
-```
+const list = [a];       // list[0] ──► A   strong
+const wm = new WeakMap([[b, 1], [c, 2]]);
+                        // wm ╌╌► B, wm ╌╌► C   weak, doesn't count
+const copy = c;         // copy ──► C      strong
 
-### 128. What is the difference between Set and WeakSet?
+a = null;  // A still held by list[0]
+b = null;  // B has no strong reference left
+c = null;  // C still held by copy
 
-[↑ Back to top](#table-of-contents)
+
+
+
+
+
+
+
+Which objects can be garbage collected: X, Y or Z?
+
+let x = { name: "X" };
+let y = { name: "Y" };
+let z = { name: "Z" };
+
+const m = new Map([["key", x]]);
+const ws = new WeakSet([y]);
+const box = { item: z };
+
+x = null;
+y = null;
+z = null;
+box.item = null;
+
+Hint: read the last line carefully. Also, x is a value in the Map, so does the Map hold values strongly too?
+
+Yes. A Map holds both its keys and its values strongly. That is why X stays in memory after x = null.
+Yes. A Map holds both its keys and its values strongly. That is why X stays in memory after x = null.
+
+let x = { name: "X" };
+const m = new Map([["key", x]]); // X is the VALUE here
+
+x = null;
+m.get("key").name; // "X", the Map still holds it
+x ──✗
+m ──► "key" → X     strong, so X stays
+
+It works the same way when the object is the key:
+
+let k = { id: 1 };
+const m2 = new Map([[k, "data"]]); // object is the KEY
+k = null;
+[...m2.keys()][0].id; // 1, still there
+
+To release X, remove the entry: m.delete("key") or m.clear().
+
+
+let x = { name: "X" };  // object X bana,  x ──► X
+let y = { name: "Y" };  // object Y bana,  y ──► Y
+let z = { name: "Z" };  // object Z bana,  z ──► Z
+
+const m = new Map([["key", x]]);
+// key = "key" (string), value = X ka reference
+// Map apni value ko STRONG pakadta hai
+// X ke strong references: x, Map  → 2
+
+const ws = new WeakSet([y]);
+// WeakSet Y ko WEAK pakadta hai, isliye ginti mein nahi aata
+// Y ke strong references: y       → 1
+
+const box = { item: z };
+// box.item mein Z ka reference copy hua (strong)
+// Z ke strong references: z, box.item → 2
+
+x = null;
+// sirf x wala arrow hata, Map abhi bhi pakde hue hai
+// X: Map            → 1 bacha → zinda ✅
+
+y = null;
+// Y ka akela strong arrow hat gaya, WeakSet count nahi hota
+// Y: koi nahi       → 0 bacha → collect ho sakta hai 🗑️
+
+z = null;
+// z wala arrow hata, box.item abhi bhi pakde hue hai
+// Z: box.item       → 1 bacha → abhi zinda ✅
+
+box.item = null;
+// Z ka aakhri arrow bhi hat gaya
+// Z: koi nahi       → 0 bacha → collect ho sakta hai 🗑️
+// Dhyaan do: box object khud zinda hai, ab woh { item: null } hai
+
+
+The tricky one: WeakMap values
+
+Only the key is weak. While the key is alive, the value stays too:
+
+const key = {};
+let val = { name: "V" };
+const wm = new WeakMap([[key, val]]);
+
+val = null;
+wm.get(key).name; // "V", still there because key is alive
+
+Once key can no longer be reached, the whole entry can go, and V can be collected if nothing else points to it.
+
+Interview one-liner
+
+"A Map holds both keys and values strongly, so objects stay in memory until the entry is deleted or the Map itself is unreachable. A WeakMap holds only its keys weakly, and each value is kept alive as long as its key is."
+
+
+. What is the difference between Set and WeakSet?
+
+
 Set is a collection of unique values and can contain both primitive values and objects. It is iterable, has a size property, and strongly references its objects.
 
 WeakSet is designed to store objects only. It holds those objects weakly, so if an object has no other strong references, it can become eligible for garbage collection. WeakSet is not iterable and doesn't have a size property.
@@ -11173,7 +13561,7 @@ WeakSet is useful when we want to track objects, such as tracking which objects 
 
 WeakSet is a special collection that stores objects only.
 
-```js
+js
 
 // The object identity trap 
 const weakSet = new WeakSet();
@@ -11215,17 +13603,15 @@ weakSet.add(user);
 // weakSet.add(10);// invalid
 
 console.log(weakSet.has(user));
-```
 
-### 129. What is the difference between Map and WeakMap?
+What is the difference between Map and WeakMap?
 
-[↑ Back to top](#table-of-contents)
 Map can use any JavaScript value as a key, including primitives and objects. It is iterable, provides a size property, and maintains strong references to its object keys. Therefore, if a key is stored in a Map, that Map can prevent the key object from being garbage collected.
 
 WeakMap only accepts objects as keys. It does not support iteration or size, and its references to keys are weak. If an object has no other strong references, it becomes eligible for garbage collection even if it is a key in a WeakMap.
 
 WeakMap is therefore useful for object-associated metadata, DOM node metadata, caches, and private data where we don't want the storage mechanism to keep objects alive.
-```js
+
 const weakMap = new WeakMap();
 
 const user = {};
@@ -11739,6 +14125,86 @@ const greet = (name) => {
   console.log(`Hello ${name}`);
 };
 greet("Priti");
+
+The 3 main ways
+// 1. Function declaration
+function add(a, b) {
+  return a + b;
+}
+
+// 2. Function expression
+const add2 = function (a, b) {
+  return a + b;
+};
+
+// 3. Arrow function (ES6)
+const add3 = (a, b) => a + b;
+
+
+
+Other forms
+// 4. Method in an object or class
+const user = {
+  greet() { return 'Hi'; }
+};
+
+// 5. Async function: returns a promise
+async function load() {
+  return 'data';
+}
+
+// 6. Generator function: can pause at each yield
+function* ids() {
+  yield 1;
+  yield 2;
+}
+
+// 7. Function constructor: avoid it, since it runs code from a string
+const add4 = new Function('a', 'b', 'return a + b');
+
+
+
+1. Hoisting: can you call it early?
+one();    // ✅ works
+two();    // ❌ ReferenceError: Cannot access 'two' before initialization
+three();  // ❌ same error (if two() didn't stop the code first)
+
+function one() {}                // declaration: fully hoisted
+const two = function () {};      // expression: const, so it's in the TDZ
+const three = () => {};          // arrow: const, so it's in the TDZ
+
+Here the arrow behaves like an expression, because it is one.
+
+2. this: who decides its value?
+const user = {
+  name: 'Asha',
+  normal: function () { return this.name; },
+  arrow: () => this?.name
+};
+
+user.normal();   // 'Asha': this is user, the object left of the dot
+user.arrow();    // not 'Asha': the arrow uses the this from outside user
+
+Declarations and expressions get this from how they're called. Arrows take it from where they're written.
+
+3. arguments
+function normal() { return arguments.length; }
+normal(1, 2, 3);   // 3
+
+const arrow = (...args) => args.length;   // an arrow has no arguments, so use ...args
+arrow(1, 2, 3);    // 3
+4. new: can it create objects?
+function Person(name) { this.name = name; }
+new Person('Asha');   // ✅ { name: 'Asha' }
+
+const PersonArrow = (name) => { this.name = name; };
+new PersonArrow('Asha');   // ❌ TypeError: PersonArrow is not a constructor
+
+An arrow has no this of its own and no prototype, so new can't use it. That's also the answer to my last quick check: it throws a TypeError, and console.log never runs.
+
+
+
+The three main ways are function declarations, function expressions and arrow functions. Declarations are fully hoisted. Expressions and arrows follow the rules of their variable. Arrow functions also have no this or arguments of their own, and can't be used with new. There are also methods, async functions and generator functions."
 ```
 
 
@@ -11747,19 +14213,134 @@ greet("Priti");
 ## DOM
 
 ### 144. DOM
+What is the DOM?
 
-[↑ Back to top](#table-of-contents)
-he DOM (Document Object Model) is a tree-like, in-memory object representation of the HTML document, built by the browser's parser. JavaScript reads/modifies this object model — not the original HTML file.
+DOM stands for Document Object Model. When the browser loads a page, it reads the HTML and builds a tree of objects in memory. JavaScript uses that tree to read and change the page.
+```js
+<body>
+  <h1>Hello</h1>
+  <p>Welcome</p>
+</body>
+document
+  └── html
+       ├── head
+       └── body
+            ├── h1 ── "Hello"
+            └── p  ── "Welcome"
+document.querySelector('h1').textContent = 'Namaste';   // the page changes immediately
 
 
-### 145. What is the DOM, and how is the DOM represented internally?
 
-[↑ Back to top](#table-of-contents)
+1. HTML and the DOM aren't the same. HTML is the text you write. The DOM is the live object tree the browser builds from it. When JavaScript changes the DOM, your HTML file doesn't change.
+
+2. The DOM isn't part of JavaScript. The browser provides it. That's why document doesn't exist in Node: ReferenceError: document is not defined.
+
+3. Everything in the tree is a node, but not every node is an element.
+Matlab: DOM tree mein har cheez node hai: tag, text, comment, sab. Par element sirf woh nodes hain jo HTML tags se bante hain, jaise <div> ya <p>.
+
+
+
+<p id="box">Hello <b>Ravi</b><!-- note --></p>
+<p>                  → element node
+ ├─ "Hello "         → text node      (element nahi)
+ ├─ <b>              → element node
+ │   └─ "Ravi"       → text node      (element nahi)
+ └─ <!-- note -->    → comment node   (element nahi)
+
+
+ const p = document.getElementById("box");
+
+p.childNodes.length; // 3 → "Hello ", <b>, comment
+p.children.length;   // 1 → sirf <b>
+
+p.firstChild;        // "Hello " text node
+p.firstElementChild; // <b>
+Saare nodes	Sirf elements
+childNodes	children
+firstChild	firstElementChild
+nextSibling	nextElementSibling
+parentNode	parentElement
+Common trap: space aur nayi line bhi text node hai
+<ul id="list">
+  <li>A</li>
+  <li>B</li>
+</ul>
+list.children.length;   // 2 → do <li>
+list.childNodes.length; // 5 → space, li, space, li, space
+list.firstChild;        // whitespace wala text node, <li> nahi!
+Isliye aam taur par children aur firstElementChild use karna safe hai.
+
+
+
+Prototype chain se bhi yahi dikhta hai
+<p>:   HTMLParagraphElement → HTMLElement → Element → Node
+text:  Text → CharacterData → Node      (beech mein Element nahi)
+
+Isliye text node par classList ya querySelector nahi milta. Woh Element ke features hain.
+```
+### how is the DOM represented internally?
+```js
+The DOM is represented as a tree of linked node objects in memory. In browsers like Chrome, those nodes are C++ objects inside the browser engine, and JavaScript gets small wrapper objects that point to them.
+
+The DOM standard defines only the tree and its behaviour. The memory layout is up to each browser, so the details below describe Chrome's engine, Blink, in simplified form.
+
+
+1. Nodes linked by pointers
+<ul><li>A</li><li>B</li></ul>
+            <ul>
+   firstChild │ lastChild
+      ┌───────┴───────┐
+      ▼               ▼
+    <li> ◄─────────► <li>     nextSibling / previousSibling
+      │               │
+     "A"             "B"      text nodes
+
+Roughly, each node stores:
+
+{
+  parent, firstChild, lastChild,  // links up and down
+  previousSibling, nextSibling,   // links sideways
+  tagName, attributes             // elements only
+}
+
+The children form a linked list, not an array. So inserting a node mostly means changing a few pointers.
+
+
+2. JavaScript sees a wrapper
+JavaScript (V8)               Browser engine (Blink)
+el ──► wrapper object  ─────► C++ element node
+       HTMLLIElement          (the real data)
+const a = document.querySelector("li");
+const b = document.querySelector("li");
+a === b; // true, the same node gives the same wrapper
+The wrapper is a normal JavaScript object, so it has a prototype chain:
+
+li → HTMLLIElement → HTMLElement → Element → Node → EventTarget → Object
+
+
+
+3. How is it built?
+HTML bytes → characters → tokens → nodes → DOM tree
+             <li>A</li>   start tag, text, end tag
+
+The parser keeps a stack of open elements: a start tag pushes, an end tag pops, and each new node is attached to the element on top.
+
+
+Why does it matter?
+Touching the DOM can trigger style, layout and paint, which usually cost more than the JavaScript itself. So batch your changes.
+React's virtual DOM is a tree of plain JavaScript objects. React compares the old and new trees, then updates only the real nodes that changed.
+A variable that still points to a removed element keeps it in memory. This is a detached DOM node leak, and WeakMap helps avoid it when storing element data.
+Interview one-liner
+
+"The DOM is a tree of node objects linked by parent, child and sibling pointers. In browsers the real nodes live in the engine, usually as C++ objects, and JavaScript accesses them through wrapper objects. The parser builds the tree from HTML tokens, and it's combined with the CSSOM to create the render tree."
+
+
+
+```
 The DOM, or Document Object Model, is a programming interface created by the browser from an HTML document. The browser parses the HTML and represents it as a hierarchical tree of nodes. The document object is the root, HTML elements become Element nodes, and text and comments are represented as separate nodes. JavaScript can traverse this tree using relationships such as parentElement, children, and nextElementSibling, and can manipulate the nodes using APIs such as createElement, appendChild, remove, and textContent. Events also use this tree structure for propagation through capturing and bubbling.
 
-### 146. What is DOM?
 
-[↑ Back to top](#table-of-contents)
+
 
 ## Definition
 
@@ -11859,70 +14440,212 @@ Document
 ------------------------------------------------------------------------
 
 
+
+
 ### 148. What is the difference between querySelectorAll() and getElementsByClassName()?
 
 [↑ Back to top](#table-of-contents)
-
 querySelectorAll() accepts a CSS selector and returns a static NodeList containing all matching elements. getElementsByClassName() accepts class names and returns a live HTMLCollection. The important difference is that a static NodeList doesn't automatically reflect later DOM changes, while a live HTMLCollection does.
 
 ```js
+
+Sabse bada fark static vs live ka hai:
+
+querySelectorAll() ek photo jaisa hai: us waqt jo elements the, list wahi rehti hai.
+getElementsByClassName() live CCTV jaisa hai: DOM badalte hi list khud update ho jaati hai.
+
+
+
+<ul id="list">
+  <li class="item">A</li>
+  <li class="item">B</li>
+</ul>
+
+const photo = document.querySelectorAll(".item");
+const cctv = document.getElementsByClassName("item");
+// dono mein abhi 2 items
+
+const li = document.createElement("li");
+li.className = "item";
+document.getElementById("list").append(li); // teesra item joda
+
+photo.length; // 2, purani list
+cctv.length;  // 3, khud update ho gayi
+
+Dhyaan do: sirf list purani hai. Uske andar ke elements asli hain, to photo[0].textContent = "X" page par dikhega.
+
+
+map chahiye to pehle array banao: [...photo].map(el => el.textContent).
+
+
+Live collection ka trap
+const items = document.getElementsByClassName("item"); // A, B, C
+
+for (let i = 0; i < items.length; i++) {
+  items[i].classList.remove("item");
+}
+i = 0 → list [A, B, C] → A ki class hati → list ab [B, C]
+i = 1 → items[1] = C   → C ki class hati → list ab [B]
+i = 2 → 2 < 1 false    → loop khatam
+
+B chhoot gaya ❌
+
+Fix: static list par loop chalao:
+
+document.querySelectorAll(".item").forEach(el => el.classList.remove("item")); // ✅
+Dot ka trap
+document.getElementsByClassName(".item"); // ❌ khaali, yahan dot nahi lagta
+document.querySelectorAll("item");        // ❌ <item> naam ka TAG dhoondta hai
+Kaunsa use karein?
+
+Aam taur par querySelectorAll: har CSS selector chalta hai, forEach milta hai, aur loop mein list achanak nahi badalti.
+
+
+"querySelectorAll takes any CSS selector and returns a static NodeList. getElementsByClassName takes class names and returns a live HTMLCollection that updates with the DOM. I usually prefer querySelectorAll, because a live collection can skip elements if I change it while looping.
+
+
+
+Live ka matlab: list DOM se judi rehti hai, to DOM badalte hi list bhi badal jaati hai.
+Static ka matlab: list ek baar banti hai aur phir waisi hi rehti hai, chahe DOM badal jaaye.
+
+“Collection” aur “NodeList” dono ka matlab hai DOM nodes ki array jaisi list (asli array nahi).
+
+Ek hi element hatakar dekho
+Page par do <p class="note"> hain, A aur B:
+
+const live = document.getElementsByClassName("note");  // live
+const fixed = document.querySelectorAll(".note");      // static
+
+live[0].remove(); // A page se hat gaya
+
+live.length;  // 1 → sirf B
+fixed.length; // 2 → A aur B dono
+
+
+DOM:    [B]
+live:   [B]       DOM jaisa hi
+fixed:  [A, B]    purani list, A page par nahi hai par list mein hai
+
+
+Andar kya hota hai?
+Static: browser usi waqt saare match dhoondkar unke references list mein rakh deta hai. Kaam khatam.
+Live: list asal mein ek sawaal yaad rakhti hai: "class note wale elements kaunse hain?" Jab aap live.length ya live[0] padhte ho, jawab abhi ke DOM ke hisaab se milta hai.
+
+Isliye const hone par bhi live badal sakti hai: variable wahi object pakde hue hai, bas uska content naya hai.
+
+
+Trap: “har NodeList static hota hai” galat hai. childNodes bhi NodeList hai, par live hai.
+
+Live ko static kaise banayein?
+const copy = [...live]; // asli array, ab DOM ke saath nahi badlega
+
+"A live collection always reflects the current DOM, so it updates when matching elements are added or removed. A static NodeList is a snapshot taken when the query ran. getElementsByClassName is live, and querySelectorAll is static."
+
+
+
+
 const staticList =
   document.querySelectorAll(".item");
 
 const liveCollection =
   document.getElementsByClassName("item");
-  ```
 
 
-### 149. querySelector vs querySelectorAll
 
-[↑ Back to top](#table-of-contents)
+. querySelector vs querySelectorAll
+
 
 ## Definition
 
 Both methods use **CSS selectors** to find elements.
 
 ### `querySelector()`
+querySelector(): pehla matching element, ya null
+querySelectorAll(): saare matching elements ki static NodeList, ya khaali list
 
 Returns the **first matching element**.
 
-``` js
+ js
 const element = document.querySelector(".card");
 
 console.log(element);
-```
+
 
 HTML:
 
-``` html
+ html
 <div class="card">Card 1</div>
 <div class="card">Card 2</div>
-```
+
 
 Output:
 
-``` text
+ text
 Card 1
-```
+
 
 ### `querySelectorAll()`
 
+querySelector(): pehla matching element, ya null
+querySelectorAll(): saare matching elements ki static NodeList, ya khaali list
+
 Returns **all matching elements** as a static `NodeList`.
 
-``` js
+
+<p class="note">A</p>
+<p class="note">B</p>
+document.querySelector(".note");    // <p>A</p>, sirf pehla
+document.querySelectorAll(".note"); // NodeList [A, B]
+
+
+
+// Ek element
+document.querySelector("#title").textContent = "Hello";
+
+// Saare elements
+document.querySelectorAll(".note").forEach(el => el.classList.add("active"));
+
+// Kisi element ke andar hi dhoondna
+const form = document.querySelector("form");
+form.querySelectorAll("input");
+
+
+Common traps
+
+1. null par property padhna
+
+document.querySelector(".xyz").textContent;  // ❌ TypeError
+document.querySelector(".xyz")?.textContent; // ✅ undefined
+
+2. Poori list par property lagana
+
+document.querySelectorAll(".note").textContent = "Hi"; // ❌ error nahi, par page par kuch nahi badla
+
+Yeh sirf NodeList object par ek property bana deta hai. Loop lagao.
+
+3. if se khaali list check karna
+
+if (document.querySelectorAll(".xyz")) { }        // ❌ hamesha chalega, object truthy hai
+if (document.querySelectorAll(".xyz").length) { } // ✅
+if (document.querySelector(".xyz")) { }           // ✅ null falsy hai
+
+4. Galat selector: querySelector("#1a") SyntaxError deta hai, kyunki CSS id selector number se shuru nahi ho sakta.
+
+
+
 const cards = document.querySelectorAll(".card");
 
 cards.forEach((card) => {
   console.log(card.textContent);
 });
-```
+
 
 Output:
 
-``` text
+text
 Card 1
 Card 2
-```
+
 
 ### Difference
 
@@ -11941,39 +14664,55 @@ Card 2
 
 ------------------------------------------------------------------------
 
-### 150. getElementById
-
-[↑ Back to top](#table-of-contents)
+###  getElementById
 
 ## Definition
 
 `getElementById()` finds an element using its `id`.
 
-``` html
+
+getElementById() page par diye gaye id wala element deta hai. Na mile to null.
+
 <h1 id="title">Hello</h1>
+const el = document.getElementById("title"); // # nahi lagta
+el.textContent = "Hi Ravi";
+
+document.getElementById("xyz"); // null
+
+
+
+Tez kyun? Browser id se element ka ek map jaisa rakhta hai, to aam taur par poora tree nahi ghoomna padta.
+
+
+Common traps
+1. # laga dena
+
+document.getElementById("#title"); // null ❌
+2. Element par call karna
+
+const div = document.querySelector("div");
+div.getElementById("title");  // ❌ TypeError, element par yeh method nahi hai
+div.querySelector("#title");  // ✅
+3. Script element se pehle chal jaana (sabse common)
 
 <script>
-  const title = document.getElementById("title");
-
-  console.log(title);
+  document.getElementById("title"); // null, h1 abhi bana hi nahi
 </script>
-```
+<h1 id="title">Hello</h1>
+Fix: <script src="app.js" defer></script> use karo, ya script ko </body> se pehle rakho.
 
-### Important Point
+4. Ek hi id do baar: id unique honi chahiye. Do hon to pehla element milta hai.
 
-You **do not** use `#` with `getElementById()`.
+5. Spelling: getElementById mein “Element” singular hai aur d chhota. getElementByID likhoge to TypeError.
 
-Correct:
+6. Case-sensitive: "Title" aur "title" alag hain.
 
-``` js
-document.getElementById("title");
-```
+React mein
+React mein DOM element ke liye aam taur par useRef use hota hai. getElementById zyada tar yahan dikhta hai:
 
-Incorrect:
+createRoot(document.getElementById("root")).render(<App />);
 
-``` js
-document.getElementById("#title");
-```
+
 
 ### Interview Answer
 
@@ -11983,15 +14722,55 @@ document.getElementById("#title");
 
 ------------------------------------------------------------------------
 
-### 151. textContent vs innerHTML
+###  textContent vs innerHTML
 
-[↑ Back to top](#table-of-contents)
 
+textContent: element ka sirf text, HTML tags ke bina.
+innerHTML: element ke andar ka poora HTML, tags ke saath.
+
+
+(read)
+<div id="box">Hello <b>Ravi</b></div>
+const box = document.getElementById("box");
+
+box.textContent; // "Hello Ravi"
+box.innerHTML;   // "Hello <b>Ravi</b>"
+Likhna (write)
+box.textContent = "<b>Hi</b>"; // page par: <b>Hi</b>  (tags text ban gaye)
+box.innerHTML = "<b>Hi</b>";   // page par: Hi (bold)  (tags HTML ban gaye)
+
+
+
+
+Sabse zaroori: XSS ka khatra
+
+XSS matlab koi attacker aapke page par apna JavaScript chala de.
+
+const comment = `<img src="x" onerror="alert('hacked')">`; // user ne likha
+
+box.innerHTML = comment;   // ❌ image fail hogi aur code chal jaayega
+box.textContent = comment; // ✅ bas text dikhega
+
+innerHTML se daala gaya <script> tag nahi chalta, par onerror jaisi cheezein chalti hain. Isliye user ka data innerHTML mein mat daalo. HTML dikhana zaroori ho to pehle DOMPurify jaisi library se saaf karo.
+
+
+
+Common traps
+Dono purane children hata dete hain: box.textContent = "Hi" ke baad <b> gayab.
+innerHTML += poora content dobara banata hai, to andar ke elements ke event listeners chale jaate hain. append() ya insertAdjacentHTML() use karo.
+
+
+innerText kya hai?
+
+innerText wahi text deta hai jo screen par dikhta hai. display: none wala hissa chhod deta hai, jabki textContent use bhi deta hai. innerText ko layout check karna padta hai, isliye dheema ho sakta hai.
 ## `textContent`
+
+
+"textContent gets or sets plain text, so tags are shown literally. innerHTML gets or sets markup and parses it as HTML, which can cause XSS with untrusted input. I use textContent by default, and innerHTML only with trusted or sanitized HTML."
 
 Gets or sets **plain text**.
 
-``` html
+ html
 <div id="box"></div>
 
 <script>
@@ -11999,13 +14778,13 @@ Gets or sets **plain text**.
 
   box.textContent = "<h1>Hello</h1>";
 </script>
-```
+
 
 The browser displays:
 
-``` text
+text
 <h1>Hello</h1>
-```
+
 
 It does not interpret the string as HTML.
 
@@ -12013,15 +14792,14 @@ It does not interpret the string as HTML.
 
 Gets or sets HTML markup.
 
-``` js
+ js
 box.innerHTML = "<h1>Hello</h1>";
-```
+
 
 The browser renders:
 
-``` text
+ text
 Hello
-```
 
 ### Important Security Point
 
@@ -12029,15 +14807,15 @@ Avoid putting untrusted user input directly into `innerHTML`.
 
 Potentially dangerous:
 
-``` js
+
 box.innerHTML = userInput;
-```
+
 
 Prefer:
 
-``` js
+
 box.textContent = userInput;
-```
+
 
 ### Interview Answer
 
@@ -12047,25 +14825,24 @@ box.textContent = userInput;
 
 ------------------------------------------------------------------------
 
-### 152. createElement
+### createElement
 
-[↑ Back to top](#table-of-contents)
 
 ## Definition
 
 `document.createElement()` creates a new DOM element in memory.
 
-``` js
+document.createElement() JavaScript se naya HTML element banata hai. Dhyaan do: element sirf memory mein banta hai. Page par tab dikhega jab aap use DOM mein jodoge.
+
+js
 const button = document.createElement("button");
 
 button.textContent = "Click Me";
 
 document.body.append(button);
-```
 
 ### Real Project Example
-
-``` js
+ js
 const card = document.createElement("div");
 const title = document.createElement("h2");
 
@@ -12073,7 +14850,7 @@ title.textContent = "Product";
 card.append(title);
 
 document.body.append(card);
-```
+
 
 ### Interview Answer
 
@@ -12083,11 +14860,26 @@ document.body.append(card);
 
 ------------------------------------------------------------------------
 
-### 153. append vs appendChild
-
-[↑ Back to top](#table-of-contents)
+###  append vs appendChild
 
 Both can insert nodes into the DOM.
+append vs appendChild: append text aur kai items ek saath leta hai, aur undefined return karta hai. appendChild sirf ek node leta hai aur wahi node return karta hai.
+
+array se list
+const users = ["Ravi", "Amit"];
+const ul = document.createElement("ul");
+
+users.forEach(name => {
+  const li = document.createElement("li");
+  li.textContent = name; // safe, XSS nahi hoga
+  li.addEventListener("click", () => console.log(name));
+  ul.append(li);
+});
+
+document.body.append(ul); // page par ek hi baar joda
+
+Poori list memory mein banakar ek baar jodna accha tareeka hai. DocumentFragment bhi isi kaam aata hai, jab bahar ka <ul> jaisa wrapper na chahiye ho.
+
 
 ## `append()`
 
@@ -12097,25 +14889,24 @@ Can append:
 -   Text
 -   Multiple values
 
-``` js
+ js
 const div = document.createElement("div");
 
 div.append("Hello", " World");
-```
+
 
 It can also accept multiple arguments:
 
-``` js
+ js
 parent.append(child1, child2, "Hello");
-```
+
 
 ## `appendChild()`
 
 Accepts **one Node**.
 
-``` js
+js
 parent.appendChild(child);
-```
 
 It returns the appended node.
 
@@ -12137,65 +14928,212 @@ It returns the appended node.
 ------------------------------------------------------------------------
 
 
-### 154. remove()
+###  remove()
 
-[↑ Back to top](#table-of-contents)
+
 
 ## Definition
 
 `remove()` removes an element from its parent.
 
-``` js
+
 const box = document.querySelector(".box");
 
 box.remove();
-```
+
 
 Before:
 
-``` html
+html
 <div class="box">Hello</div>
-```
+
 
 After:
-
-``` html
+ html
 <!-- element removed -->
-```
+
 
 ### Interview Answer
 
 > "`remove()` directly removes an element from the DOM."
 
-------------------------------------------------------------------------
-### 155. setAttribute/getAttribute
+remove() element ko DOM se hata deta hai, uske saare children ke saath. Koi argument nahi leta, aur undefined return karta hai.
 
-[↑ Back to top](#table-of-contents)
+<ul id="list">
+  <li id="a">A</li>
+  <li id="b">B</li>
+</ul>
+const a = document.getElementById("a");
+a.remove(); // page par ab sirf B hai
+Hata, par memory se nahi gaya
+
+remove() sirf tree se link todta hai. Variable abhi bhi element ko pakde hue hai (strong reference):
+
+a.textContent; // "A", object zinda hai
+a.parentNode;  // null, tree mein nahi hai
+a.isConnected; // false
+
+document.getElementById("list").append(a); // wapas jod sakte ho, ab B ke baad
+
+Aisa hata hua element jise koi variable pakde rahe, detached node kehlata hai. Bahut saare jama ho jaayein to memory leak hota hai.
+
+remove() vs removeChild()
+
+	el.remove()	parent.removeChild(el)
+Kis par call hota hai	Element khud par	Parent par
+Return	undefined	Hataya hua node
+Parent chahiye?	❌	✅
+Element pehle se hata ho	Kuch nahi hota	Error deta hai
+remove() vs display: none
+	remove()	display: none
+DOM mein hai?	❌	✅
+Dikhta hai?	❌	❌
+Kab	Ab zaroorat nahi	Baar-baar dikhana/chhupana ho
+Real example: delete button
+list.addEventListener("click", e => {
+  if (e.target.matches(".delete")) {
+    e.target.closest("li").remove(); // button wala poora li hatao
+  }
+});
+Common traps
+Element na mile: document.querySelector(".x").remove() TypeError deta hai. ?.remove() likho.
+List par call karna: querySelectorAll(".item").remove() TypeError hai. .forEach(el => el.remove()) use karo.
+Live collection par loop: har remove() par list chhoti hoti hai aur items chhoot jaate hain. querySelectorAll use karo.
+classList.remove("x") alag hai: woh sirf class hatata hai, element nahi.
+
+Saare children hatane hon: list.replaceChildren().
+
+React mein khud remove() mat karo, state badlo. Warna React ka virtual DOM aur asli DOM alag ho jaate hain.
+
+"element.remove() detaches an element and its children from the DOM. The object stays in memory while something still references it, so it can be added back. removeChild is the older version: it's called on the parent and returns the removed node."
+
+
+
+<ul id="list">
+  <li id="a">A <b>bold</b></li>
+  <li id="b">B</li>
+</ul>
+
+
+
+const list = document.getElementById("list");
+const a = document.getElementById("a"); // strong reference to <li id="a">
+const b = document.getElementById("b");
+
+// ---------- 1. remove() detaches the element AND its children ----------
+const result = a.remove();   // called on the element itself
+
+console.log(result);               // undefined → remove() returns nothing
+console.log(list.children.length); // 1 → only B is left
+console.log(a.parentNode);         // null → no longer in the tree
+console.log(a.isConnected);        // false → not on the page
+
+// ---------- 2. The object is still in memory ----------
+// Variable `a` still points to it, so it can't be garbage collected
+console.log(a.textContent);        // "A bold" → <b> went along with it
+
+// ---------- 3. It can be added back ----------
+list.append(a);                    // added at the END
+
+console.log(list.children.length); // 2
+console.log(a.isConnected);        // true
+// The order is now: B, A
+
+// ---------- 4. removeChild(): the older way ----------
+const removed = list.removeChild(b); // called on the PARENT, pass the child
+
+console.log(removed === b);        // true → returns the removed node
+console.log(list.children.length); // 1 → only A is left
+
+
+When can it be garbage collected?
+let temp = document.createElement("p");
+document.body.append(temp); // held by the DOM and by temp
+
+temp.remove(); // the DOM no longer holds it, temp still does
+temp = null;   // nothing holds it → can be collected
+Removing twice
+b.remove();          // ✅ already detached, nothing happens
+list.removeChild(b); // ❌ NotFoundError, b is not a child of list
+
+
+------------------------------------------------------------------------
+### setAttribute/getAttribute
+
 
 ## `setAttribute()`
 
 Creates or updates an attribute.
+getAttribute(name): HTML attribute ki value padhta hai. Na ho to null.
+setAttribute(name, value): attribute add ya update karta hai.
+<a id="link" href="/home">Home</a>
+const link = document.getElementById("link");
 
-``` js
+link.getAttribute("href");            // "/home"
+link.getAttribute("target");          // null, hai hi nahi
+
+link.setAttribute("target", "_blank"); // naya add
+link.setAttribute("href", "/about");   // purana update
+
+link.hasAttribute("target");    // true
+link.removeAttribute("target"); // hata diya
+
+
+Attribute vs property (interview favourite)
+Attribute: HTML mein likhi hui value, hamesha string
+Property: DOM object ki current value, kisi bhi type ki
+<input id="i" value="Ravi">
+User ne input mein “Amit” type kiya:
+
+i.getAttribute("value"); // "Ravi", shuruaati value
+i.value;                 // "Amit", abhi ki value
+
+
+
+Kab kya use karein?
+Property: value, checked, disabled, id ke liye
+setAttribute: aria-label ya custom attributes ke liye
+dataset: data-* ke liye
+Common traps
+
+1. Boolean attribute ko "false" dena
+
+btn.setAttribute("disabled", "false"); // ❌ phir bhi disabled
+btn.disabled = false;                  // ✅
+btn.removeAttribute("disabled");       // ✅
+
+Boolean attribute ka sirf hona hi true hai, value kuch bhi ho.
+
+2. Value string ban jaati hai
+
+el.setAttribute("data-n", 5);
+el.getAttribute("data-n"); // "5", number nahi
+
+3. class set karne se purani classes hat jaati hain. Ek class jodni ho to classList.add() use karo.
+
+
+"getAttribute reads an HTML attribute as a string, or returns null. setAttribute adds or updates one. Attributes hold what's in the markup, while properties hold the live state, so for an input, getAttribute("value") gives the initial value and input.value gives the current one."
+
+js
 const link = document.querySelector("a");
 
 link.setAttribute("href", "https://example.com");
 link.setAttribute("target", "_blank");
-```
+
 
 ## `getAttribute()`
 
 Reads an attribute.
 
-``` js
+
 const href = link.getAttribute("href");
 
 console.log(href);
-```
+
 
 ### Example
 
-``` html
+html
 <input id="username" type="text" />
 
 <script>
@@ -12205,7 +15143,7 @@ console.log(href);
 
   console.log(input.getAttribute("placeholder"));
 </script>
-```
+
 
 ### Interview Answer
 
@@ -12214,54 +15152,289 @@ console.log(href);
 
 ------------------------------------------------------------------------
 
-### 156. classList
+### classList
 
-[↑ Back to top](#table-of-contents)
 
 ## Definition
 
 `classList` provides an API to manage CSS classes.
+classList kisi element ki CSS classes ko add, remove aur toggle karne ka aasaan tareeka hai. Baaki classes ko chhede bina ek class badal sakte ho.
+
+<div id="box" class="card big"></div>
+const box = document.getElementById("box");
+
+box.classList.add("active");        // card big active
+box.classList.remove("big");        // card active
+box.classList.contains("card");     // true
+box.classList.toggle("active");     // false, thi to hata di
+box.classList.toggle("active");     // true, nahi thi to laga di
+box.classList.replace("card", "panel"); // true, card ki jagah panel
+
+
+toggle ka doosra argument
+box.classList.toggle("dark", isDark); // isDark true → lagao, false → hatao
+
+Yeh if/else mein add/remove likhne ka chhota tareeka hai.
+
+
+
+
+classList vs className
+	classList	className
+Type	DOMTokenList (array jaisi, par array nahi)	String
+Ek class jodna	add("x")	+= " x" (space yaad rakhna padta hai)
+Purani classes	Bani rehti hain	= se sab hat jaati hain
+box.className = "active"; // ❌ baaki saari classes gayab
+Real example: dark mode
+btn.addEventListener("click", () => {
+  const isDark = document.body.classList.toggle("dark");
+  btn.textContent = isDark ? "Light mode" : "Dark mode";
+});
+
+el.style se ek-ek style badalne ke bajay class toggle karna behtar hai, kyunki styling CSS file mein rehti hai.
+
+Common traps
+Dot lagana: add(".active") error nahi deta, par class ka naam sach mein .active ho jaata hai. add("active") likho.
+Space dena: add("a b") error deta hai. add("a", "b") likho.
+Same class do baar add karna: duplicate nahi banta.
+Jo class nahi hai use remove karna: koi error nahi aata.
+Interview one-liner
+
+"classList provides add, remove, toggle, contains and replace to change individual classes without affecting the others. className is the whole class string, so assigning to it overwrites everything. toggle returns whether the class is now present."
 
 ### `add()`
 
-``` js
+
 element.classList.add("active");
-```
+
+classList.add() element mein ek ya zyada CSS classes jodta hai. Purani classes waisi hi rehti hain.
+
+<div id="box" class="card"></div>
+const box = document.getElementById("box");
+
+box.classList.add("active");         // "card active"
+box.classList.add("big", "shadow");  // "card active big shadow", ek saath do
+box.classList.add("active");         // koi badlav nahi, pehle se hai
+Step by step: add("active")
+1. "active" naam valid hai? (khaali ya space wala nahi) → haan
+2. Kya yeh class pehle se hai?
+      haan → kuch mat karo
+      nahi → end mein jodo
+3. class attribute update     → class="card active"
+4. Browser CSS dobara check karta hai → .active ke styles lag gaye
+Array se classes jodna
+const classes = ["red", "bold"];
+
+box.classList.add(...classes); // ✅ spread: add("red", "bold")
+box.classList.add(classes);    // ❌ class ka naam "red,bold" ban jaata hai
+Condition ke saath
+if (isError) input.classList.add("error"); // sirf jodega
+
+input.classList.toggle("error", isError);  // jodega bhi, hatayega bhi ✅
+Common traps
+Code	Kya hota hai
+add("a b")	❌ InvalidCharacterError, space allowed nahi
+add("")	❌ SyntaxError, khaali string
+add(".active")	Error nahi, par class ka naam .active ban jaata hai
+add(undefined)	Class ka naam "undefined" ban jaata hai
+
+add() hamesha undefined return karta hai, isliye box.classList.add("a").add("b") TypeError dega.
+
+add aur jagah bhi hai
+new Set([1]).add(2).add(3); // Set ka add, value jodta hai
+
+Set ka add Set khud return karta hai, isliye wahan chaining chalti hai.
+
+Interview one-liner
+
+"classList.add adds one or more classes without affecting existing ones, and ignores duplicates. Each class is a separate argument, so for an array I use spread. It returns undefined, so it can't be chained."
+
 
 ### `remove()`
 
-``` js
+
 element.classList.remove("active");
-```
+
+classList.remove() element se ek ya zyada CSS classes hatata hai. Baaki classes aur element khud waise hi rehte hain.
+
+<div id="box" class="card active big shadow"></div>
+const box = document.getElementById("box");
+
+box.classList.remove("active");        // "card big shadow"
+box.classList.remove("big", "shadow"); // "card", ek saath do
+box.classList.remove("xyz");           // kuch nahi hua, error bhi nahi
+
+Isliye remove se pehle contains check karne ki zaroorat nahi.
+
+classList.remove() vs element.remove()
+
+Naam same hai, kaam bilkul alag:
+
+	box.classList.remove("active")	box.remove()
+Kya hatta hai	Sirf class	Poora element
+Element page par?	✅ Rehta hai	❌ Gaya
+Argument	Class ka naam	Kuch nahi
+Real example: active tab
+
+Pehle sabse class hatao, phir click wale par lagao:
+
+const tabs = document.querySelectorAll(".tab");
+
+tabs.forEach(tab => {
+  tab.addEventListener("click", () => {
+    tabs.forEach(t => t.classList.remove("active")); // sabse hatao
+    tab.classList.add("active");                     // sirf is par lagao
+  });
+});
+Pehle:         [Home*] [About] [Contact]
+About click:   [Home]  [About] [Contact]    sabse hati
+               [Home]  [About*] [Contact]   ek par lagi
+Common traps
+Dot lagana: remove(".active") chup-chaap kuch nahi karta, kyunki .active naam ki class hai hi nahi. Yeh bug dhoondna mushkil hota hai.
+Space dena: remove("a b") error deta hai. remove("a", "b") likho.
+Khaali remove(): saari classes nahi hatata, kuch bhi nahi karta. Sab hatane ke liye box.className = "".
+Live collection par loop: getElementsByClassName("active") par loop mein remove("active") karne se items chhoot jaate hain. querySelectorAll use karo.
+Interview one-liner
+
+"classList.remove removes one or more classes and does nothing if a class isn't there. It only affects the class attribute, unlike element.remove(), which takes the whole element out of the DOM."
+
+
+
 
 ### `toggle()`
 
-``` js
+
 element.classList.toggle("active");
-```
+classList.toggle() light ke switch jaisa hai: class hai to hata deta hai, nahi hai to laga deta hai.
+
+<div id="box" class="card"></div>
+const box = document.getElementById("box");
+
+box.classList.toggle("active"); // true  → nahi thi, lag gayi: "card active"
+box.classList.toggle("active"); // false → thi, hat gayi: "card"
+Return value batati hai ki class ab lagi hai ya nahi.
+
+Andar kya hota hai?
+// toggle("active") lagbhag yeh karta hai:
+if (box.classList.contains("active")) {
+  box.classList.remove("active"); // return false
+} else {
+  box.classList.add("active");    // return true
+}
+Doosra argument: force
+box.classList.toggle("active", true);  // sirf lagayega, kabhi nahi hatayega
+box.classList.toggle("active", false); // sirf hatayega, kabhi nahi lagayega
+Yeh tab kaam aata hai jab class kisi condition par depend kare:
+
+input.classList.toggle("error", input.value === ""); // khaali hai to error, warna hatao
+
+
+Real example: menu kholna/band karna
+menuBtn.addEventListener("click", () => {
+  const isOpen = menu.classList.toggle("open");
+  menuBtn.textContent = isOpen ? "Close" : "Menu";
+  menuBtn.setAttribute("aria-expanded", isOpen); // screen reader ke liye
+});
+Common traps
+Do classes ek saath: toggle("a", "b") dono ko toggle nahi karta. "b" force ban jaata hai, aur truthy hone se "a" hamesha lagegi.
+force mein undefined: toggle("a", undefined) normal toggle ki tarah chalta hai. Pakka boolean chahiye to Boolean(value) ya !!value do.
+Do listeners lag jaana: ek click par toggle do baar chalega, to lagega kuch hua hi nahi.
+
+React mein class ko state se control karo: className={isOpen ? "menu open" : "menu"}.
+
+Interview one-liner
+
+"classList.toggle adds a class if it's missing and removes it if it's present, and returns whether the class is now there. With a second boolean argument, it only adds or only removes, which is handy for tying a class to a condition."
+
+
 
 ### `contains()`
 
-``` js
+
 element.classList.contains("active");
-```
+classList.contains() check karta hai ki element par koi class lagi hai ya nahi. Return true ya false. Kuch badalta nahi, sirf poochta hai.
+
+<div id="box" class="card active"></div>
+const box = document.getElementById("box");
+
+box.classList.contains("active"); // true
+box.classList.contains("big");    // false
+box.classList.contains("act");    // false, poora naam match hona chahiye
+box.classList.contains("Active"); // false, case-sensitive
+className.includes() kyun nahi?
+<p id="p" class="inactive"></p>
+p.className.includes("active");   // true ❌ "inactive" ke andar "active" mil gaya
+p.classList.contains("active");   // false ✅ poori class check karta hai
+Real example
+if (menu.classList.contains("open")) {
+  console.log("Menu khula hai");
+}
+
+Agar check ke baad sirf add/remove hi karna hai, to toggle use karo. add aur remove se pehle bhi check ki zaroorat nahi.
+
+
+
+node.contains() ka use: bahar click par menu band karna
+
+document.addEventListener("click", e => {
+  if (!menu.contains(e.target) && !menuBtn.contains(e.target)) {
+    menu.classList.remove("open"); // click menu aur button dono ke bahar tha
+  }
+});
+
+Dhyaan do: menu.contains(menu) bhi true hai.
+
+Common traps
+Spelling: contain nahi, contains. classList.contain("a") TypeError deta hai.
+classList.includes() nahi hota, TypeError aayega.
+Dot lagana: contains(".active") false dega.
+Do classes ek saath: contains("a", "b") sirf "a" check karta hai. Dono ke liye el.matches(".a.b") use karo.
+Interview one-liner
+
+"classList.contains returns a boolean for whether an element has an exact class name. It's safer than className.includes, which can match part of another class. node.contains is a different method that checks whether one node is inside another."
 
 ### `replace()`
 
-``` js
+
 element.classList.replace("old", "new");
-```
 
-### Real Example
 
-``` js
-const menu = document.querySelector(".menu");
-const button = document.querySelector(".menu-btn");
+classList.replace(old, new) purani class ki jagah nayi class laga deta hai. Purani class mil gayi to true, nahi mili to false return karta hai.
 
-button.addEventListener("click", () => {
-  menu.classList.toggle("open");
-});
-```
+<div id="box" class="card light big"></div>
+const box = document.getElementById("box");
+
+box.classList.replace("light", "dark"); // true
+box.className;                          // "card dark big", usi jagah badli
+
+box.classList.replace("xyz", "new");    // false, "xyz" thi hi nahi
+box.className;                          // "card dark big", "new" NAHI judi
+
+Yaani nayi class har haal mein chahiye to remove + add use karo.
+
+Real example: button ka status
+btn.classList.replace("loading", "success");
+// Theme badalna
+if (!body.classList.replace("light", "dark")) {
+  body.classList.replace("dark", "light"); // light nahi thi, to dark ko badlo
+}
+
+(Yahan body matlab document.body.)
+
+
+String wala fark: string immutable hai, to result save karna padta hai. classList.replace seedha element ko badalta hai.
+
+let s = "a-b-a";
+s.replace("a", "x");     // "x-b-a"
+s;                       // "a-b-a", original same
+Common traps
+Order ulta karna: pehle purani, phir nayi.
+Nayi class pehle se ho: duplicate nahi banta. "a b" par replace("a", "b") "b" deta hai.
+Space ya khaali string: error aata hai.
+Interview one-liner
+
+"classList.replace swaps an existing class for a new one and returns true. If the old class isn't there, it does nothing and returns false, unlike remove followed by add, which always adds the new class."
+
 
 ### Interview Answer
 
@@ -12270,33 +15443,170 @@ button.addEventListener("click", () => {
 
 ------------------------------------------------------------------------
 
+
+```
+
+
+
 ### 157. addEventListener
 
-[↑ Back to top](#table-of-contents)
+
 
 ## Definition
 
 `addEventListener()` attaches an event handler to an element.
 
-Syntax:
 
 ``` js
-element.addEventListener(event, handler, options);
-```
 
-Example:
+addEventListener
+It tells the browser: “when this event happens on this element, run this function.”
 
-``` js
-const button = document.querySelector("button");
+element.addEventListener(type, callback, options);
+<button id="btn">Click me</button>
+const btn = document.getElementById('btn');
 
-button.addEventListener("click", () => {
-  console.log("Button clicked");
+btn.addEventListener('click', (event) => {
+  console.log('Clicked!');
 });
-```
+
+
+The callback is asynchronous: it’s saved now, and runs each time the user clicks.
+
+The event object
+The browser passes an object describing what happened:
+
+Meaning
+event.target	the element that was actually clicked
+event.currentTarget	the element the listener is attached to
+event.preventDefault()	stops the browser’s default action, such as a form reloading the page
+event.stopPropagation()	stops the event reaching parent elements
+Common events
+click, input (every keystroke), change, submit, keydown, scroll, DOMContentLoaded
+
+addEventListener vs onclick
+btn.onclick = () => console.log('A');
+btn.onclick = () => console.log('B');   // replaces A, so only B runs
+
+btn.addEventListener('click', () => console.log('A'));
+btn.addEventListener('click', () => console.log('B'));   // both run: A, B
+
+
+Options
+btn.addEventListener('click', handler, { once: true });      // runs once, then removes itself
+btn.addEventListener('click', handler, { capture: true });   // runs in the capturing phase
+window.addEventListener('scroll', handler, { passive: true }); // promises not to block scrolling
+Three common traps
+1. Calling the function instead of passing it
+
+btn.addEventListener('click', handler());   // ❌ runs immediately
+btn.addEventListener('click', handler);     // ✅ runs on click
+
+2. this in an arrow function
+
+btn.addEventListener('click', function () { console.log(this); });   // the button
+btn.addEventListener('click', () => { console.log(this); });         // NOT the button
+
+With an arrow, use event.currentTarget instead.
+
+3. Removing a listener needs the same function reference, as in Question 1 below.
+
+Interview answer
+
+"addEventListener registers a callback that runs when an event happens on an element. Unlike onclick, it allows several listeners for the same event, and it supports options like once and capture. To remove a listener, I have to pass the same function reference to removeEventListener."
+
+
+
+
+
+onclick: ek event ke liye sirf ek handler. Naya likhoge to purana hat jaayega.
+addEventListener: ek hi event par kai handlers laga sakte ho.
+btn.onclick = () => console.log("A");
+btn.onclick = () => console.log("B");
+// Click → B            (A overwrite ho gaya)
+
+btn2.addEventListener("click", () => console.log("A"));
+btn2.addEventListener("click", () => console.log("B"));
+// Click → A, B         (dono chale, jis order mein lagaye)
+
+Overwrite kyun? onclick ek normal property hai, aur property mein ek hi value reh sakti hai. addEventListener handlers ki list mein naya jodta hai.
+
+
+Kab kya use karein?
+addEventListener: aam taur par yahi, khaaskar jab code bada ho ya kai files same element par kaam karein
+onclick: chhota demo, ya jab jaan-boojhkar ek hi handler chahiye
+HTML mein onclick="...": avoid karo, HTML aur JS mix ho jaate hain
+React: onClick={fn}. Yeh React ka apna prop hai, DOM wala onclick nahi
+btn.addEventListener("click", save, { once: true }); // sirf ek baar chalega
+
+
+Common traps
+
+1. Function ko turant call kar dena
+
+btn.addEventListener("click", save());        // ❌ abhi chal gaya
+btn.addEventListener("click", save);          // ✅ click par chalega
+btn.addEventListener("click", () => save(5)); // ✅ argument dena ho to
+
+2. Listener hatega nahi agar function alag hai
+
+btn.addEventListener("click", () => save());
+btn.removeEventListener("click", () => save()); // ❌ naya function, alag reference
+
+Hatane ke liye wahi named function do: removeEventListener("click", save)
+
+
+"onclick is a property, so it holds only one handler and a new assignment overwrites the old one. addEventListener supports multiple handlers and options like once and capture. I use addEventListener by default, and keep a reference to the function if I need to remove it."
+
+
+
+Case 1: Same function do baar → ek hi baar chalega
+function save() { console.log("saved"); }
+
+btn.addEventListener("click", save);
+btn.addEventListener("click", save); // ignore, pehle se laga hai
+
+// Click → saved   (ek baar)
+save likhne se naya function nahi banta. Dono baar wahi reference jaata hai:
+
+save ──► #1
+listeners: [ #1 ]     doosri baar #1 aaya → duplicate → ignore
+Case 2: Code same, par do alag functions → do baar chalega
+btn.addEventListener("click", () => console.log("saved"));
+btn.addEventListener("click", () => console.log("saved"));
+
+// Click → saved, saved
+Har () => {} ek naya function banata hai, isliye references alag hain. Bilkul { id: 1 } === { id: 1 } ke false hone jaisa.
+
+Case 3: Naam same, par functions alag → do baar chalega
+Aapka sawaal shayad yahi tha:
+
+function make() {
+  return function save() { console.log("saved"); };
+}
+const a = make();
+const b = make();
+
+a.name === b.name; // true, dono ka naam "save"
+a === b;           // false, reference alag
+
+btn.addEventListener("click", a);
+btn.addEventListener("click", b);
+// Click → saved, saved
+Browser duplicate kaise pehchanta hai?
+Teen cheezein same hon to duplicate maanta hai:
+
+Event type ("click")
+Function ka reference
+capture ki value
+btn.addEventListener("click", save);
+btn.addEventListener("click", save, true); // capture alag → dono lagenge
+
+
 
 ### Multiple Events
 
-``` js
+
 button.addEventListener("mouseenter", () => {
   console.log("Mouse entered");
 });
@@ -12304,11 +15614,11 @@ button.addEventListener("mouseenter", () => {
 button.addEventListener("mouseleave", () => {
   console.log("Mouse left");
 });
-```
+
 
 ### Named Handler
 
-``` js
+
 function handleClick() {
   console.log("Clicked");
 }
@@ -12333,7 +15643,6 @@ button.removeEventListener("click", handleClick);
 
 ### 158. Event Object (target vs currentTarget, preventDefault)
 
-[↑ Back to top](#table-of-contents)
 
 ## Definition
 
@@ -12341,9 +15650,60 @@ When an event occurs, the browser passes an **Event Object** containing
 information about that event.
 
 ``` js
-button.addEventListener("click", (event) => {
-  console.log(event);
+
+Event hone par browser handler ko ek event object deta hai, jisme us event ki saari jaankari hoti hai.
+
+btn.addEventListener("click", (e) => {
+  e.type;          // "click"
+  e.target;        // kis element par click hua
+  e.currentTarget; // listener kis par laga hai
 });
+1. target vs currentTarget
+e.target: jahan event asal mein hua (sabse andar wala element)
+e.currentTarget: jis par listener laga hai
+<div id="box">
+  <button id="btn">Click</button>
+</div>
+box.addEventListener("click", (e) => {
+  console.log(e.target.id, e.currentTarget.id);
+});
+
+
+Button par click karne se box ka listener isliye chala, kyunki event bubble karke upar jaata hai: btn → box → body → ...
+
+Use: ek hi listener se saare items sambhalna (event delegation):
+
+list.addEventListener("click", (e) => {
+  const li = e.target.closest("li"); // andar ke icon par click ho, tab bhi li mile
+  if (li) console.log(li.textContent);
+});
+2. preventDefault()
+Browser ka apna default kaam rokta hai:
+
+form.addEventListener("submit", (e) => {
+  e.preventDefault(); // page reload nahi hoga
+  console.log("Data khud bhejo");
+});
+
+
+
+Event	Default kaam jo rukta hai
+Form submit	Page reload/navigate
+Link click	Link kholna
+Checkbox click	Tick hona
+preventDefault vs stopPropagation
+	Kya rokta hai
+e.preventDefault()	Browser ka default kaam, event upar jaata rahega
+e.stopPropagation()	Event ka upar jaana, default kaam hota rahega
+Common traps
+currentTarget baad mein null ho jaata hai: setTimeout ya await ke baad chahiye to pehle variable mein save karo.
+this: regular function mein this === e.currentTarget. Arrow function mein nahi.
+return false addEventListener mein default nahi rokta. preventDefault() hi likho.
+Submit button ke click par nahi, form ke submit par listener lagao, kyunki Enter dabane se bhi form submit hota hai.
+
+
+"target is the element where the event originated, and currentTarget is the element whose listener is running. They differ when an event bubbles up from a child. preventDefault stops the browser's default action, while stopPropagation stops the event from travelling further.
+
 ```
 
 Common properties/methods:
@@ -12402,27 +15762,64 @@ link.addEventListener("click", (event) => {
 
   console.log("Navigation prevented");
 });
-```
 
-### Form Example
 
-``` js
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
+e.preventDefault() browser ko kehta hai: “is event par apna default kaam mat karo.” Aapka baaki code normal chalta rehta hai.
 
-  console.log("Form submitted using JavaScript");
+Sabse common: form
+form.addEventListener("submit", (e) => {
+  e.preventDefault(); // page reload ruk gaya
+
+  const data = new FormData(form);
+  console.log(data.get("email")); // ab data khud API ko bhej sakte ho
 });
-```
+Bina preventDefault:  submit → handler chala → page reload, JS state gayab
+preventDefault ke saath: submit → handler chala → page wahin raha
+Aur kahan use hota hai?
+// Link ko khulne se rokna
+link.addEventListener("click", (e) => {
+  e.preventDefault();
+  openModal();
+});
 
-``` text
-preventDefault()
-        ↓
-Stops browser's default action
+// Ctrl+S par browser ka save dialog rokna
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey && e.key === "s") {
+    e.preventDefault();
+    saveDraft();
+  }
+});
 
-stopPropagation()
-        ↓
-Stops event propagation
-```
+// Drop allow karna: iske bina "drop" event nahi aata
+zone.addEventListener("dragover", (e) => e.preventDefault());
+
+
+
+
+
+
+Common traps
+
+1. await ke baad call karna
+
+form.addEventListener("submit", async (e) => {
+  await validate();
+  e.preventDefault(); // ❌ der ho gayi, page reload ho chuka
+});
+
+Ise pehli line mein likho.
+
+2. passive: true listener mein preventDefault() ignore hota hai, aur console mein warning aati hai.
+
+3. input event par typing nahi rukti: tab tak value badal chuki hoti hai. beforeinput ya keydown use karo.
+
+React mein bhi same hai: onSubmit={(e) => { e.preventDefault(); ... }}. Wahan return false kaam nahi karta.
+
+Interview one-liner
+
+"preventDefault cancels the browser's default action for an event, such as reloading the page on form submit. It doesn't stop bubbling or the rest of my handler. It must be called synchronously, before any await, and only works on cancelable events."
+
+
 
 ### Interview Answer
 
@@ -12491,50 +15888,299 @@ Which element's listener is running?
 [↑ Back to top](#table-of-contents)
 
 
-## Definition
-
-DOM traversal means moving through the DOM Tree to find related
-elements.
+DOM traversal means moving from one element to another: up to parents, down to children, or sideways to siblings.
 
 ### Parent
 
 ``` js
-element.parentElement;
+DOM traversal
+
+DOM traversal means moving from one element to another: up to parents, down to children, or sideways to siblings.
+
+<div class="card">
+  <h2>Phone</h2>
+  <p class="price">500</p>
+  <button>Buy</button>
+</div>
+
+
+const card = document.querySelector('.card');
+const price = document.querySelector('.price');
+
+card.firstElementChild;         // <h2>
+card.firstChild;                // a text node: the line break after <div>
+price.parentElement;            // <div class="card">
+price.nextElementSibling;       // <button>
+price.previousElementSibling;   // <h2>
+card.previousElementSibling;    // the element before the card, or null
+
+
+These are safer than the properties. button.parentElement.parentElement breaks as soon as someone adds a wrapper <div>. button.closest('.card') still works.
+
+Real example: "Buy" button
+button.addEventListener('click', (event) => {
+  const card = event.target.closest('.card');           // up to the card
+  const name = card.querySelector('h2').textContent;    // down to the title
+  const price = card.querySelector('.price').textContent;
+  console.log(name, price);                             // Phone 500
+});
+
+Up with closest, then down with querySelector is the most useful pattern in DOM work.
+
+
+// element.parentElement;
 ```
 
 ### Children
 
 ``` js
+
+### Children
+
 element.children;
+
+element.children ek live HTMLCollection return karta hai, jisme us element ke direct child elements hote hain. Text aur comments isme nahi aate.
+
+<ul id="list">
+  <li>A</li>
+  <li>B <b>bold</b></li>
+</ul>
+const list = document.getElementById("list");
+
+list.children;                // HTMLCollection [li, li]
+list.children.length;         // 2
+list.children[0].textContent; // "A"
+<b> nahi aaya, kyunki woh list ka direct child nahi, balki <li> ke andar hai (grandchild).
+
+Teen baatein yaad rakho
+1. Property hai, method nahi: list.children() TypeError deta hai.
+
+2. Live hai: DOM badalte hi update hota hai.
+
+const kids = list.children;
+list.append(document.createElement("li"));
+kids.length; // 3
+3. Asli array nahi hai:
+
+list.children.map(...);      // ❌ TypeError
+list.children.forEach(...);  // ❌ TypeError
+
+[...list.children].map(li => li.textContent); // ✅
+for (const li of list.children) { }           // ✅
+
+
+
+Koi child na ho to?
+
+Khaali HTMLCollection milta hai, null nahi:
+
+const p = document.createElement("p");
+p.children.length;   // 0
+p.children[0];       // undefined
+p.firstElementChild; // null
+
+Isliye if (p.children) hamesha true hota hai. p.children.length check karo.
+
+Interview one-liner
+
+"element.children returns a live HTMLCollection of the element's direct child elements, excluding text and comment nodes. It isn't an array, so I spread it before using map or forEach. childNodes includes every type of node."
 ```
 
 ### First Child
-
+"firstChild returns the first child node of any type, or null, so it's often a whitespace text node. I use it when I need text nodes, and firstElementChild when I want the first actual element."
 ``` js
+firstChild element ka sabse pehla child node return karta hai. Woh element, text ya comment, kuch bhi ho sakta hai. Koi child na ho to null.
+
+
+"firstChild returns the first child node of any type, or null, so it's often a whitespace text node. I use it when I need text nodes, and firstElementChild when I want the first actual element."
+<p id="p">Hello <b>Ravi</b></p>
+const p = document.getElementById("p");
+
+p.firstChild;          // "Hello " text node
+p.firstChild.nodeType; // 3, yaani text
+p.firstElementChild;   // <b>, pehla element
+Use kyun karte hain?
+
+1. Pehle text ko badalna, baaki elements ko chhede bina
+
+p.firstChild.nodeValue = "Hi ";
+// <p>Hi <b>Ravi</b></p>, <b> safe hai
+
+p.textContent = "Hi " karte to <b> hat jaata.
+
+2. Saare children hatana (purana tareeka)
+
+while (p.firstChild) {
+  p.removeChild(p.firstChild); // null aane tak hatate raho
+}
+// Aaj kal: p.replaceChildren()
+
+3. Sabse pehle naya item jodna (purana tareeka)
+
+list.insertBefore(newLi, list.firstChild);
+// Aaj kal: list.prepend(newLi)
+
+4. DOM tree par ghoomna, jahan text nodes bhi chahiye hon.
+
+Sabse bada trap: whitespace
+<ul id="list">
+  <li>A</li>
+</ul>
+list.firstChild;        // ❌ nayi line + space wala text node
+list.firstElementChild; // ✅ <li>A</li>
+
+Pehla element chahiye to hamesha firstElementChild use karo. Roz ke kaam mein zyada tar yahi chahiye hota hai.
+
 element.firstElementChild;
+
+
+firstElementChild element ka pehla child element return karta hai. Text, space aur comments ko chhod deta hai. Koi child element na ho to null.
+
+<ul id="list">
+  <!-- items -->
+  <li>A</li>
+  <li>B</li>
+</ul>
+const list = document.getElementById("list");
+
+list.firstElementChild;             // <li>A</li> ✅
+list.firstElementChild.textContent; // "A"
+list.firstChild;                    // whitespace text node
+list ke children:
+  "\n  "         text     → skip
+  <!-- items --> comment  → skip
+  "\n  "         text     → skip
+  <li>A</li>     element  → yahi return ✅
+Use cases
+// Pehle item ko highlight karna
+list.firstElementChild?.classList.add("active");
+
+// Pehla item hatana
+list.firstElementChild?.remove();
+
+// Carousel: pehli slide ko end mein bhejna
+list.append(list.firstElementChild); // A, B → B, A (move hota hai, copy nahi)
+Isi family ki properties
+Property	Kya deti hai
+firstElementChild	Pehla child element
+lastElementChild	Aakhri child element
+nextElementSibling	Agla bhai element
+previousElementSibling	Pichhla bhai element
+childElementCount	Kitne child elements, children.length jaisa
+Common traps
+null par property padhna: khaali element par el.firstElementChild.textContent TypeError deta hai. ?. lagao.
+Method nahi hai: firstElementChild() TypeError dega.
+Read-only hai: list.firstElementChild = newLi se kuch nahi badlega. prepend() ya replaceWith() use karo.
+Sirf direct child: andar ka element chahiye to list.querySelector("b").
+Sirf text ho to null: <p>Hello</p> ka firstElementChild null hai, jabki firstChild "Hello" text node hai.
+Interview one-liner
+
+"firstElementChild returns the first direct child that is an element, skipping text and comments, or null if there isn't one. I prefer it over firstChild, which often returns a whitespace text node."
 ```
 
 ### Last Child
 
 ``` js
+
+lastChild: aakhri child node, koi bhi type: element, text ya comment
+lastElementChild: aakhri child element, text aur comments ko chhodkar
+
+Koi child na mile to dono null dete hain. Yeh firstChild aur firstElementChild jaise hi hain, bas end se.
+
+<ul id="list">
+  <li>A</li>
+  <li>B</li>
+</ul>
+const list = document.getElementById("list");
+
+list.lastChild;        // "\n" whitespace text node
+list.lastElementChild; // <li>B</li> ✅
+list: [ "\n  ", <li>A, "\n  ", <li>B, "\n" ]
+                                 ↑      ↑
+                  lastElementChild      lastChild
+	lastChild	lastElementChild
+Kya deta hai	Koi bhi node	Sirf element
+Whitespace text aa sakta hai?	✅	❌
+<p>Hello</p> par	"Hello" text node	null
+Kab use karein	Text node chahiye	Aam taur par yahi
+Use cases
+// Aakhri item hatana (undo jaisa)
+list.lastElementChild?.remove();
+
+// Chat mein naye message tak scroll karna
+chat.lastElementChild?.scrollIntoView({ behavior: "smooth" });
+
+// Carousel: "previous" par aakhri slide ko shuru mein lana
+slides.prepend(slides.lastElementChild); // A, B, C → C, A, B
+Common traps
+children[-1] nahi chalta: undefined deta hai. lastElementChild ya children[children.length - 1] likho.
+lastChild.remove() aksar sirf whitespace hatata hai, to lagta hai kuch hua hi nahi.
+lastChild.textContent whitespace de sakta hai, "B" nahi.
+CSS ka :last-child elements ko hi ginta hai, yaani lastElementChild jaisa hai, lastChild jaisa nahi.
+Interview one-liner
+
+"lastChild returns the last child node of any type, which is often whitespace text. lastElementChild returns the last child that is an element. Both return null when there's no match, and I usually use lastElementChild."
+
+
 element.lastElementChild;
 ```
 
 ### Next Sibling
 
-``` js
-element.nextElementSibling;
-```
+```js
+nextSibling: agla node (text/space bhi ho sakta hai)
+nextElementSibling: agla element
+previousSibling: pichhla node
+previousElementSibling: pichhla element
+closest(selector): khud se shuru karke upar ki taraf pehla matching element
 
-### Previous Sibling
+Na mile to sab null dete hain.
 
-``` js
-element.previousElementSibling;
-```
+Siblings: aage-peeche
+<ul>
+  <li>A</li>
+  <li id="b">B</li>
+  <li>C</li>
+</ul>
+const b = document.getElementById("b");
 
-### Closest Ancestor
+b.nextElementSibling.textContent;     // "C"
+b.previousElementSibling.textContent; // "A"
+b.nextSibling;                        // whitespace text node, <li> nahi
+b.previousSibling;                    // whitespace text node
+closest(): upar ki taraf
+<div class="card" data-id="7">
+  <p><button id="btn">Delete</button></p>
+</div>
+const btn = document.getElementById("btn");
 
-``` js
+btn.closest(".card").dataset.id; // "7"
+btn.closest("button");           // btn khud, pehle khud ko check karta hai
+btn.closest(".xyz");             // null
+<button> .card? nahi → <p> .card? nahi → <div class="card"> haan ✅
+	Disha	Argument
+nextElementSibling	Aage →	Nahi, property hai
+previousElementSibling	Peeche ←	Nahi, property hai
+closest(".x")	Upar ↑ (khud bhi)	CSS selector, method hai
+querySelector(".x")	Neeche ↓	CSS selector, method hai
+Real use
+// FAQ: sawaal par click karo, uske baad wala jawab khule
+question.addEventListener("click", () => {
+  question.nextElementSibling.classList.toggle("open");
+});
+
+// Event delegation: click kiye hue button ka poora li
+list.addEventListener("click", (e) => {
+  if (e.target.closest(".delete")) e.target.closest("li").remove();
+});
+Common traps
+Pehle/aakhri item par null: ?. lagao, jaise li.nextElementSibling?.focus().
+closest bhai ya bachche nahi dhoondta, sirf khud aur upar wale.
+Spelling: closest, "closet" nahi.
+Interview one-liner
+
+"nextElementSibling and previousElementSibling move between elements with the same parent, while nextSibling and previousSibling may return text nodes. closest starts at the element itself and walks up to the first ancestor matching a selector. All return null if nothing matches."
+
 element.closest(".card");
 ```
 
@@ -12562,25 +16208,104 @@ console.log(button.closest(".card"));
 ------------------------------------------------------------------------
 
 
+
 ### 160. Event Propagation
+```js
+"Event propagation is how an event travels through the DOM. It has three phases: capturing from the document down to the target, the target phase, and bubbling back up. Listeners run during bubbling by default, or during capturing with capture: true. stopPropagation stops the event travelling further, while preventDefault only cancels the browser's default action."
 
-[↑ Back to top](#table-of-contents)
 
-Event propagation is the process by which an event travels through the DOM from the target element to other elements in the DOM hierarchy.
 Event propagation has 3 phases:
             1. Capturing Phase
                   ↓
             2. Target Phase
                  ↓
             3. Bubbling Phase
-```Event propagation is the mechanism through which an event travels through the DOM. It has three phases: capturing, where the event travels from the root toward the target; target phase, where it reaches the target element; and bubbling, where it travels back from the target toward the root. By default, most event listeners handle events during the bubbling phase.```
 
-### 161. Event Bubbling/Capturing
+
+
+
+
+. Delegation
+"Event delegation means attaching one listener to a parent and using event.target to find which child triggered it. It works because events bubble up the DOM. It uses less memory and also works for elements added later, for example items in a todo list."
+
+Bina delegation: 100 items, 100 listeners, aur naye items par listener nahi hota.
+
+Delegation ke saath: ek hi listener.
+
+<ul id="list">
+  <li data-id="1">Pen <button class="delete">X</button></li>
+  <li data-id="2">Bag <button class="delete">X</button></li>
+</ul>
+list.addEventListener("click", (e) => {
+  const btn = e.target.closest(".delete"); // delete button par click hua?
+  if (!btn) return;                        // nahi → kuch mat karo
+
+  const li = btn.closest("li");
+  console.log("Delete", li.dataset.id);
+  li.remove();
+});
+X par click → event bubble hokar list tak → closest(".delete") mila → li hata
+
+Fayde:
+
+Kam listeners, kam memory
+Baad mein jode gaye items par bhi kaam karta hai
+Common traps
+Kuch events bubble nahi karte: focus, blur, mouseenter, mouseleave. Inki jagah focusin, focusout, mouseover, mouseout use karo.
+Sirf e.target check karna: button ke andar icon ho to e.target icon hoga. Isliye closest() use karo.
+stopPropagation ≠ preventDefault: pehla event ka safar rokta hai, doosra browser ka default kaam.
+
+
+
+Event delegation
+Event delegation means putting one listener on a parent instead of one on every child. The parent handles events from all its children.
+
+It works because of bubbling, so let’s start there.
+
+Step 1: Bubbling
+When you click an element, the event doesn’t stop there. It travels up through its parents:
+
+<div id="box">
+  <button id="btn">Click</button>
+</div>
+box.addEventListener('click', () => console.log('box'));
+btn.addEventListener('click', () => console.log('button'));
+
+// Click the button:
+// button
+// box      ← the event bubbled up
+An event has three phases:
+
+1. Capturing:  document → html → body → div → (down to the button)
+2. Target:     button
+3. Bubbling:   button → div → body → html → document   ← listeners run here by default
+Step 2: The problem delegation solves
+document.querySelectorAll('li').forEach((li) => {
+  li.addEventListener('click', () => console.log(li.textContent));
+});
+1,000 items means 1,000 listeners.
+Items added later have no listener, so clicking them does nothing.
+Step 3: The solution
+<ul id="list">
+  <li data-id="1">Phone</li>
+  <li data-id="2">Laptop</li>
+</ul>
+const list = document.getElementById('list');
+
+list.addEventListener('click', (event) => {
+  const li = event.target.closest('li');   // the li that was clicked, or the one around it
+  if (!li) return;                         // clicked an empty area of the list
+
+  console.log(li.dataset.id, li.textContent);
+});
+
+
+### Event Bubbling/Capturing
 
 [↑ Back to top](#table-of-contents)
 
 Event Bubbling is the process in which an event starts from the target element and propagates upward through its parent elements.
-```javascript
+javascript
 Bubbling-
             button
             ↑
@@ -12630,33 +16355,66 @@ parent.addEventListener(
 );
 //Parent
 //Button
-```
-### 162. stopPropagation() vs stopImmediatePropagation()
 
-[↑ Back to top](#table-of-contents)
-stopPropagation() stops the event from propagating to other elements in the capturing or bubbling phase, but it does not stop other event listeners on the same element.
 
-```javascript
-button.addEventListener("click", () => {
-  console.log("Listener 1");
-  event.stopPropagation();
+
+### stopPropagation() vs stopImmediatePropagation()
+
+The difference is the other listeners on the same element:  
+
+stopPropagation(): the event doesn't travel to other elements, but the remaining listeners on this element still run.
+stopImmediatePropagation(): the event doesn't travel, and the remaining listeners on this element don't run either.
+Same code, three results
+
+<div id="box"><button id="btn">Click</button></div>
+
+btn.addEventListener("click", (e) => {
+  console.log("btn 1");
+  // ← the line we change
+  // e.stopPropagation()	// btn 1, btn 2
+  // e.stopImmediatePropagation()//	btn 1
 });
+btn.addEventListener("click", () => console.log("btn 2"));
+box.addEventListener("click", () => console.log("box"));
 
-button.addEventListener("click", () => {
-  console.log("Listener 2");
+
+
+In the first listener	Output on click
+Nothing	btn 1, btn 2, box
+e.stopPropagation()	btn 1, btn 2
+e.stopImmediatePropagation()	btn 1
+                        btn 1 → btn 2 → box
+stopPropagation                       ✗      blocks the parent
+stopImmediatePropagation      ✗       ✗      blocks btn 2 and the parent
+
+
+
+
+
+
+When would you use the immediate one?
+
+When an early check should cancel everything after it:
+
+btn.addEventListener("click", (e) => {
+  if (!isLoggedIn) e.stopImmediatePropagation(); // later listeners won't run
 });
-//Button
-//stopPropagation()  stop 
-//Does not execute parent handler
-//button
-  //↓
-//stopPropagation()
- // ↓
-//🛑 Parent propagation stops
-```
-stopImmediatePropagation() stops the event from propagating AND prevents any remaining event listeners on the same element from executing.
+btn.addEventListener("click", placeOrder);
 
-```javascript
+This depends on the order the listeners were added, so it is easy to break. A simple if inside placeOrder is usually clearer.
+
+Common traps
+Listeners that already ran can't be undone. Only the later ones are blocked.
+Neither one stops your own function. The lines after the call still run, so use return for that.
+
+
+
+"stopPropagation stops the event from reaching other elements, but other listeners on the same element still run. stopImmediatePropagation also stops the remaining listeners on that element. Neither prevents the browser's default action."
+
+
+# stopImmediatePropagation() stops the event from propagating AND prevents any remaining event listeners on the same element from executing.
+
+
 button.addEventListener("click", (event) => {
   console.log("Listener 1");
 
@@ -12677,13 +16435,10 @@ button
   │      ↓
   🛑 Listener 2
   🛑 Parent
-```
 
 
 
-### 163. Event Delegation
 
-[↑ Back to top](#table-of-contents)
  
  Event Delegation is a technique where we attach a single event listener to a parent element instead of attaching separate listeners to each child element, and use event bubbling to determine which child triggered the event.
 
@@ -13234,6 +16989,103 @@ It means approximately:
 
 Find objects reachable from GC roots. Everything else is eligible for collection.
 ```JS
+Garbage collection (GC) is how JavaScript automatically frees memory that your program can no longer use. In languages like C, you free memory yourself. In JavaScript, the engine does it.
+
+Every value goes through three steps:
+
+Allocate: const user = { name: 'Asha' } takes memory
+Use: you read and change it
+Release: the garbage collector frees it ← this is GC
+
+
+The main rule: reachability
+
+An object stays in memory as long as it can be reached from a root. The roots are the global object, the variables of functions that are running now, and anything those lead to, including closures.
+
+let user = { name: 'Asha' };   // reachable through user
+let admin = user;              // now reachable in two ways
+
+user = null;    // still reachable through admin → kept
+admin = null;   // nothing leads to it → can be collected
+
+Setting a variable to null doesn't delete the object. It only removes one path to it.
+
+How it works: mark and sweep
+Before:                          
+root → A → B                     
+       C → D    (no path from the root)
+
+1. MARK:  start at the root and mark A, then B
+2. SWEEP: C and D aren't marked, so they're removed
+Why not just count references?
+
+Older engines counted how many references each object had, and removed it at zero. That fails when objects point to each other:
+
+function create() {
+  const a = {};
+  const b = {};
+  a.other = b;
+  b.other = a;   // a circular reference
+}
+create();
+
+After create returns, each object still has one reference, so counting would never free them. Mark and sweep does, because neither can be reached from a root.
+
+
+Memory leaks
+
+GC can't remove something you're still holding by mistake. That's a memory leak:
+
+
+Cause	Fix
+a setInterval that's never stopped	clearInterval(id)
+listeners on window or document that are no longer needed	removeEventListener
+a global array or cache that only grows	limit its size, or delete old entries
+a removed DOM element still held in a variable	set the variable to null
+a closure holding large data	keep only the part you need
+
+Example, common in React:
+
+useEffect(() => {
+  const id = setInterval(fetchData, 1000);
+  return () => clearInterval(id);   // without this, it keeps running after the component is gone
+}, []);
+
+WeakMap and WeakSet help here, because they don't keep their objects alive.
+
+To find leaks: in Chrome DevTools, open the Memory tab, take two heap snapshots and compare them.
+
+Interview answer
+
+"Garbage collection is JavaScript's automatic memory management. The engine uses mark and sweep: it starts from roots like the global object and the call stack, marks everything reachable, and frees the rest. It handles circular references correctly. Memory leaks still happen when we keep references we don't need, such as timers that are never cleared or listeners that are never removed."
+
+
+function startClock(element) {
+  const bigData = new Array(1000000).fill('x');
+  const size = bigData.length;          // sirf number rakho, poora array nahi
+
+  const id = setInterval(() => {        // 1. id store karo
+    element.textContent = new Date().toLocaleTimeString();
+    console.log(size);
+  }, 1000);
+
+  return () => clearInterval(id);       // 2. stop karne wala function return karo
+}
+
+let clock = document.querySelector('#clock');
+let stop = startClock(clock);
+
+// Jab clock ki zaroorat na ho:
+stop();           // 3. interval band
+clock.remove();   // 4. page se hatao
+clock = null;     // 5. apne references bhi hatao
+stop = null;'
+
+kyun? clock variable khud bhi element ko hold karta hai. Isliye clearInterval ke baad bhi element tabhi free ho sakta hai jab ye reference hate.
+
+size kyun? Callback ko sirf length chahiye thi. Ab wo poore array ko yaad nahi rakhta, toh bigData pehle hi free ho sakta hai.
+
+
 function createUser() {
   let user = { name: "Alex" }; // 1. Allocated in Heap; point in Stack
   return user;
@@ -13268,9 +17120,9 @@ No, assigning null does not directly trigger garbage collection. It removes that
 ### 176. Stack vs Heap?
 
 [↑ Back to top](#table-of-contents)
+"The stack stores function calls, with their local primitives and references, and it's cleaned up automatically when a function returns. The heap stores objects, arrays and functions, and the garbage collector frees them once they're unreachable. That's why copying a primitive copies the value, while copying an object copies only the reference. This is the usual model. The exact storage depends on the engine."
 
 
-"The call stack manages currently executing JavaScript code by maintaining function execution frames, and frames are automatically removed when functions return. The heap is used for dynamically allocated data such as objects and arrays, whose lifetime can extend beyond a function call. Garbage collection manages unreachable heap objects. The stack is limited, so deep recursion can cause a stack overflow, while excessive retained heap objects can cause memory problems. Also, stack-versus-heap placement is an implementation detail rather than a strict JavaScript rule.
 
 ### 182. Heap + Memory Leaks
 
@@ -13557,6 +17409,8 @@ Function composition is a functional programming concept where you combine two o
 In composition, the output of one function automatically becomes the input of the next function. It follows the mathematical principle of \(f(g(x))\), executing from the rightmost (innermost) function to the leftmost (outermost) function.
 
 ```JS
+Function composition matlab chhote functions ko jodkar ek bada function banana, jahan ek ka output agle ka input banta hai. Jaise factory ki assembly line.
+
 const addOne = x => x + 1;
 const double = x => x * 2;
 const square = x => x * x;
@@ -13569,16 +17423,170 @@ const composed = compose(square, double, addOne);
 
 console.log(composed(2)); // 36
 
+
+
+
+1. Function composition
+The output of one function becomes the input of the next.
+
+The problem
+// One big function that does everything
+function makeSlug(title) {
+  return title.trim().toLowerCase().replaceAll(' ', '-');
+}
+If another feature needs only the trimming, you copy that code. With small functions you can reuse it, but nested calls are hard to read, because they run from the inside out:
+
+addDashes(toLower(trim(title)));
+
+
+const add1 = n => n + 1;
+const double = n => n * 2;
+
+double(add1(5)); // 12
+5 ──► add1 ──6──► double ──12──►
+Andar wala function (add1) pehle chalta hai.
+
+Problem: zyada functions par padhna mushkil
+exclaim(capitalize(trim(str))); // andar se bahar padhna padta hai
+Iske liye compose aur pipe helper banate hain. Yeh JavaScript mein built-in nahi hain.
+
+const pipe = (...fns) => x => fns.reduce((acc, fn) => fn(acc), x);
+const compose = (...fns) => x => fns.reduceRight((acc, fn) => fn(acc), x);
+
+pipe(add1, double)(5);    // 12 → pehle add1, phir double
+compose(add1, double)(5); // 11 → pehle double, phir add1
+
+
+pipe ka dry run
+pipe(add1, double)(5);
+// fns = [add1, double], x = 5
+// reduce ki shuruaat: acc = 5
+// step 1: fn = add1   → add1(5)   = 6  → acc = 6
+// step 2: fn = double → double(6) = 12 → acc = 12
+// return 12
+Yahan pipe ek higher-order function hai, aur fns closure se yaad rehta hai.
+
+Real example: slug banana
+const trim = s => s.trim();
+const lower = s => s.toLowerCase();
+const dashes = s => s.replace(/\s+/g, "-");
+
+const toSlug = pipe(trim, lower, dashes);
+
+toSlug("  Learn JS Fast "); // "learn-js-fast"
+Fayde: har function chhota hai, alag test ho sakta hai, aur dobara use ho sakta hai. Naya step jodna ho to bas list mein ek naam aur likho.
+
+Common traps
+() laga dena: pipe(add1(), double) ❌. Functions do, unke result nahi.
+Ek se zyada arguments: beech ke functions ko sirf ek value milti hai. Do chahiye to currying use karo: const add = a => b => a + b, phir pipe(add(10), double).
+return bhoolna: agle function ko undefined milega.
+Async function: agle ko Promise milega, value nahi. Iske liye alag pipe chahiye:
+const pipeAsync = (...fns) => x =>
+  fns.reduce((p, fn) => p.then(fn), Promise.resolve(x));
+
+
+
+The solution: pipe
+const trim      = (s) => s.trim();
+const toLower   = (s) => s.toLowerCase();
+const addDashes = (s) => s.replaceAll(' ', '-');
+
+const pipe = (...fns) => (value) =>
+  fns.reduce((acc, fn) => fn(acc), value);
+
+const makeSlug = pipe(trim, toLower, addDashes);
+makeSlug('  Hello World ');   // 'hello-world'
+
+
+const canFly  = (state) => ({ fly:  () => `${state.name} flies` });
+const canSwim = (state) => ({ swim: () => `${state.name} swims` });
+
+function createDuck(name) {
+  const state = { name };
+  return { ...canFly(state), ...canSwim(state) };   // both abilities
+}
+
+function createPenguin(name) {
+  const state = { name };
+  return { ...canSwim(state) };                     // only swimming
+}
+
+createDuck('Donald').fly();      // 'Donald flies'
+createPenguin('Pingu').swim();   // 'Pingu swims'
 ```
 
 
 ### 194. What is pipe()?
 
 [↑ Back to top](#table-of-contents)
-pipe() does the same general job, but functions execute LEFT → RIGHT.
-pipe and compose are higher-order functions because they accept functions as arguments and return a new function. pipe executes those functions from left to right, while compose executes them from right to left. I can implement pipe using reduce() and compose using reduceRight(). The returned function closes over the functions array."
+pipe() is a helper that takes several functions and returns one new function that runs them left to right, passing each result to the next.
 
+It isn't built into JavaScript. You write it yourself or get it from a library such as Ramda (Lodash has the same thing as flow).
 ```js
+
+
+const pipe = (...fns) => x => fns.reduce((acc, fn) => fn(acc), x);
+
+const add1 = n => n + 1;
+const double = n => n * 2;
+
+const calc = pipe(add1, double);
+calc(5); // 12
+
+
+5 ──► add1 ──6──► double ──12──► result
+
+
+The same thing, written the long way
+function pipe(...fns) {            // 1. collect the functions: [add1, double]
+  return function (x) {            // 2. return a new function that waits for x
+    let result = x;                // 3. start with the input
+    for (const fn of fns) {
+      result = fn(result);         // 4. the output becomes the next input
+    }
+    return result;                 // 5. return the final value
+  };
+}
+
+
+
+Dry run
+const calc = pipe(add1, double);
+// fns = [add1, double]
+// Nothing runs yet, calc is just a function
+
+calc(5);
+// result = 5
+// add1(5)   → result = 6
+// double(6) → result = 12
+// returns 12
+
+So there are two calls: the first one gives the functions, the second one gives the value. fns is remembered through a closure, just like fn in withLog.
+
+Why use it?
+// Without pipe: read from the inside out
+format(applyTax(applyDiscount(1000)));
+
+// With pipe: read in the order it happens
+const getPrice = pipe(applyDiscount, applyTax, format);
+getPrice(1000);
+getPrice(2500); // reusable
+Things to remember
+Pass functions, not results: pipe(add1, double), not pipe(add1(), double()).
+Each function gets one value, the previous result.
+Order matters: pipe(add1, double)(5) is 12, but pipe(double, add1)(5) is 11.
+With no functions, pipe()(5) returns 5 unchanged.
+
+You may also see a pipe in other places: RxJS .pipe() and Node streams' readable.pipe(writable). The idea is similar, data flowing through steps, but they are different APIs.
+
+
+
+
+
+
+
+
+
 const addOne = x => x + 1;
 const double = x => x * 2;
 const square = x => x * x;
@@ -13615,6 +17623,37 @@ const pipeline = pipe(
 );
 
 console.log(pipeline(10));
+
+
+
+Composition wahan kaam aata hai jahan data ek ke baad ek kai steps se guzarta hai
+
+
+const pipe = (...fns) => x => fns.reduce((acc, fn) => fn(acc), x);
+1. Form input saaf karna
+const trim = s => s.trim();
+const lower = s => s.toLowerCase();
+
+const cleanEmail = pipe(trim, lower);
+cleanEmail("  Ravi@Gmail.COM "); // "ravi@gmail.com"
+Signup, login aur profile, teeno jagah yahi cleanEmail use hoga.
+
+2. E-commerce: final price
+const discount = pct => price => price - (price * pct) / 100;
+const addTax = pct => price => price + (price * pct) / 100;
+const shipping = price => (price < 500 ? price + 50 : price);
+
+const finalPrice = pipe(discount(10), addTax(18), shipping);
+finalPrice(1000); // 1000 → 900 → 1062 → 1062
+Sale mein naya rule jodna ho, to bas ek function aur jod do.
+
+3. API data ko UI ke liye taiyaar karna
+const onlyActive = users => users.filter(u => u.active);
+const sortByName = users => [...users].sort((a, b) => a.name.localeCompare(b.name));
+const toOptions = users => users.map(u => ({ value: u.id, label: u.name }));
+
+const prepareUsers = pipe(onlyActive, sortByName, toOptions);
+const options = prepareUsers(await fetchUsers());
 ```
 
 
@@ -13624,7 +17663,48 @@ console.log(pipeline(10));
 
 Instead of creating monolithic, complex functions, function composition allows you to build small, reusable, single-responsibility functions and glue them together. This results in cleaner, more testable, and declarative code.
 
+```js
+// Pehle: monolithic
+function toSlug(title) {
+  let result = "";
+  for (const ch of title.trim()) {
+    if (ch === " ") {
+      if (!result.endsWith("-")) result += "-";
+    } else {
+      result += ch.toLowerCase();
+    }
+  }
+  return result;
+}
 
+Trim, lowercase aur dash, teeno ek saath uljhe hain. Sirf lowercase wala hissa kahin aur use nahi kar sakte.
+
+
+Baad mein: composition
+const pipe = (...fns) => x => fns.reduce((acc, fn) => fn(acc), x);
+
+const trim = s => s.trim();
+const lower = s => s.toLowerCase();
+const dashes = s => s.replace(/\s+/g, "-");
+
+const toSlug = pipe(trim, lower, dashes);
+toSlug(" Learn JS Fast "); // "learn-js-fast"
+Teeno fayde isi code mein
+
+1. Cleaner aur declarative: pipe(trim, lower, dashes) ko seedha padh sakte ho: trim karo, lowercase karo, dash lagao.
+
+2. Testable: galti ho to turant pata chalega kis step mein hai.
+
+lower("ABC");   // "abc"
+dashes("a  b"); // "a-b"
+
+3. Reusable: wahi functions doosre kaam mein.
+
+const cleanEmail = pipe(trim, lower);
+Nuksaan bhi hai
+
+Har chhoti cheez ko tod doge to ek kaam samajhne ke liye 10 functions mein ghoomna padega. Function tab todo jab hissa dobara use ho, ya uska apna saaf naam ho.
+```
 
 
 
@@ -13751,6 +17831,45 @@ console.log(user);
 
 // Now the original object remains unchanged.
 
+
+
+Pure function woh hai jo:
+
+Same input par hamesha same output de
+Bahar kuch na badle (koi side effect nahi)
+
+Composition se connection: pipe mein ek ka output agle ka input banta hai. Yeh chain tabhi bharosemand hai jab har function sirf apne input par depend kare. Pure functions pakke LEGO blocks hain, kahin bhi jodo, behaviour same rahega.
+
+
+// ✅ Pure
+const add = (a, b) => a + b;
+
+// ❌ Impure: bahar ki value par depend
+let tax = 10;
+const addTax = price => price + tax; // tax badla to result badla
+
+// ❌ Impure: input ko badal diya
+const addItem = (cart, item) => { cart.push(item); return cart; };
+
+// ✅ Pure version
+const addItemPure = (cart, item) => [...cart, item];
+
+
+Yeh bhi impure hain: Math.random(), Date.now(), API call, console.log, DOM badalna.
+
+Impure function chain ko kaise todta hai?
+
+
+const pipe = (...fns) => x => fns.reduce((acc, fn) => fn(acc), x);
+const first = arr => arr[0];
+
+const sortBad = arr => arr.sort((a, b) => a - b);       // original badal deta hai
+const sortGood = arr => [...arr].sort((a, b) => a - b); // copy par kaam
+
+const nums = [3, 1, 2];
+
+pipe(sortGood, first)(nums); // 1, nums abhi bhi [3, 1, 2] ✅
+pipe(sortBad, first)(nums);  // 1, par nums ab [1, 2, 3] ❌
 ```
 
 
@@ -13773,6 +17892,155 @@ function increment() {
   count++;
   return count;
 }
+
+Pure Function
+
+A pure function follows two rules:
+
+Same input → same output, every time
+No side effects: it doesn't change anything outside itself
+function add(a, b) {
+  return a + b;      // uses only its inputs, changes nothing outside
+}
+
+add(2, 3);   // 5
+add(2, 3);   // 5, always
+Breaking rule 1: the output can change
+let tax = 10;
+const addTax = (price) => price + tax;   // ❌ depends on an outside variable
+
+addTax(100);   // 110
+tax = 20;
+addTax(100);   // 120: same input, different output!
+
+Fix: pass everything in as a parameter.
+
+const addTax = (price, tax) => price + tax;   // ✅ pure
+
+Math.random() and Date.now() also make a function impure, because their result changes between calls.
+
+Breaking rule 2: side effects
+let total = 0;
+
+function addToTotal(n) {
+  total += n;        // ❌ changes an outside variable
+  return total;
+}
+
+Common side effects:
+
+changing an outside variable
+changing an object or array that was passed in
+updating the DOM
+calling an API or writing to localStorage
+console.log (yes, this counts too!)
+The interview trap: changing the input
+// ❌ Impure: push changes the caller's array
+function addItem(cart, item) {
+  cart.push(item);
+  return cart;
+}
+
+// ✅ Pure: returns a new array, and the original is untouched
+function addItemPure(cart, item) {
+  return [...cart, item];
+}
+
+This is the reference idea you already know: cart points to the same array in the heap as the caller's variable.
+
+
+
+Write a pure function updateQuantity(cart, id, qty) that returns a new cart with only the matching item's quantity changed:
+
+const cart = [
+  { id: 1, name: 'Pen',  qty: 1 },
+  { id: 2, name: 'Book', qty: 1 },
+];
+
+const newCart = updateQuantity(cart, 2, 5);
+
+newCart[1].qty;   // 5
+cart[1].qty;      // 1: the original must not change
+
+Hint: use map, and spread for the item that matches.
+
+
+const updateQuantity = (cart, id, qty) =>
+  cart.map((item) => (item.id === id ? { ...item, qty } : item));
+// map → new array, spread → new object for the matching item only
+
+
+
+
+
+
+Currying
+
+Currying turns a function that takes many arguments into a chain of functions that take one argument each.
+
+
+// Normal
+const add = (a, b) => a + b;
+add(2, 3);          // 5
+
+// Curried
+function curriedAdd(a) {
+  return function (b) {
+    return a + b;
+  };
+}
+curriedAdd(2)(3);   // 5
+
+
+The same function with arrows: const curriedAdd = (a) => (b) => a + b;
+
+
+
+So currying works because of closures.
+
+Why do we need it?
+
+You can fix one value now and reuse the function later:
+
+const applyTax = (rate) => (price) => price + (price * rate) / 100;
+
+const addGST  = applyTax(18);   // rate = 18 is remembered
+const addFood = applyTax(5);    // rate = 5 is remembered
+
+addGST(100);    // 118
+addGST(200);    // 236
+addFood(100);   // 105
+
+[100, 200].map(addGST);   // [118, 236]
+
+You don't repeat 18 each time, and the one-argument function fits straight into map or pipe.
+
+
+"Currying transforms a function with multiple arguments into a chain of functions that each take one argument. It works because of closures: each inner function remembers the earlier arguments. I use it to create reusable, preconfigured functions, such as applyTax(18)
+
+
+
+const multiply = (a) => {
+  return function (b) {
+    return a * b;
+  };
+};
+
+// Short version
+const multiply = (a) => (b) => a * b;
+
+const double = multiply(2);
+// a = 2, returns the inner function
+// double = function (b) { return a * b }, and it remembers a = 2
+
+double(5);
+// b = 5, a = 2 from the closure → 10
+
+multiply(4)(5);
+// multiply(4) returns the inner function (a = 4)
+// (5) calls it immediately: b = 5 → 20
+
+
 ```
 
 
@@ -13783,6 +18051,7 @@ Immutability means that once a value or data is created, we do not directly modi
 
 
 ```JS
+
 // Immutabillity
 const user = {
   name: "Priti",
@@ -13803,6 +18072,55 @@ const user = {
 
 user.name = "Vipin"; //Because const prevents reassignment of the variable, not mutation of the object
 // Immutability means not modifying existing data directly. Instead, when we need to make a change, we create a new object or array containing the updated data.
+
+Immutable means cannot be changed after it is created. Instead of changing the old value, you create a new one.
+
+1. Primitives are always immutable
+let name = 'vipin';
+name.toUpperCase();    // returns a NEW string 'VIPIN'
+console.log(name);     // 'vipin': the original is unchanged
+
+name = 'asha';         // this is reassignment: the variable points to a new value
+
+
+2. Objects and arrays are mutable
+const user = { name: 'Vinay' };
+user.name = 'Asha';          // ✅ allowed: the object changes
+user = { name: 'Ravi' };     // ❌ TypeError: Assignment to constant variable
+
+The common trap: const does not make an object immutable.
+
+
+3. Object.freeze() is shallow
+const user = Object.freeze({
+  name: 'Vinay',
+  address: { city: 'Delhi' },
+});
+
+user.name = 'Asha';            // ignored (TypeError in strict mode)
+user.address.city = 'Mumbai';  // ⚠️ works! the nested object is not frozen
+
+To protect every level, you must freeze the nested objects too (a deep freeze).
+
+4. How to update immutably
+
+
+// Object
+const updated = { ...user, name: 'Asha' };
+
+// Nested object: copy every level you change
+const moved = { ...user, address: { ...user.address, city: 'Mumbai' } };
+
+// Array
+const added   = [...arr, 4];
+const removed = arr.filter((x) => x !== 2);
+const changed = arr.map((x) => (x === 2 ? 20 : x));
+
+
+Why do we need it?
+No surprise bugs: when two variables share an object, one can't break the other
+Easy change detection: old !== new shows that something changed
+History / undo: the old versions still exist
 ```
 
 ### 199. First-Class Function in JavaScript
@@ -13818,6 +18136,110 @@ Returned from another function
 Stored inside an object or array
 
 JavaScript treats functions as first-class citizens, meaning functions can be assigned to variables, passed as arguments, returned from other functions, and stored in objects or arrays, just like other values."
+```js
+
+"First-class function ka matlab: JavaScript mein functions ko baaki values (number, string) ki tarah treat kiya jaata hai. Jo kaam 5 ke saath kar sakte ho, wahi function ke saath bhi."
+
+
+// 1. Variable mein rakhna
+const greet = name => `Hi ${name}`;
+
+// 2. Argument mein dena
+["Ravi", "Amit"].map(greet); // ["Hi Ravi", "Hi Amit"]
+
+// 3. Return karna
+const multiplyBy = x => n => n * x;
+multiplyBy(2)(5); // 10
+
+// 4. Object ya array mein rakhna
+const actions = {
+  add: (a, b) => a + b,
+  sub: (a, b) => a - b,
+};
+actions["add"](5, 3); // 8
+
+
+
+Aisa kyun? Kyunki function andar se ek object hai, jise call kiya ja sakta hai. Isliye uski properties bhi hoti hain:
+
+greet.name;             // "greet"
+greet.length;           // 1, parameters ki ginti
+typeof greet;           // "function"
+greet instanceof Object; // true
+
+
+Connection: functions first-class hain, isliye higher-order functions ban sakte hain.
+
+
+First-class functions  → function ko pass/return kar sakte ho
+   └─► Higher-order functions (map, withLog)
+         └─► Callbacks, currying, composition (pipe)
+
+
+
+Real use: if/else ki jagah object
+const handlers = {
+  create: data => console.log("Created", data),
+  remove: data => console.log("Removed", data),
+};
+
+function handle(type, data) {
+  handlers[type]?.(data); // type na mile to kuch nahi hota
+}
+handle("create", "Pen"); // Created Pen
+Common traps
+greet vs greet(): pehla function khud hai, doosra uska result. Value ki tarah dena ho to () mat lagao.
+Reference copy hota hai: const g = greet se naya function nahi banta, g === greet true hai.
+Galat term: kisi ek function ko "first-class" kehne se behtar hai kaho "JavaScript has first-class functions".
+
+
+const age = 25;                        // number
+const greet = name => `Hi ${name}`;    // function
+
+greet("Ravi"); // "Hi Ravi", variable ke naam se call karo
+age   ──► 25
+greet ──► #1  (name) => `Hi ${na
+
+
+
+// 1. Function expression
+const add = function (a, b) { return a + b; };
+
+// 2. Arrow function
+const sub = (a, b) => a - b;
+
+// 3. Pehle se bane function ko doosre variable mein
+function mul(a, b) { return a * b; }
+const times = mul; // () nahi lagaya
+
+times(2, 3);   // 6
+times === mul; // true, wahi function, copy nahi
+
+
+() ka fark
+const a = mul;       // function khud
+const b = mul(2, 3); // result: 6
+
+a(4, 5); // 20 ✅
+b(4, 5); // ❌ TypeError: b is not a function
+
+
+hello(); // "hello" ✅
+function hello() { console.log("hello"); }
+
+bye();   // ❌ ReferenceError
+const bye = () => console.log("bye");
+var bye = () => {} hota to TypeError aata, kyunki tab bye undefined hota.
+
+Variable badalne se function nahi badalta
+let f = mul;
+f = sub;     // f ab sub ko point karta hai
+mul(2, 3);   // 6, mul waisa hi hai
+Real use: condition se function chunna
+
+const calculate = isMember ? memberPrice : normalPrice;
+calculate(1000);
+```
 
 ### 200. Function Stored in a Variable
 
