@@ -7693,6 +7693,92 @@ null === undefined  // false
 
 
 ## Pass by Value / Reference, Copying
+```js
+// ========== 1. Storing a function ==========
+const sayA = () => "A";
+// The function is created in the heap as #1
+// sayA: [ #1 ] ──► #1 () => "A"
+// sayA holds an ADDRESS, not the text "A"
+
+
+// ========== 2. Copy the reference (no parentheses) ==========
+let fn = sayA;
+// The address #1 is copied into a new box
+// sayA: [ #1 ] ──┐
+//                ├──► #1 () => "A"
+// fn:   [ #1 ] ──┘
+console.log(fn === sayA);   // true → same address, same function
+
+
+// ========== 3. Store the result (with parentheses) ==========
+const result = sayA();
+// #1 is CALLED, and its return value "A" is stored
+// result: [ "A" ]   a primitive value, no address
+console.log(typeof fn);     // "function"
+console.log(typeof result); // "string"
+
+
+// ========== 4. Copy from the copy ==========
+const backup = fn;
+// backup gets the address that fn holds RIGHT NOW: #1
+// It is not linked to the variable fn
+// sayA, fn, backup: all [ #1 ]
+
+
+// ========== 5. Reassign one variable ==========
+fn = () => "B";
+// A NEW function #2 is created, and only fn's box changes
+// sayA:   [ #1 ] ──► #1 () => "A"
+// backup: [ #1 ] ──► #1
+// fn:     [ #2 ] ──► #2 () => "B"
+console.log(sayA());     // "A" → not affected
+console.log(backup());   // "A" → still holds #1
+console.log(fn());       // "B"
+console.log(result);     // "A" → a stored value, never changes on its own
+
+
+// ========== 6. Mutate the shared function ==========
+// A function is also an object, so it can have properties
+backup.label = "first";
+// This changes the function #1 ITSELF, not a box
+// Everyone pointing to #1 sees the change
+console.log(sayA.label); // "first" → same function #1
+console.log(fn.label);   // undefined → fn now points to #2
+
+
+// ========== 7. The same rules with an object ==========
+const user = { name: "Ravi", greet: sayA };
+// user: [ #3 ] ──► #3 { name: "Ravi", greet: #1 }
+// The property greet holds address #1, like a variable would
+
+const sameUser = user;           // copies address #3
+sameUser.name = "Amit";          // MUTATION of object #3
+console.log(user.name);          // "Amit" → both see it
+
+let otherUser = user;            // also #3
+otherUser = { name: "Neha" };    // REASSIGNMENT → new object #4
+console.log(user.name);          // "Amit" → user still #3
+
+
+// ========== 8. Taking a method out of an object ==========
+const greetFn = user.greet;      // copies #1, not called
+user.greet = () => "Hello";      // only the property changes, to #5
+console.log(greetFn());          // "A" → still #1
+console.log(user.greet());       // "Hello"
+
+
+sayA     : [ #1 ] ──► #1 () => "A"   (label: "first")
+backup   : [ #1 ] ──► #1
+greetFn  : [ #1 ] ──► #1
+fn       : [ #2 ] ──► #2 () => "B"
+result   : [ "A" ]
+user     : [ #3 ] ──► #3 { name: "Amit", greet: #5 }
+sameUser : [ #3 ] ──► #3
+otherUser: [ #4 ] ──► #4 { name: "Neha" }
+
+
+"Functions are objects, so variables hold references to them. Assigning without parentheses copies the reference, while calling stores the returned value. Reassigning a variable changes only that variable, but mutating the shared function or object is visible through every reference to it."
+```
 
 ### 80. Pass by value vs pass by reference
 
@@ -10570,6 +10656,81 @@ const result = numbers.map(function (num) {
 
 console.log(result);
 // [2, 4, 6]
+
+
+
+
+// ========== 1. Storing a function ==========
+const sayA = () => "A";
+// The function is created in the heap as #1
+// sayA: [ #1 ] ──► #1 () => "A"
+// sayA holds an ADDRESS, not the text "A"
+
+
+// ========== 2. Copy the reference (no parentheses) ==========
+let fn = sayA;
+// The address #1 is copied into a new box
+// sayA: [ #1 ] ──┐
+//                ├──► #1 () => "A"
+// fn:   [ #1 ] ──┘
+console.log(fn === sayA);   // true → same address, same function
+
+
+// ========== 3. Store the result (with parentheses) ==========
+const result = sayA();
+// #1 is CALLED, and its return value "A" is stored
+// result: [ "A" ]   a primitive value, no address
+console.log(typeof fn);     // "function"
+console.log(typeof result); // "string"
+
+
+// ========== 4. Copy from the copy ==========
+const backup = fn;
+// backup gets the address that fn holds RIGHT NOW: #1
+// It is not linked to the variable fn
+// sayA, fn, backup: all [ #1 ]
+
+
+// ========== 5. Reassign one variable ==========
+fn = () => "B";
+// A NEW function #2 is created, and only fn's box changes
+// sayA:   [ #1 ] ──► #1 () => "A"
+// backup: [ #1 ] ──► #1
+// fn:     [ #2 ] ──► #2 () => "B"
+console.log(sayA());     // "A" → not affected
+console.log(backup());   // "A" → still holds #1
+console.log(fn());       // "B"
+console.log(result);     // "A" → a stored value, never changes on its own
+
+
+// ========== 6. Mutate the shared function ==========
+// A function is also an object, so it can have properties
+backup.label = "first";
+// This changes the function #1 ITSELF, not a box
+// Everyone pointing to #1 sees the change
+console.log(sayA.label); // "first" → same function #1
+console.log(fn.label);   // undefined → fn now points to #2
+
+
+// ========== 7. The same rules with an object ==========
+const user = { name: "Ravi", greet: sayA };
+// user: [ #3 ] ──► #3 { name: "Ravi", greet: #1 }
+// The property greet holds address #1, like a variable would
+
+const sameUser = user;           // copies address #3
+sameUser.name = "Amit";          // MUTATION of object #3
+console.log(user.name);          // "Amit" → both see it
+
+let otherUser = user;            // also #3
+otherUser = { name: "Neha" };    // REASSIGNMENT → new object #4
+console.log(user.name);          // "Amit" → user still #3
+
+
+// ========== 8. Taking a method out of an object ==========
+const greetFn = user.greet;      // copies #1, not called
+user.greet = () => "Hello";      // only the property changes, to #5
+console.log(greetFn());          // "A" → still #1
+console.log(user.greet());       // "Hello"
 ```
 ### 103. Callback
 
@@ -11211,6 +11372,217 @@ new Promise((resolve, reject) => {
   resolve("ok");
   reject(new Error("fail")); // ignored, already fulfilled
 });
+
+
+
+
+
+Promise ke methods do tarah ke hain:
+
+Instance methods: kisi promise par lagte hain, jaise p.then()
+Static methods: Promise par khud lagte hain, jaise Promise.all()
+
+
+1. Instance methods
+Method	Kab chalta hai	Kya karta hai
+.then(fn)	Fulfilled	Value lekar agla kaam
+.catch(fn)	Rejected	Error sambhalta hai
+.finally(fn)	Dono mein	Cleanup, jaise loader band
+fetchUser()
+  .then(user => console.log(user))
+  .catch(err => console.error(err))
+  .finally(() => hideLoader());
+
+finally ko value nahi milti, aur woh value aage waise hi bhej deta hai.
+
+
+2. Static methods
+Is demo helper ke saath:
+
+const wait = (ms, v, fail = false) =>
+  new Promise((res, rej) => setTimeout(() => (fail ? rej(v) : res(v)), ms));
+Promise.resolve(v) / Promise.reject(e): turant settled promise
+
+Promise.resolve(5).then(v => console.log(v)); // 5
+Promise.all: saare chahiye. Ek fail → poora fail
+
+await Promise.all([wait(100, "A"), wait(200, "B")]); // ["A", "B"]
+await Promise.all([wait(100, "A"), wait(50, "X", true)]); // ❌ reject: "X"
+Promise.allSettled: sabka result, pass ho ya fail
+
+await Promise.allSettled([wait(100, "A"), wait(50, "X", true)]);
+// [ { status: "fulfilled", value: "A" },
+//   { status: "rejected", reason: "X" } ]
+Promise.race: jo pehle settle ho, pass ya fail
+
+await Promise.race([
+  fetch("/api/data"),
+  wait(5000, new Error("Timeout"), true),
+]); // 5 sec mein jawab nahi aaya to timeout
+Promise.any: jo pehle pass ho. Sab fail → AggregateError
+
+await Promise.any([wait(100, "X", true), wait(200, "B")]); // "B"
+
+
+
+
+
+
+
+
+
+
+Setup: fake APIs
+// Simulates a network request: succeeds or fails after `ms` milliseconds
+function fakeApi(name, ms, shouldFail = false) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (shouldFail) reject(new Error(`${name} failed`));
+      else resolve(`${name} data`);
+    }, ms);
+  });
+}
+1. .then(), .catch(), .finally(): one request
+
+Definitions: then runs on success, catch runs on failure, and finally runs either way.
+
+console.log("Loading...");
+
+fakeApi("Profile", 100)
+  .then(data => console.log("✅", data))     // success
+  .catch(err => console.log("❌", err.message)) // failure
+  .finally(() => console.log("Loader hidden")); // always
+0ms:   prints "Loading...", the request starts
+100ms: succeeds → then  → "✅ Profile data"
+       catch is skipped (no error)
+       finally         → "Loader hidden"
+2. Promise.all(): the home page needs everything
+
+Definition: waits for all promises to succeed and gives their results in input order. If any fails, it rejects immediately.
+
+async function loadHomePage() {
+  try {
+    const [user, products, cart] = await Promise.all([
+      fakeApi("User", 300),
+      fakeApi("Products", 100),
+      fakeApi("Cart", 200),
+    ]);
+    console.log("Home ready:", user, products, cart);
+  } catch (err) {
+    console.log("Home failed:", err.message);
+  }
+}
+loadHomePage();
+0ms:   all three requests start TOGETHER
+100ms: Products succeeds → wait for the others
+200ms: Cart succeeds     → wait
+300ms: User succeeds     → all done
+Result: ["User data", "Products data", "Cart data"]  (input order)
+Total ≈ 300ms, not 100 + 200 + 300 = 600ms
+
+If Cart failed at 200ms: all would reject at 200ms with "Cart failed", and the catch would run. User would still finish in the background, but its result would be ignored.
+
+3. Promise.allSettled(): upload several photos
+
+Definition: waits for every promise and always resolves with a report. Nothing is thrown away when one fails.
+
+async function uploadPhotos() {
+  const results = await Promise.allSettled([
+    fakeApi("photo1.jpg", 100),
+    fakeApi("photo2.jpg", 150, true), // this one fails
+    fakeApi("photo3.jpg", 200),
+  ]);
+
+  results.forEach((r, i) => {
+    if (r.status === "fulfilled") console.log(`✅ Photo ${i + 1} uploaded`);
+    else console.log(`❌ Photo ${i + 1}: ${r.reason.message}`);
+  });
+}
+uploadPhotos();
+100ms: photo1 succeeds → recorded
+150ms: photo2 fails    → recorded (does NOT stop the others)
+200ms: photo3 succeeds → recorded, all done
+Result:
+  [ { status: "fulfilled", value: "photo1.jpg data" },
+    { status: "rejected",  reason: Error("photo2.jpg failed") },
+    { status: "fulfilled", value: "photo3.jpg data" } ]
+Output: ✅ Photo 1, ❌ Photo 2, ✅ Photo 3
+
+With Promise.all, one failed photo would have lost the other two results.
+
+4. Promise.race(): a timeout for a slow request
+
+Definition: settles with whichever promise settles first, success or failure.
+
+function timeout(ms) {
+  return new Promise((_, reject) =>
+    setTimeout(() => reject(new Error("Request timed out")), ms)
+  );
+}
+
+async function loadReviews() {
+  try {
+    const data = await Promise.race([
+      fakeApi("Reviews", 3000), // slow server
+      timeout(1000),            // give up after 1 second
+    ]);
+    console.log(data);
+  } catch (err) {
+    console.log("❌", err.message);
+  }
+}
+loadReviews();
+0ms:    both start
+1000ms: timeout rejects → first to settle → race rejects
+        prints: ❌ Request timed out
+3000ms: Reviews finishes, but it's too late and is ignored
+
+If Reviews took only 500ms, it would settle first and its data would be printed.
+
+5. Promise.any(): the fastest working server
+
+Definition: resolves with the first success and ignores failures. It rejects only if all fail, with an AggregateError.
+
+async function loadImage() {
+  try {
+    const image = await Promise.any([
+      fakeApi("Server India", 300),
+      fakeApi("Server US", 100, true), // down
+      fakeApi("Server EU", 200),
+    ]);
+    console.log("Loaded from:", image);
+  } catch (err) {
+    console.log("All servers failed:", err.errors.length);
+  }
+}
+loadImage();
+100ms: US fails     → ignored, keep waiting
+200ms: EU succeeds  → first SUCCESS → any resolves
+       prints: Loaded from: Server EU data
+300ms: India finishes, but it's ignored
+
+race would have rejected at 100ms with the US failure. any skipped it and waited for EU.
+
+6. Promise.resolve() and Promise.reject(): a cache
+
+Definitions: create a promise that is already fulfilled or already rejected.
+
+const cache = new Map();
+
+function getProduct(id) {
+  if (id <= 0) return Promise.reject(new Error("Invalid id"));
+  if (cache.has(id)) return Promise.resolve(cache.get(id)); // no network call
+
+  return fakeApi(`Product ${id}`, 200).then(data => {
+    cache.set(id, data);
+    return data;
+  });
+}
+
+await getProduct(7); // ~200ms, from the "network"
+await getProduct(7); // instant, from the cache
+
+The caller always gets a promise, so it can use await the same way in every case
 ```
 
 
@@ -12200,6 +12572,105 @@ If a microtask continuously schedules another microtask, the microtask queue may
 sort :👇
 Yes. setTimeout(fn, 0) only makes the callback eligible to run in a future task; it doesn't give it priority. The event loop processes the current task and then drains the microtask queue. If microtasks keep adding more microtasks, the queue never becomes empty, so the event loop can starve subsequent tasks and, in a browser, delay rendering and user events.
 
+```js
+Yes. The microtask queue is always emptied completely before the next task (such as a setTimeout callback) runs. If microtasks keep adding new microtasks, the timer never runs. This is called starvation.
+
+
+1. Run all synchronous code (the call stack becomes empty)
+2. Run ALL microtasks, including any new ones added while running
+3. Run ONE task (e.g. one setTimeout callback)
+4. Back to step 2
+
+setTimeout(fn, 0) does not mean "run now". It means "put fn in the task queue after at least 0 ms", so it waits for steps 1 and 2.
+
+Normal case: the timer is only delayed
+setTimeout(() => console.log('timeout'), 0);
+Promise.resolve().then(() => console.log('promise'));
+console.log('sync');
+
+// sync → promise → timeout
+
+
+Blocking case: the timer never runs
+setTimeout(() => console.log('timeout'), 0);
+
+function loop() {
+  Promise.resolve().then(loop);   // each microtask adds another one
+}
+loop();
+
+// 'timeout' is NEVER printed, and the page freezes
+
+The microtask queue never becomes empty, so the event loop never reaches step 3. Clicks and rendering also stop, because they wait in the same way.
+
+Compare: with setTimeout(loop, 0) inside loop, other tasks get turns in between, so nothing freezes.
+
+Also: long synchronous code blocks everything
+setTimeout(() => console.log('timeout'), 0);
+const end = Date.now() + 3000;
+while (Date.now() < end) {}   // busy for 3 seconds
+
+// 'timeout' prints after about 3 seconds, not 0 ms
+Interview answer
+
+"Yes. After the call stack is empty, the event loop runs every microtask, including new ones queued during that time, before it takes the next task like a setTimeout callback. So promises always run before setTimeout 0, and if microtasks keep scheduling more microtasks, the timer is starved and never runs. That's why setTimeout 0 means 'at least 0 ms', not 'immediately'."
+
+
+
+Pehle 3 rules yaad rakho
+Sync code sabse pehle chalta hai, line by line.
+Call stack khaali hone ke baad saare microtasks (.then) chalte hain.
+Phir ek task (setTimeout) chalta hai. Uske baad wapas rule 2 check hota hai.
+
+
+
+console.log('1');
+// SYNC: turant chalta hai → prints 1
+
+setTimeout(() => console.log('2'), 0);
+// Callback seedha TASK QUEUE mein chala jaata hai: [T2]
+// 0 ms ka matlab "abhi" nahi hai. Matlab hai "stack aur microtasks khaali hone ke baad"
+
+Promise.resolve()
+  .then(() => {
+    // Promise already resolved hai, isliye yeh callback (M3)
+    // turant MICROTASK QUEUE mein jaata hai: [M3]
+    console.log('3');
+    setTimeout(() => console.log('4'), 0);   // yeh line M3 ke andar chalegi
+  })
+  .then(() => console.log('5'));
+// ⚠️ IMPORTANT: M5 abhi queue mein NAHI jaata!
+// Doosra .then pehle .then ke result ka wait karta hai.
+// Jab tak M3 chal ke khatam nahi hota, M5 queue mein nahi aayega.
+
+console.log('6');
+// SYNC: turant chalta hai → prints 6
+
+
+
+Step-by-step dry run
+Step	Kya ho raha hai	Microtask queue	Task queue	Output
+1	log('1') -------->>sync	[]	[]	1
+2	setTimeout → T2 task queue mein	[]	[T2]	
+3	Pehla .then → M3 microtask mein	[M3]	[T2]	
+4	Doosra .then → abhi wait (M3 khatam nahi hua)	[M3]	[T2]	
+5	log('6') sync	[M3]	[T2]	6
+Sync code khatam, stack khaali			
+6	M3 chala → prints 3	[]	[T2]	3
+7	M3 ke andar setTimeout → T4 task queue ke end mein	[]	[T2, T4]	
+8	M3 khatam → ab M5 microtask mein aaya	[M5]	[T2, T4]	
+9	Microtask abhi bhi hai, toh M5 chala	[]	[T2, T4]	5
+Microtasks khaali, ab ek task			
+10	T2 chala	[]	[T4]	2
+11	Microtasks check: khaali. Agla task T4	[]	[]	4
+Final output
+1  6  3  5  2  4
+
+
+2 tricky points
+5 2 se pehle kyun? Event loop tab tak task queue pe nahi jaata jab tak microtask queue poori khaali na ho jaaye. M5 naya add hua, phir bhi pehle chala.
+4 sabse last kyun? Uska setTimeout baad mein (M3 ke andar) chala, isliye woh T2 ke peeche line mein laga. Queue mein jo pehle aata hai, woh pehle jaata hai (FIFO).
+```
 
 ## Map, Set, WeakMap, WeakSet
 
@@ -13675,6 +14146,247 @@ user = null;
 ```
 
 ## Generators & Iterators
+```js
+1. Iterator kya hai?
+
+Iterator ek object hai jo values ek-ek karke deta hai. Iske paas ek next() method hota hai, jo har baar yeh return karta hai:
+
+{ value: kuchBhi, done: false } // aur values hain
+{ value: undefined, done: true } // khatam
+const it = ["a", "b"][Symbol.iterator](); // array ka iterator
+
+it.next(); // { value: "a", done: false }
+it.next(); // { value: "b", done: false }
+it.next(); // { value: undefined, done: true }
+
+Example: TV remote ka "next channel" button. Ek dabao, ek channel.
+
+2. Iterable kya hai?
+
+Iterable woh object hai jiske paas [Symbol.iterator]() method ho, jo iterator return kare. Array, string, Map, Set iterable hain. Plain object nahi.
+
+for...of, spread [...x], Array.from aur destructuring andar se yahi karte hain:
+
+for (const x of ["a", "b"]) console.log(x);
+
+// andar se lagbhag:
+const it = ["a", "b"][Symbol.iterator]();
+let r = it.next();
+while (!r.done) {
+  console.log(r.value);
+  r = it.next();
+}
+3. Apna iterable banana (bina generator)
+const range = {
+  from: 1,
+  to: 3,
+  [Symbol.iterator]() {
+    let current = this.from;
+    const last = this.to;
+    return {
+      next() {
+        return current <= last
+          ? { value: current++, done: false }
+          : { value: undefined, done: true };
+      },
+    };
+  },
+};
+
+[...range]; // [1, 2, 3]
+
+Kaam karta hai, par kaafi code hai. Generator yahi kaam aasaan bana deta hai.
+
+4. Generator kya hai?
+
+Generator function function* se banta hai. Yeh ruk sakta hai (yield par) aur baad mein wahin se chal sakta hai.
+
+function* count() {
+  console.log("start");
+  yield 1;
+  console.log("after 1");
+  yield 2;
+  return "done";
+}
+
+const gen = count();   // ❗ body abhi NAHI chali, sirf generator object mila
+
+gen.next(); // print: start       → { value: 1, done: false }
+gen.next(); // print: after 1     → { value: 2, done: false }
+gen.next(); //                    → { value: "done", done: true }
+gen.next(); //                    → { value: undefined, done: true }
+5. Andar kaise kaam karta hai? (dry run)
+
+Normal function call hota hai, poora chalta hai, aur uska execution context stack se hat jaata hai. Generator ka context save ho jaata hai: kaunsi line par ruka, variables ki values, sab.
+
+count()      → generator object bana, status: suspended (shuru se pehle)
+next() #1    → context stack par aaya
+               "start" print
+               yield 1 → value 1 bahar, context SAVE, stack se hata
+next() #2    → saved context wapas stack par, yield 1 ke baad se chala
+               "after 1" print
+               yield 2 → 2 bahar, phir save
+next() #3    → return "done" → { value: "done", done: true }
+               status: closed
+
+Example: kitaab mein bookmark. Band karo, phir wahin se padho.
+
+6. Generator iterable bhi hai
+function* range(from, to) {
+  for (let i = from; i <= to; i++) yield i;
+}
+
+[...range(1, 3)];           // [1, 2, 3]
+for (const n of range(1, 3)) console.log(n);
+
+Upar wala 15 line ka range ab 3 line ka ho gaya.
+
+7. next() se andar value bhejna
+
+yield sirf value bahar nahi deta, andar bhi le sakta hai:
+
+function* chat() {
+  const name = yield "Naam?";
+  const city = yield `Hi ${name}, shehar?`;
+  return `${name} from ${city}`;
+}
+
+const g = chat();
+g.next();        // { value: "Naam?", done: false }
+g.next("Ravi");  // name = "Ravi" → { value: "Hi Ravi, shehar?" }
+g.next("Pune");  // city = "Pune" → { value: "Ravi from Pune", done: true }
+
+Pehle next() ki value hamesha ignore hoti hai, kyunki tab tak koi yield value lene ke liye ruka hi nahi hota.
+
+8. Real use cases
+
+A. Lazy (zaroorat par) values, infinite list bhi
+
+function* idGenerator() {
+  let id = 1;
+  while (true) yield id++;   // infinite, par page atakta nahi
+}
+const ids = idGenerator();
+ids.next().value; // 1
+ids.next().value; // 2
+
+while (true) isliye safe hai kyunki har yield par ruk jaata hai.
+
+B. Bade data ko tukdon mein
+
+function* chunks(arr, size) {
+  for (let i = 0; i < arr.length; i += size) yield arr.slice(i, i + size);
+}
+for (const batch of chunks(bigList, 100)) sendToServer(batch);
+
+C. Tree traversal (yield* doosre generator ko aage bhejta hai)
+
+function* walk(node) {
+  yield node.name;
+  for (const child of node.children ?? []) yield* walk(child);
+}
+const tree = { name: "A", children: [{ name: "B" }, { name: "C", children: [{ name: "D" }] }] };
+[...walk(tree)]; // ["A", "B", "C", "D"]
+
+D. Async generator: pagination
+
+async function* fetchPages(url) {
+  let page = 1;
+  while (true) {
+    const res = await fetch(`${url}?page=${page++}`);
+    const data = await res.json();
+    if (data.length === 0) return;
+    yield data;
+  }
+}
+
+for await (const page of fetchPages("/api/products")) {
+  render(page); // ek-ek page aata hai
+}
+
+E. Libraries: redux-saga generators par chalta hai, aur async/await ka idea bhi generators jaisa hai.
+
+9. Kab use karein, kab nahi?
+Use karo	Mat karo
+Values bahut zyada ya infinite hon	Chhota array ho, map kaafi hai
+Values ek-ek karke chahiye	Saara data ek saath chahiye
+Custom object ko for...of lagana ho	Simple async kaam, async/await kaafi
+Common traps
+Ek baar hi chalta hai:
+const g = range(1, 3);
+[...g]; // [1, 2, 3]
+[...g]; // [] khatam ho chuka
+Infinite generator ko spread karna: [...idGenerator()] kabhi khatam nahi hoga, page hang.
+return ki value for...of mein nahi aati: done: true aate hi loop ruk jaata hai.
+Arrow function generator nahi ban sakta: *() => {} galat hai.
+Callback ke andar yield nahi chalta: arr.forEach(x => yield x) SyntaxError. for...of use karo.
+Function call karte hi kuch print kyun nahi hua? Body pehle next() par chalti hai.
+Interview one-liner
+
+"An iterator is an object with a next() method that returns { value, done }, and an iterable has a Symbol.iterator method that returns one, which is what for...of and spread use. A generator function, written with function*, creates an iterator that can pause at yield and resume later, keeping its state. That makes it useful for lazy or infinite sequences, custom iterables, tree traversal, and, with async generators, paginated data."
+
+
+
+
+
+
+Problem 1: Normal function ek hi baar return karta hai
+
+Normal function chalta hai, ek value return karta hai, aur khatam. Uske variables bhi chale jaate hain. Kai values deni hon to saari pehle bana kar array mein deni padti hain.
+
+function getIds(n) {
+  const result = [];
+  for (let i = 1; i <= n; i++) result.push(i);
+  return result;           // saare ek saath
+}
+getIds(1_000_000);         // 10 lakh numbers memory mein, bhale 5 hi chahiye
+
+Isse yeh dikkatein aati thi:
+
+
+
+Issue	Kyun
+Memory zyada	Saara data ek saath memory mein
+Bekaar kaam	10 lakh banaye, use 5 kiye
+Infinite list impossible	getIds(Infinity) kabhi return hi nahi karega
+Pehla item der se	Pehla dekhne ke liye sab banne ka wait
+Beech mein state yaad nahi	Agli baar function phir shuru se chalta hai
+State yaad rakhne ka purana jugaad: closure ya bahar ka variable.
+
+let id = 0;
+function nextId() { return ++id; }
+Chalta hai, par har cheez ke liye alag-alag jugaad likhna padta tha.
+
+Problem 2: Har collection par loop ka tareeka alag tha
+ES6 se pehle:
+
+for (let i = 0; i < arr.length; i++) {}   // array
+for (const k in obj) {}                   // object (inherited keys bhi aa jaati thi)
+str.charAt(i);                            // string
+nodeList.forEach                          // purane browsers mein nahi tha
+Har data type ka apna tareeka, aur apne banaye data structure (jaise tree ya linked list) par to koi standard tareeka tha hi nahi.
+
+Iterator protocol ne ek common rule diya: jiske paas next() wala iterator hai, us par for...of, spread, Array.from aur destructuring sab chalenge.
+
+for (const x of [1, 2]) {}           // array
+for (const ch of "hi") {}            // string
+for (const [k, v] of new Map()) {}   // Map
+for (const n of myTree) {}           // apna tree, agar woh iterable ho
+Isse lazy values bhi aayi: next() dabao tabhi agli value bane. Problem 1 ki memory aur infinite list wali dikkat yahin se hal hui.
+
+Problem 3: Iterator khud likhna lamba tha
+Pichhli baar dekha tha: chhote range ke liye [Symbol.iterator], next(), { value, done }, aur state ke variables, sab haath se. Isme galti karna aasaan tha.
+
+Generator ne yahi kaam aasaan kiya. JavaScript khud next() aur { value, done } bana deta hai, aur function ki jagah (state) yield par save kar leta hai:
+
+function* ids() {
+  let id = 1;
+  while (true) yield id++;   // infinite, par sirf maangne par
+}
+const gen = ids();
+gen.next().value; // 1
+gen.next().value; // 2
+```
 
 ### 131. Generator Functions
 
@@ -13906,6 +14618,9 @@ yield* can delegate to another generator, an array, string, Set, or any other it
 // yield pauses a generator and produces one value; yield* pauses the current generator and delegates iteration to another iterable, forwarding its values until it is exhausted.
 
 
+yield: generator ko rokta hai aur ek value bahar deta hai.
+yield*: kaam doosre iterable ya generator ko saunp deta hai (delegate), aur uski har value ek-ek karke bahar deta hai.
+
 function* colors() {
     yield "red";
     yield "green";
@@ -13959,6 +14674,93 @@ console.log([...fullStack()]);
 // This is called delegation.
 
 // You can compose smaller generators into a larger generator.
+
+
+
+1. yield
+function* nums() {
+  yield 1;
+  yield 2;
+}
+[...nums()]; // [1, 2]
+yield ke do kaam hain:
+
+Bahar dena: yield 1 → next() ko { value: 1, done: false } milta hai
+Andar lena: const x = yield 1 → agle next(5) ki 5, x mein aati hai
+function* ask() {
+  const name = yield "Naam?";
+  yield `Hi ${name}`;
+}
+const g = ask();
+g.next().value;       // "Naam?"
+g.next("Ravi").value; // "Hi Ravi"
+2. yield*
+Fark yahan dikhta hai:
+
+function* inner() {
+  yield "a";
+  yield "b";
+}
+
+function* withYield() {
+  yield inner();     // poora generator object ek value ki tarah
+}
+
+function* withStar() {
+  yield* inner();    // inner ki har value alag-alag
+}
+
+[...withYield()]; // [ generator object ]
+[...withStar()];  // ["a", "b"]
+Dry run: withStar
+
+next() #1 → withStar chala → yield* inner()
+            inner chala → yield "a" → "a" seedha bahar
+next() #2 → inner wahin se → yield "b" → "b" bahar
+next() #3 → inner khatam → withStar aage badha → kuch nahi → done
+Yaani yield* ek pipe jaisa hai: andar wale generator ki values seedhe bahar aati hain.
+
+Kisi bhi iterable par chalta hai:
+
+function* all() {
+  yield* [1, 2];     // array
+  yield* "hi";       // string → "h", "i"
+  yield* new Set([3]);
+}
+[...all()]; // [1, 2, "h", "i", 3]
+yield* ka result
+Andar wala generator jo return kare, woh yield* expression ki value banta hai:
+
+function* inner() {
+  yield 1;
+  return "inner done";   // yeh bahar yield nahi hota
+}
+
+function* outer() {
+  const result = yield* inner();
+  yield result;
+}
+[...outer()]; // [1, "inner done"]
+Bina yield result ke "inner done" kahin nahi dikhta, kyunki return ki value for...of aur spread ignore karte hain.
+
+Real use: nested data ko flat karna
+function* flatten(arr) {
+  for (const item of arr) {
+    if (Array.isArray(item)) yield* flatten(item); // recursion
+    else yield item;
+  }
+}
+[...flatten([1, [2, [3, 4]], 5])]; // [1, 2, 3, 4, 5]
+flatten([1, [2, [3, 4]], 5])
+  1        → yield 1
+  [2,[3,4]] → yield* flatten(...)
+     2      → yield 2
+     [3,4]  → yield* flatten(...)
+        3, 4 → yield 3, yield 4
+  5        → yield 5
+
+
+
 
 ```
 
@@ -14022,6 +14824,48 @@ const user = {
 
 console.log(String(user));
 console.log(Number(user));
+
+
+
+Symbol ES6 mein aaya ek primitive data type hai. Har Symbol hamesha unique hota hai. Iska main kaam hai object ki aisi key banana jo kabhi kisi doosri key se na takraaye.
+
+const a = Symbol("id");
+const b = Symbol("id");
+
+a === b;   // false, description same hai, par Symbol alag
+typeof a;  // "symbol"
+a.description; // "id"
+"id" sirf ek label (description) hai, debugging ke liye. Uniqueness par iska koi asar nahi.
+
+Kyun bana? Key takraane ki problem
+const user = { id: 1, name: "Ravi" };
+
+// Ek library user par apna "id" jodti hai
+user.id = "lib-999";   // ❌ aapka id overwrite ho gaya
+Symbol ke saath:
+
+const libId = Symbol("id");
+user[libId] = "lib-999"; // ✅ aapka user.id safe hai
+
+user.id;     // 1
+user[libId]; // "lib-999"
+Symbol key “chhupi” rehti hai
+const secret = Symbol("secret");
+const obj = { name: "Ravi", [secret]: 123 };   // [] mein, computed key
+
+Object.keys(obj);           // ["name"]
+JSON.stringify(obj);        // '{"name":"Ravi"}'
+for (const k in obj) {}     // sirf "name"
+
+Object.getOwnPropertySymbols(obj); // [Symbol(secret)]
+Reflect.ownKeys(obj);              // ["name", Symbol(secret)]
+Yaani yeh private nahi hai, bas normal loops aur JSON mein nahi aati.
+
+Symbol.for(): global Symbol
+Symbol() har baar naya banata hai. Symbol.for(key) ek global registry mein dekhta hai: hai to wahi deta hai, nahi to banata hai.
+
+Symbol.for("app") === Symbol.for("app"); // true
+Symbol("app") === Symbol("app");         // false
 ```
 
 
@@ -14208,7 +15052,156 @@ The three main ways are function declarations, function expressions and arrow fu
 ```
 
 
+## BOM 
 
+
+"The BOM is the set of browser APIs on the window object, separate from the page's DOM. It includes location for the URL, history for navigation, navigator for browser and device info, screen, storage, timers, dialogs and window events. In Node there's no window, so globalThis is the portable way to reach the global object."
+```js
+DOM: page ka content (document, elements)
+BOM: browser khud (URL, history, screen, navigator)
+
+Dono window ke andar hain:
+
+window
+ ├─ document   → DOM
+ ├─ location   → BOM: abhi ka URL
+ ├─ history    → BOM: back/forward
+ ├─ navigator  → BOM: browser ki jaankari
+ └─ screen     → BOM: screen ka size
+
+
+ BOM (Browser Object Model) woh saari cheezein hain jinse JavaScript browser se baat karta hai, page ke content se nahi. Sab kuch window object ke andar hai.
+
+window  (BOM ka root, aur global object)
+ ├─ document     → DOM (page ka content)
+ ├─ location     → URL
+ ├─ history      → back / forward
+ ├─ navigator    → browser aur device ki jaankari
+ ├─ screen       → screen ka size
+ ├─ localStorage / sessionStorage
+ ├─ Timers       → setTimeout, setInterval
+ ├─ Dialogs      → alert, confirm, prompt
+ ├─ Window size  → innerWidth, scrollY ...
+ └─ fetch, console ...
+Dhyaan do: BOM ka koi ek official standard nahi tha. Ab inme se zyada tar cheezein HTML standard aur alag Web APIs mein define hain, par interview mein “BOM” naam hi chalta hai.
+
+1. window
+Global object. Iske andar ki cheezein bina window. ke bhi likh sakte ho:
+
+window.alert === alert; // true
+
+window.innerWidth;  // page ka dikhne wala hissa, pixels mein
+window.innerHeight;
+window.scrollY;     // kitna neeche scroll hua
+window.scrollTo({ top: 0, behavior: "smooth" }); // upar jao
+
+window.open("https://example.com"); // naya tab
+var aur function declarations bhi window ki property ban jaate hain, let/const nahi.
+
+2. location: URL
+location.href;          // poora URL
+location.replace("/login");
+3. history: back/forward
+history.back();
+history.pushState({}, "", "/page2");
+4. navigator: browser aur device
+navigator.language;   // "en-IN"
+navigator.onLine;     // internet hai ya nahi
+navigator.userAgent;  // browser ka naam/version (bharosa kam karo)
+
+navigator.clipboard.writeText("Copied!"); // clipboard
+navigator.geolocation.getCurrentPosition(pos => console.log(pos.coords)); // permission maangta hai
+5. screen: device ki screen
+screen.width;  // poori screen, browser window nahi
+screen.height;
+screen.width	window.innerWidth
+Kiska size	Device ki screen	Browser ka page wala hissa
+6. Storage
+localStorage.setItem("theme", "dark");
+sessionStorage.getItem("step");
+7. Timers
+setTimeout(fn, 1000);
+setInterval(fn, 1000);
+requestAnimationFrame(draw); // animation ke liye, agle paint se pehle
+8. Dialogs
+alert("Saved!");                 // sirf message
+confirm("Delete karein?");       // true / false
+prompt("Naam?");                 // string ya null
+Yeh page ko rok dete hain (blocking), isliye real apps mein custom modal use karte hain.
+
+9. Window events
+window.addEventListener("resize", () => console.log(innerWidth));
+window.addEventListener("online", () => console.log("Net wapas aaya"));
+window.addEventListener("beforeunload", (e) => e.preventDefault()); // "page chhodna hai?" warning
+
+
+1. location: abhi ka URL
+https://shop.com:8080/products?id=5#reviews
+Property	Value
+location.href	Poora URL
+location.protocol	"https:"
+location.host	"shop.com:8080"
+location.hostname	"shop.com"
+location.port	"8080"
+location.pathname	"/products"
+location.search	"?id=5"
+location.hash	"#reviews"
+location.origin	"https://shop.com:8080"
+
+Methods:
+
+location.assign("/cart");  // naye page par jao, back button kaam karega
+location.href = "/cart";   // same kaam
+location.replace("/login"); // jao, par history mein purana page NAHI rahega
+location.reload();         // page reload
+	assign / href	replace
+History mein entry	✅ Judti hai	❌ Purani ki jagah
+Back button	Pichhle page par	Pichhla page nahi milega
+Kab	Normal navigation	Login ke baad redirect
+
+Query padhna (URLSearchParams):
+
+// URL: /products?id=5&sort=price
+const params = new URLSearchParams(location.search);
+params.get("id");   // "5", hamesha string
+params.get("page"); // null
+2. history: back/forward
+history.back();     // browser ka back button
+history.forward();  // forward button
+history.go(-2);     // 2 page peeche
+history.length;     // is tab mein kitni entries
+
+Bina reload ke URL badalna: React Router jaise SPA isi par chalte hain.
+
+history.pushState({ page: 2 }, "", "/products?page=2");    // nayi entry
+history.replaceState({ page: 2 }, "", "/products?page=2"); // abhi wali badlo
+history.state; // { page: 2 }
+
+Page reload nahi hota, sirf address bar badalta hai. Content khud badalna padta hai.
+
+Back/forward dabane par:
+
+window.addEventListener("popstate", (e) => {
+  render(e.state); // us entry ka saved state
+});
+
+popstate sirf back/forward (ya history.back()) par chalta hai. pushState call karne par nahi chalta.
+
+Common traps
+"location/history DOM hai" galat hai. Yeh BOM hain.
+Doosre site ki history nahi padh sakte: privacy ki wajah se sirf length milta hai, URLs nahi.
+pushState doosre origin par nahi: history.pushState({}, "", "https://other.com") SecurityError deta hai.
+SPA mein refresh par 404: pushState se /products bana, refresh kiya, to server ko woh route pata hona chahiye. Server par saari routes ko index.html bhejna padta hai.
+location.search string hai: ?id=5 khud split mat karo, URLSearchParams use karo.
+React mein khud history.pushState ke bajay router ka navigate() ya <Link> use karo.
+Interview one-liner
+
+"location and history belong to the BOM, not the DOM. location describes the current URL and can navigate with assign, replace or reload, where replace doesn't add a history entry. history moves back and forward, and pushState and replaceState change the URL without reloading, which SPA routers rely on, together with the popstate event."
+
+
+
+
+```
 
 ## DOM
 
@@ -18334,29 +19327,403 @@ An EventEmitter is a design pattern (and a built-in module in Node.js) that allo
 
 ## Browser Storage
 
-### 206. localStorage vs sessionStorage
+```js
 
-[↑ Back to top](#table-of-contents)
+Browser storage lets a website save data on the user's own device, so the data is still there after a page reload, or even after the browser is closed.
+
+Why do we need it?
+
+JavaScript variables live in memory, so a reload wipes them out:
+
+let theme = "dark"; // gone after a reload
+
+Storage solves this for things like:
+
+Theme or language preferences
+A shopping cart for a guest user
+A half-filled form draft
+Cached data, so the app loads faster or works offline
+
+
+ ## localStorage vs sessionStorage
+
+
 
 Both are browser-provided Web Storage APIs that let JavaScript persist string key-value data. The biggest difference is lifetime and scope.
 
 
+Limits vary by browser, and the browser may clear storage when the device is low on space.
+
+1. localStorage
+Definition: key-value storage that persists across reloads and browser restarts, shared by all tabs of the same site.
+
+localStorage.setItem("theme", "dark");  // save
+localStorage.getItem("theme");          // "dark"
+localStorage.getItem("missing");        // null, key doesn't exist
+localStorage.removeItem("theme");       // delete one key
+localStorage.clear();                   // delete everything for this site
 
 
-### 207. What is the difference between localStorage and sessionStorage?
+2. sessionStorage
 
-[↑ Back to top](#table-of-contents)
-Both localStorage and sessionStorage are browser Web Storage APIs that store key-value data as strings. The main difference is their lifetime and scope. localStorage persists after the tab and browser are closed and is shared across pages and tabs of the same origin. sessionStorage is associated with a particular page session/tab, so it is isolated between tabs and is normally cleared when that tab is closed. Both APIs are synchronous and have browser-dependent storage limits, typically around a few megabytes.
+Definition: the same API, but the data belongs to one tab and is cleared when that tab closes. It survives a reload.
 
-Then give an example:
+sessionStorage.setItem("step", "2"); // e.g. the current step of a checkout
 
-I would use localStorage for things like theme preferences or non-sensitive persisted UI settings, while I would use sessionStorage for temporary tab-specific state, such as a multi-step form state that shouldn't be shared with another tab.
+A new tab gets its own empty sessionStorage. (Duplicating a tab copies it once, then they're separate.)
 
+3. Cookies
+
+Definition: small pieces of data that the browser sends to the server with matching requests. Mostly used for login sessions.
+
+document.cookie = "lang=en; max-age=86400; path=/"; // expires in 1 day
+
+Login cookies are best set by the server with HttpOnly; Secure; SameSite, so JavaScript can't read them.
+
+4. IndexedDB
+
+Definition: a database in the browser for large or structured data, such as offline messages or files. It's async, so it doesn't block the page. Most people use a small library like idb to make it easier.
+
+How it works
+Storage is separated by origin: protocol + domain + port. https://shop.com can't read data from https://other.com, or even from http://shop.com.
+localStorage and sessionStorage store only strings.
+Their calls are synchronous, so a read or write blocks the page until it finishes.
+
+
+Common traps and fixes
+Trap 1: objects become "[object Object]"
+
+localStorage.setItem("user", { name: "Ravi" });
+localStorage.getItem("user"); // "[object Object]" ❌
+Fix: convert with JSON.
+
+localStorage.setItem("user", JSON.stringify({ name: "Ravi" }));
+const user = JSON.parse(localStorage.getItem("user")); // { name: "Ravi" } ✅
+Trap 2: numbers and booleans come back as strings
+
+localStorage.setItem("count", 5);
+localStorage.getItem("count") + 1;   // "51" ❌
+Number(localStorage.getItem("count")) + 1; // 6 ✅
+
+localStorage.setItem("isDark", false);
+if (localStorage.getItem("isDark")) {} // "false" is truthy → runs ❌
+Fix: use Number(), or store with JSON.stringify and read with JSON.parse.
+
+Trap 3: broken or missing data crashes JSON.parse
+
+JSON.parse("abc"); // ❌ SyntaxError
+Fix: a safe helper.
+
+function load(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? fallback : JSON.parse(raw);
+  } catch {
+    return fallback; // broken data or storage blocked
+  }
+}
+
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    console.warn("Could not save:", e.name); // e.g. QuotaExceededError
+  }
+}
+
+save("cart", [{ id: 1, qty: 2 }]);
+load("cart", []); // [{ id: 1, qty: 2 }]
+This also covers the next two traps.
+
+Trap 4: storage is full or blocked. Saving too much throws a QuotaExceededError. Some browsers or privacy settings block storage entirely. Fix: the try/catch above, and don’t store large data here.
+
+Trap 5: storing secrets (the most serious)
+
+localStorage.setItem("token", jwt); // ❌ any injected script can read it
+An XSS attack can steal everything in localStorage. Fix: never store passwords or card details. For login, prefer an HttpOnly cookie set by the server, and prevent XSS (for example, use textContent, not innerHTML, for user data).
+
+Trap 6: localStorage is not defined in SSR (Next.js)
+On the server there is no window. Fix: read it only in the browser, for example inside useEffect.
+
+useEffect(() => {
+  setTheme(localStorage.getItem("theme") ?? "light");
+}, []);
+Trap 7: other tabs don’t update
+Fix: the storage event runs in the other tabs of the same site when localStorage changes.
+
+window.addEventListener("storage", (e) => {
+  if (e.key === "theme") applyTheme(e.newValue);
+});
+Trap 8: data gets old. A new app version may expect a different shape. Fix: add a version or expiry.
+
+save("products", { v: 2, savedAt: Date.now(), data: products });
+// on read: ignore it if v !== 2 or it's older than 1 hour
+
+
+
+
+JSON.stringify(): JavaScript value (object, array) ko JSON string mein badalta hai
+JSON.parse(): JSON string ko wapas JavaScript value mein badalta hai
+JSON (JavaScript Object Notation) data likhne ka ek text format hai. Text hone ki wajah se use storage mein rakh sakte ho ya network par bhej sakte ho.
+
+const user = { name: "Ravi", age: 25 };
+
+const text = JSON.stringify(user);
+text;          // '{"name":"Ravi","age":25}'
+typeof text;   // "string"
+
+const back = JSON.parse(text);
+back.name;     // "Ravi"
+back === user; // false, naya object hai
+Object ──stringify──► String ──(save / bhejo)──► String ──parse──► Naya object
+
+
+// localStorage sirf string rakhta hai
+localStorage.setItem("user", JSON.stringify(user));
+
+// API ko data bhejna
+fetch("/api/users", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(user),
+});
+// res.json() andar se response ko parse karta hai
+
+
+stringify kaise kaam karta hai?
+
+Har property dekhta hai aur JSON rule ke hisaab se likhta hai. Keys hamesha double quotes mein aati hain.
+
+
+
+JSON.stringify({ a: 1, b: undefined, c: () => {}, d: NaN });
+// '{"a":1,"d":null}'
+
+JSON.stringify([undefined, () => {}]);
+// '[null,null]'
+Sundar format: teesra argument space deta hai
+
+JSON.stringify(user, null, 2);
+// {
+//   "name": "Ravi",
+//   "age": 25
+// }
+parse kaise kaam karta hai?
+String ko JSON rules ke hisaab se padhta hai aur naye objects, arrays banata hai. Rule toota to SyntaxError.
+
+JSON.parse('{"a":1}');    // { a: 1 } ✅
+JSON.parse("{'a':1}");    // ❌ single quotes allowed nahi
+JSON.parse('{a:1}');      // ❌ key par quotes zaroori
+JSON.parse('{"a":1,}');   // ❌ aakhri comma allowed nahi
+JSON.parse("5");          // 5, number
+JSON.parse("null");       // null
+
+
+
+Common traps
+
+1. parse crash ho sakta hai
+
+try {
+  const data = JSON.parse(text);
+} catch {
+  // galat ya khaali text
+}
+
+JSON.parse(undefined) bhi SyntaxError deta hai, par JSON.parse(null) null deta hai.
+
+2. Date string ban jaati hai
+
+const o = JSON.parse(JSON.stringify({ d: new Date() }));
+typeof o.d;          // "string"
+new Date(o.d);       // wapas Date banao
+
+3. Deep copy ke liye isse use karna
+
+const copy = JSON.parse(JSON.stringify(obj)); // functions, undefined, Date, Map kho jaate hain
+const copy2 = structuredClone(obj);           // ✅ behtar
+
+structuredClone bhi functions copy nahi karta, par Date, Map, Set sambhal leta hai.
+
+4. Circular reference
+
+const a = {};
+a.self = a;
+JSON.stringify(a); // ❌ TypeError
+
+5. Bade numbers: JSON.parse("12345678901234567890") precision kho deta hai, aur BigInt par stringify TypeError deta hai.
+
+"JSON.stringify converts a JavaScript value into a JSON string, and JSON.parse turns a JSON string back into new JavaScript values. They're used for storage and APIs. stringify drops functions and undefined and turns dates into strings, and parse throws on invalid JSON, so I wrap it in try/catch."
+
+
+
+
+// deep copy with json stringify parse
+Kyunki beech mein data text ban jaata hai, aur text mein reference (address) hota hi nahi. parse us text se har object aur array naya banata hai, to purane objects se koi rishta nahi bachta.
+
+const copy = JSON.parse(JSON.stringify(original));
+Step by step
+const original = { name: "Ravi", address: { city: "Delhi" } };
+original ──► #1 { name: "Ravi", address: #2 }
+                                         └──► #2 { city: "Delhi" }
+
+
+
+Step 1: JSON.stringify(original)
+
+#1 padha → name: "Ravi" likha
+address: #2 → address likhne ke bajay #2 ke ANDAR gaya
+#2 padha → city: "Delhi" likha
+
+Result: '{"name":"Ravi","address":{"city":"Delhi"}}'
+
+Ab yeh sirf text hai, jaise kaagaz par likha. #1, #2 jaise address kahin nahi hain.
+
+
+
+Step 2: JSON.parse(text)
+
+"{"  mila → naya object #3 banao
+"name":"Ravi" → #3.name = "Ravi"
+"address":{ mila → ek aur NAYA object #4 banao
+"city":"Delhi" → #4.city = "Delhi"
+#4 ko #3.address mein rakho
+copy ──► #3 { name: "Ravi", address: #4 }
+                                     └──► #4 { city: "Delhi" }
+
+
+Check
+copy.address.city = "Pune";
+original.address.city;              // "Delhi" ✅ original safe
+
+copy === original;                  // false
+copy.address === original.address;  // false, har level naya
+
+
+Spread se fark
+const shallow = { ...original };
+shallow.address === original.address; // true ❌ andar wala shared
+
+
+
+Par yeh poori copy nahi hai
+
+Text mein jo likha hi nahi ja sakta, woh copy mein aata hi nahi:
+
+const data = {
+  date: new Date(),
+  fn: () => "hi",
+  u: undefined,
+  map: new Map([[1, "a"]]),
+};
+JSON.parse(JSON.stringify(data));
+// { date: "2026-...Z", map: {} }   fn aur u gayab, date string ban gayi
+
+Circular object (a.self = a) par error aata hai, kyunki woh text mein khatam hi nahi hoga.
+
+Behtar tareeka: structuredClone(obj). Yeh bhi naye objects banata hai, par Date, Map, Set aur circular references sambhal leta hai. Functions yeh bhi copy nahi karta.
+
+
+
+"It works because stringify turns the whole object tree into plain text, which has no references, and parse builds brand new objects at every level from that text. So nothing is shared. But anything JSON can't represent is lost or changed, so I prefer structuredClone."
+
+
+
+
+
+
+
+
+
+
+structuredClone() ek built-in function hai jo value ki deep copy banata hai. JSON ki tarah text nahi banata: seedha object tree par chalta hai aur har cheez ki nayi copy banata hai.
+
+const original = {
+  name: "Ravi",
+  joined: new Date(0),
+  tags: new Set(["js"]),
+  address: { city: "Delhi" },
+};
+
+const copy = structuredClone(original);
+
+copy.address === original.address; // false, nested bhi naya
+copy.joined instanceof Date;       // true, Date hi raha
+copy.tags.has("js");               // true, Set hi raha
+Andar kaise kaam karta hai?
+
+Yeh structured clone algorithm use karta hai, jo browser postMessage aur IndexedDB ke liye bhi use karta hai. Simplified:
+
+clone(value):
+  1. Primitive (number, string...)? → waise hi wapas do
+  2. Is object ko pehle copy kar chuke? → wahi copy wapas do   (yaad wala Map)
+  3. Type dekho → usi type ka NAYA object banao
+     Date → new Date, Map → new Map, Array → new Array ...
+  4. Yaad wale Map mein likho: original → copy
+  5. Andar ki har value par clone() dobara chalao
+Dry run: circular object
+const a = { name: "A" };
+a.self = a;          // a apne aap ko point karta hai
+clone(#1):
+  #1 pehle dekha? nahi
+  naya object #9 banao, yaad rakho: #1 → #9
+  name: "A" → primitive → #9.name = "A"
+  self: #1 → clone(#1)
+      #1 pehle dekha? HAAN → #9 do
+  #9.self = #9
+const b = structuredClone(a);
+b.self === b; // true ✅, copy bhi khud ko point karti hai
+b === a;      // false
+
+JSON yahan TypeError deta, kyunki text kabhi khatam nahi hota. Yahi yaad rakhne wala Map structuredClone ko circular references sambhalne deta hai.
+
+
+Traps
+
+1. Function ho to error
+
+structuredClone({ greet() {} }); // ❌ DataCloneError
+
+Object ke andar ek bhi method ho to poora clone fail hota hai, isliye try/catch lagao ya pehle method hata do.
+
+2. Class ka type kho jaata hai
+
+class User { constructor(n) { this.n = n; } hi() { return this.n; } }
+
+const u2 = structuredClone(new User("Ravi"));
+u2 instanceof User; // false, ab plain object
+u2.hi;              // undefined
+
+Sirf apni properties copy hoti hain, prototype nahi.
+
+3. Getter ki value copy hoti hai, getter nahi. Isi tarah property descriptors bhi kho jaate hain.
+
+4. Purane environment: Node 17+ aur modern browsers mein hai. Purane mein ReferenceError.
+
+
+
+"structuredClone deep-copies a value using the structured clone algorithm. It walks the object graph, creates a new object of the same type at every level, and keeps a map of visited objects, so it handles Date, Map, Set and circular references. It throws on functions and DOM nodes, and class instances lose their prototype."
+```
 
 ### 208. What does "same-origin" mean?
 
 [↑ Back to top](#table-of-contents)
+```js
+Two URLs have the same origin only if all three parts match: protocol, domain (host) and port.
 
+https://shop.com:443/products?id=5
+└─┬─┘   └──┬──┘ └┬┘ └──────┬──────┘
+protocol  domain port  path + query (ignored)
+
+https uses port 443 by default, so https://shop.com and https://shop.com:443 are the same origin.
+
+
+window.location.origin; // e.g. "https://shop.com"
+Why does it matter? The same-origin policy
+Browsers use the origin as a security boundary. A page can freely read data that belongs to its own origin, but not another origin’s.
+
+Without it: you’re logged in to your bank in one tab and open evil.com in another. evil.com could load your bank’s pages with your cookies and read your balance. The same-origin policy stops it from reading the response.
+```
 An origin is roughly:
 
 protocol + hostname + port
@@ -18489,16 +19856,117 @@ console.log(storedUser.name);
 
 ### 209. Cookies in JavaScript
 
-[↑ Back to top](#table-of-contents)
 
 A cookie is a small piece of data stored by the browser and associated with a website/domain. Unlike localStorage, cookies can be automatically attached to matching HTTP requests to the server.
-
+```js
 
 Cookie = Browser storage + HTTP request metadata + security rules
 
-### 210. How Cookies Work Internally
+Cookies in JavaScript
+Cookie ek chhota sa data hai (key=value, lagbhag 4 KB tak) jo browser store karta hai, aur har request ke saath server ko automatically bhejta hai.
 
-[↑ Back to top](#table-of-contents)
+Kyun chahiye?
+HTTP stateless hai: server ko yaad nahi rehta ki pichhli request kisne bheji thi. Cookie browser ke paas “pehchaan” rakhti hai.
+
+Use cases:
+
+Login session: sessionId=abc123
+Preferences: theme=dark, lang=hi
+Tracking / analytics
+Kaise kaam karta hai
+1. User login karta hai
+   Browser ──── POST /login ────► Server
+
+2. Server response mein cookie set karta hai
+   Browser ◄─── Set-Cookie: sessionId=abc123; HttpOnly; Secure
+                (browser isko save kar leta hai)
+
+3. Agli har request ke saath browser khud bhejta hai
+   Browser ──── GET /profile
+                Cookie: sessionId=abc123 ────► Server: "Haan, yeh Vinay hai"
+
+
+JavaScript mein cookie set aur read karna
+// SET: ek baar mein ek cookie
+document.cookie = 'theme=dark';
+document.cookie = 'lang=hi; max-age=3600; path=/';   // 1 ghante tak
+
+// READ: saari cookies ek hi string mein milti hain
+console.log(document.cookie);   // "theme=dark; lang=hi"
+
+// DELETE: koi delete method nahi hai, expiry past mein set karo
+document.cookie = 'theme=; max-age=0; path=/';
+
+
+
+
+Read karne ka helper
+function getCookie(name) {
+  const pairs = document.cookie.split('; ');        // ["theme=dark", "lang=hi"]
+  for (const pair of pairs) {
+    const [key, value] = pair.split('=');            // ["theme", "dark"]
+    if (key === name) return decodeURIComponent(value);
+  }
+  return null;                                       // nahi mili
+}
+
+getCookie('theme');   // 'dark'
+
+
+
+Important attributes
+Attribute	Kya karta hai
+expires=<date> / max-age=<sec>	Kab tak rahegi. Nahi diya toh session cookie: browser band hone par hat jaati hai
+path=/	Kin URLs par bheji jaayegi
+domain=example.com	Kin domains/subdomains par bheji jaayegi
+Secure	Sirf HTTPS par bheji jaayegi
+HttpOnly	JS se read nahi ho sakti (sirf server set karta hai). XSS se bachav
+SameSite=Strict / Lax / None	Doosri site se request aane par bheji jaaye ya nahi. CSRF se bachav
+
+
+
+Common traps ⚠️
+
+1. document.cookie = saari cookies overwrite nahi karta
+
+document.cookie = 'a=1';
+document.cookie = 'b=2';
+document.cookie;   // "a=1; b=2": dono hain, sirf ek add/update hui
+
+Yeh normal variable jaisa dikhta hai, par hai ek special setter.
+
+2. Read karne par object nahi, ek string milti hai
+document.cookie.theme → undefined. Upar wala jaisa parse karna padta hai.
+
+3. Delete tabhi hogi jab path (aur domain) same ho
+
+document.cookie = 'token=x; path=/admin';
+document.cookie = 'token=; max-age=0';          // ❌ delete nahi hui (path alag hai)
+document.cookie = 'token=; max-age=0; path=/admin';   // ✅
+
+4. HttpOnly cookie JS mein dikhti hi nahi
+Server ne HttpOnly set kiya hai toh document.cookie mein woh nahi aayegi. Yeh bug nahi, security feature hai.
+
+5. Special characters ko encode karo
+;, ,, aur space value ko tod dete hain.
+
+document.cookie = 'name=' + encodeURIComponent('Vinay Kumar; dev');
+
+6. SameSite=None ke saath Secure zaroori hai
+Nahi diya toh browser cookie reject kar deta hai.
+
+7. Har request ke saath jaati hai
+Badi cookies = har request slow. Bada data cookie mein mat rakho.
+
+8. Security: token ko JS-readable cookie ya localStorage mein rakhna
+XSS attack se chori ho sakta hai. Auth token ke liye HttpOnly; Secure; SameSite cookie best hai.
+
+
+"A cookie is a small key-value string that the browser stores and automatically sends with every request to the matching domain, which is how servers remember users over stateless HTTP. I can read and set it with document.cookie, but it returns one string, and assigning adds or updates only one cookie. For auth I prefer cookies set by the server with HttpOnly, Secure and SameSite, so JavaScript can't read them and they're protected against XSS and CSRF."
+
+## How Cookies Work Internally
+
+
 There are two major ways cookies get created.
 
 A. Server creates cookie
@@ -18583,7 +20051,7 @@ Common values:
 SameSite=Strict
 SameSite=Lax
 SameSite=None
-```js
+
 // Create cookie
 document.cookie = "username=priti";
 document.cookie = "theme=dark";
@@ -18645,6 +20113,104 @@ This connects cookies directly with:
 
 [↑ Back to top](#table-of-contents)
 IndexedDB is a browser-provided asynchronous, transactional, NoSQL database. It lets a web application store large amounts of structured data locally, including objects, arrays, and Blob/binary data.
+```js
+IndexedDB
+
+IndexedDB browser ke andar ek database hai. Isme aap bahut saara structured data store kar sakte ho (objects, arrays, files, images), aur woh page refresh ya browser band hone ke baad bhi rehta hai.
+
+Simple: localStorage ek chhoti diary hai, aur IndexedDB ek poori almaari hai jisme sections aur index hain.
+
+
+Kahan use hota hai? (real world)
+Offline apps (PWA): internet nahi hai, phir bhi app chalta hai. Jaise Google Docs offline, Notion
+Chat apps: WhatsApp Web purane messages locally rakhta hai
+Bada API data cache karna: product list, maps data
+Files / images: upload se pehle draft, offline photos
+Form drafts: user ka adhoora kaam save karna
+Main concepts
+Database: "ShopDB"  (version 1)
+  └── Object Store: "products"   (SQL table jaisa)
+        ├── key: 1 → { id: 1, name: 'Pen',  price: 10 }
+        ├── key: 2 → { id: 2, name: 'Book', price: 200 }
+        └── Index: "by_price"    (price se fast search)
+
+
+Step 1: Database open karna
+// open(naam, version): async hai, turant result nahi deta
+const request = indexedDB.open('ShopDB', 1);
+
+// SIRF tab chalta hai jab DB pehli baar bana ho ya version badha ho
+// Structure (stores, indexes) sirf yahin bana sakte ho
+request.onupgradeneeded = (event) => {
+  const db = event.target.result;
+  const store = db.createObjectStore('products', { keyPath: 'id' });
+  store.createIndex('by_price', 'price');   // price se search ke liye
+};
+
+request.onsuccess = (event) => {
+  const db = event.target.result;   // ✅ DB ready
+  addProduct(db);
+};
+
+request.onerror = () => console.log('Error:', request.error);
+Step 2: Data add karna (write)
+function addProduct(db) {
+  // 1. Transaction: kaunsa store, aur readonly ya readwrite
+  const tx = db.transaction('products', 'readwrite');
+  const store = tx.objectStore('products');
+
+  // 2. Object directly store hota hai, JSON.stringify ki zaroorat nahi
+  store.put({ id: 1, name: 'Pen', price: 10 });    // put = add ya update
+  store.put({ id: 2, name: 'Book', price: 200 });
+
+  // 3. Sab save hone ke baad
+  tx.oncomplete = () => {
+    console.log('Saved');
+    readProduct(db);
+  };
+}
+Step 3: Data read karna
+function readProduct(db) {
+  const store = db.transaction('products', 'readonly').objectStore('products');
+
+  const req = store.get(2);   // key se ek item
+  req.onsuccess = () => console.log(req.result);
+  // { id: 2, name: 'Book', price: 200 }
+
+  // Index se search: price 200 wala
+  store.index('by_price').get(200).onsuccess = (e) =>
+    console.log(e.target.result.name);   // 'Book'
+}
+
+
+Common traps ⚠️
+
+1. Result turant return nahi hota
+
+const result = store.get(1);
+console.log(result.name);   // ❌ undefined: yeh request hai, data nahi
+// ✅ data result.onsuccess ke andar milega
+
+2. Store sirf onupgradeneeded mein ban sakta hai
+Naya store chahiye toh version badhao: open('ShopDB', 2).
+
+3. Transaction apne aap band ho jaata hai
+Agar transaction ke beech mein fetch ya setTimeout ka wait kiya, toh transaction tab tak commit ho chuka hoga, aur aapko TransactionInactiveError milega. Pehle data laao, phir transaction kholo.
+
+4. Same origin only
+a.com ka data b.com nahi padh sakta.
+
+5. Data hamesha safe nahi hai
+Storage kam hone par browser data hata sakta hai, aur private mode mein tab band hote hi data chala jaata hai. Zaroori data server par bhi rakho.
+
+6. Sensitive data mat rakho
+Same site par chalne wala koi bhi JS (XSS) isko padh sakta hai.
+
+Interview answer
+
+"IndexedDB is an asynchronous, transactional NoSQL database built into the browser. It stores large amounts of structured data, including objects and files, organised in object stores with keys and indexes. Unlike localStorage, it's async, so it doesn't block the main thread, and it can store much more than strings. I'd use it for offline-first apps, caching large API responses, or saving drafts and files, usually through a wrapper like Dexie or idb for a promise-based API."
+```
+
 Browser
 │
 ├── localStorage
@@ -18674,9 +20240,51 @@ Storing files/images/blobs
 Applications that need data persistence without a server connection
 
 
+
+
+
 ### 213. Why is IndexedDB asynchronous?
 
-[↑ Back to top](#table-of-contents)
+```js
+
+IndexedDB async kyun hai?
+Reason 1: Disk slow hai
+
+IndexedDB ka data hard disk / SSD par save hota hai. Disk se padhna ya likhna memory (RAM) se bahut slow hota hai, khaas kar jab data bada ho (MBs, images, 5,000 notes).
+
+Reason 2: JavaScript single-threaded hai
+
+Browser mein ek hi main thread hai, aur wahi:
+
+aapka JS chalata hai
+button click handle karta hai
+screen paint karta hai
+
+Agar IndexedDB sync hota:
+
+// ❌ Agar sync hota (sirf example, aisa nahi hota)
+const notes = db.getAllSync();   // 2 second disk se padh raha hai
+// Yeh 2 second: button kaam nahi karega, scroll nahi hoga, page freeze 🥶
+
+Kyunki woh async hai:
+
+// ✅ Asli IndexedDB
+const req = store.getAll();          // kaam background mein shuru, turant aage badho
+req.onsuccess = () => {
+  console.log(req.result);           // data ready hone par yahan aayega
+};
+console.log('UI abhi bhi chal raha hai');   // pehle yeh print hoga
+
+Simple example: restaurant mein waiter order leke kitchen ko de deta hai, aur doosre customers ka order leta rehta hai (async). Woh kitchen ke saamne khade hokar khaana banne ka wait nahi karta (sync).
+
+
+Reason 3: localStorage wali galti dobara nahi
+
+localStorage sync hai, aur isi wajah se bada data padhne par page slow ho jaata hai. Isliye naye browser APIs (IndexedDB, fetch, Cache API) async banaye gaye.
+
+
+"IndexedDB is asynchronous because it reads and writes to disk, which is slow, and JavaScript runs on a single main thread. If it were synchronous, large reads would freeze the UI. So operations return a request immediately, and the result arrives later in an onsuccess event. That's the opposite of localStorage, which is synchronous and can block the page."
+
 
 Suppose you had:
 
@@ -18701,7 +20309,7 @@ JavaScript in the browser needs to keep the UI responsive.
 So IndexedDB uses an asynchronous request model:
 
 
-```js
+
 const request = indexedDB.open("MyDB", 1);
 
 request.onupgradeneeded = function (event) {
@@ -18844,20 +20452,6 @@ If 1 exists:
 Update
 
 
-### 214. What is IndexedDB, and how is it different from localStorage?
-
-[↑ Back to top](#table-of-contents)
-IndexedDB is an asynchronous, transactional, NoSQL database built into the browser. It is designed for storing larger amounts of structured data, including objects and binary data such as Blobs. It supports object stores, indexes, keys, cursors, and transactions.
-
-localStorage, on the other hand, is a much simpler synchronous key-value storage API that stores strings. It doesn't provide database-style transactions, indexes, or querying capabilities.
-
-Because IndexedDB is asynchronous and supports structured data and transactions, it's more suitable for applications such as offline-first PWAs, large client-side caches, and applications that need persistent local data.
-
-
-
-
-
-
 
 
 
@@ -18865,13 +20459,57 @@ Because IndexedDB is asynchronous and supports structured data and transactions,
 
 ### 215. Fetch API
 
-[↑ Back to top](#table-of-contents)
+
 fetch() is the modern browser API for making HTTP requests. It returns a Promise, and the returned Response contains a ReadableStream body that you explicitly consume with .json(), .text(), .blob(), etc.
 
 fetch("https://api.example.com/users");
 
 fetch() does not immediately give you the data.
 ```js
+Fetch API
+
+fetch() browser ka built-in function hai jo server se data laata hai ya bhejta hai (HTTP request), aur page reload nahi hota.
+
+
+Kahan use hota hai?
+API se data laana: products list, user profile, weather
+Form data server par bhejna: login, signup, comment post
+Search suggestions: user type kare, results aayein
+File upload
+React apps mein: useEffect ke andar data load karna
+Basic: GET request
+fetch('https://api.example.com/users/1')     // 1. request bheji, turant ek Promise mila
+  .then((response) => response.json())       // 2. body ko JSON mein badlo (yeh bhi async hai)
+  .then((data) => console.log(data.name))    // 3. asli data yahan milta hai
+  .catch((error) => console.log('Error:', error));   // network fail hua toh
+Same code, async/await ke saath (zyada readable)
+async function getUser() {
+  try {
+    const response = await fetch('https://api.example.com/users/1');
+    const data = await response.json();
+    console.log(data.name);
+  } catch (error) {
+    console.log('Error:', error);
+  }
+}
+Kaise kaam karta hai: step by step
+fetch(url)
+   │
+   ├─► Request background mein jaati hai (async, UI freeze nahi hota)
+   │
+   ├─► Server se pehle sirf HEADERS aate hain
+   │     → Promise resolve hota hai: "response" object
+   │        (status: 200, ok: true, headers...)
+   │        ⚠️ Body abhi tak nahi padhi gayi!
+   │
+   └─► response.json() → body poori padhi aur parse hui
+         → doosra Promise resolve: asli data
+
+Isliye do baar await / .then lagta hai: pehla response ke liye, doosra body ke liye.
+
+
+
+
 fetch("/api/users")
   .then(response => response.json())
   .then(data => {
@@ -18886,6 +20524,81 @@ fetch("/api/users")
 
   console.log(data);
 }
+
+response mein kya hai	Matlab
+response.status	200, 404, 500…
+response.ok	true agar status 200–299 hai
+response.json()	Body → JS object (Promise)
+response.text()	Body → string (Promise)
+response.blob()	Body → file / image (Promise)
+
+
+
+POST request: data bhejna
+async function createUser() {
+  const response = await fetch('https://api.example.com/users', {
+    method: 'POST',                                    // default GET hota hai
+    headers: { 'Content-Type': 'application/json' },   // server ko batao: JSON bhej rahe hain
+    body: JSON.stringify({ name: 'Vinay', age: 25 }),  // object ko string banana zaroori hai
+  });
+
+  const data = await response.json();
+  console.log(data);
+}
+Common traps ⚠️
+1. 404 / 500 par catch NAHI chalta (sabse common!)
+try {
+  const res = await fetch('/wrong-url');   // server ne 404 bheja
+  const data = await res.json();           // ❌ yahan error aa sakti hai, ya galat data
+} catch (e) {
+  // 404 par yahan NAHI aayega!
+}
+fetch sirf network failure par reject karta hai (internet band, DNS fail, CORS block). 404 aur 500 ke liye bhi server ne jawab diya hai, isliye Promise resolve hota hai.
+
+✅ Fix: khud response.ok check karo.
+
+const res = await fetch('/users/1');
+if (!res.ok) {
+  throw new Error(`HTTP error: ${res.status}`);   // ab catch mein jaayega
+}
+const data = await res.json();
+
+
+
+
+2. .json() bhi await karna padta hai
+const res = await fetch(url);
+const data = res.json();     // ❌ data ek Promise hai, object nahi
+console.log(data.name);      // undefined
+3. body mein object seedha nahi jaata
+body: { name: 'Vinay' }                   // ❌ "[object Object]" chala jaayega
+body: JSON.stringify({ name: 'Vinay' })   // ✅
+4. Body sirf ek baar padh sakte ho
+await res.json();
+await res.text();   // ❌ TypeError: body already used
+5. Default timeout nahi hai: AbortController use karo
+const controller = new AbortController();
+setTimeout(() => controller.abort(), 5000);   // 5 sec baad cancel
+
+fetch(url, { signal: controller.signal });
+
+React mein jab component unmount ho jaaye tab purani request cancel karne ke liye bhi yahi use hota hai.
+
+6. CORS error
+
+Doosre domain ki API, agar server allow na kare (Access-Control-Allow-Origin header), toh browser response block kar deta hai. Yeh server side par fix hota hai, frontend se nahi.
+
+7. Cookies doosre domain par apne aap nahi jaati
+fetch(url, { credentials: 'include' });   // cross-origin par cookies bhejne ke liye
+Order: kab kya print hota hai
+console.log('1');
+fetch('/users/1').then(() => console.log('3'));
+console.log('2');
+
+// 1, 2, 3: fetch async hai, uska .then baad mein chalta hai
+Interview answer
+
+"fetch is the browser's promise-based API for making HTTP requests. It resolves with a Response object once the headers arrive, and then I call response.json(), which is also async, to read the body. A key trap is that fetch only rejects on network failures, not on HTTP errors like 404 or 500, so I always check response.ok. For POST, I set the method, the Content-Type header and a JSON-stringified body, and I use AbortController for timeouts or cancelling requests."
 
 
 // The Response object
@@ -18935,7 +20648,188 @@ const response = await fetch("/api/users", {
 [↑ Back to top](#table-of-contents)
 fetch() returns a Promise that resolves to a Response once the browser receives a response from the server. HTTP status codes like 404 or 500 normally do not cause the Promise to reject. Instead, the Promise resolves with a Response where response.ok is false. The Promise rejects for failures such as network errors or an aborted request. Therefore, in production code I explicitly check response.ok or response.status before processing the response body.
 
+```js
+fetch() ka reject hona vs 404 aana
+Iska matlab hai: “Server tak baat pahunchi ya nahi?”
 
+Simple example: phone call 📞
+Situation	Kya hua	fetch mein
+Call lagi hi nahi: network nahi, number galat	Koi jawab mila hi nahi	Reject → catch chalega
+Call lagi, saamne wale ne kaha “yeh banda yahan nahi hai”	Jawab mila, bas jawab “nahi” hai	Resolve → status: 404
+404 bhi ek jawab hai. Server ne sun liya aur bola “yeh cheez mere paas nahi hai”. fetch ka kaam sirf jawab laana hai, woh judge nahi karta ki jawab achha hai ya bura.
+
+Case 1: Reject (koi response nahi aaya)
+Yeh tab hota hai jab:
+
+Internet band hai
+Domain galat hai (DNS fail): https://galat-site-xyz.com
+Server bilkul band hai / connection nahi bana
+CORS ne block kiya
+AbortController se cancel kiya
+try {
+  const res = await fetch('https://galat-site-xyz.com/data');
+  // ⛔ yeh line kabhi nahi chalegi
+} catch (e) {
+  console.log('Catch chala:', e.message);   // "Failed to fetch"
+}
+// res milta hi nahi, kyunki koi response aaya hi nahi
+Case 2: HTTP error (response aaya, par error status ke saath)
+try {
+  const res = await fetch('/api/user/999');   // server: "404 Not Found"
+  console.log(res.ok);       // false
+  console.log(res.status);   // 404
+  // ✅ yeh sab chalta hai, kyunki response aaya hai
+} catch (e) {
+  // ⛔ 404 par yahan nahi aayega
+}
+
+
+async function getUser(id) {
+  try {
+    const res = await fetch(`/api/user/${id}`);
+    // Yahan pahunche = server ne jawab diya
+
+    if (!res.ok) {
+      // Jawab aaya, par error status (404, 500...)
+      throw new Error(`Server error: ${res.status}`);   // khud catch mein bhejo
+    }
+
+    return await res.json();                // sab theek: data lo
+  } catch (error) {
+    // Dono yahan aayenge:
+    // 1. network fail (fetch ne reject kiya)
+    // 2. 404/500 (humne throw kiya)
+    console.log(error.message);
+  }
+}
+
+
+fetch sirf tab reject karta hai jab response aaya hi nahi. Response aaya toh resolve hoga, chahe status 404 ho ya 500. Isliye res.ok khud check karo.
+
+Note: axios library alag hai: woh 404/500 par reject karti hai. Interview mein yeh comparison bhi poocha jaata hai.
+
+
+"fetch rejects only when no HTTP response is received at all, for example a network failure, DNS error, CORS block or an aborted request. An HTTP error like 404 or 500 is still a valid response from the server, so the promise resolves with response.ok set to false. That's why I check response.ok and throw manually, so both kinds of errors end up in the catch block."
+
+
+
+
+Axios
+Axios ek library hai (browser mein built-in nahi hai) jo HTTP requests bhejti hai, fetch jaisa hi kaam karti hai, par kam code aur zyada features ke saath.
+
+npm install axios
+import axios from 'axios';
+Kahan use hota hai?
+React / Vue / Node.js projects mein API calls ke liye, khaas kar jab:
+
+har request mein auth token lagana ho
+ek jagah saare errors handle karne hon
+timeout chahiye ho
+base URL baar baar likhna na pade
+GET request: fetch vs axios
+// FETCH: 2 steps + khud error check
+const res = await fetch('/api/users/1');
+if (!res.ok) throw new Error(res.status);
+const user = await res.json();
+
+// AXIOS: 1 step, JSON automatic, error automatic
+const res = await axios.get('/api/users/1');
+const user = res.data;   // ✅ data already parsed hai
+
+
+
+POST request
+// FETCH
+await fetch('/api/users', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ name: 'Vinay' }),        // khud string banao
+});
+
+// AXIOS
+await axios.post('/api/users', { name: 'Vinay' });   // object seedha, header automatic
+Response object
+const res = await axios.get('/api/users/1');
+
+res.data      // { id: 1, name: 'Vinay' }: server ka body (already JSON)
+res.status    // 200
+res.headers   // response headers
+res.config    // request ki settings
+Error handling: sabse bada difference
+Axios 2xx ke alawa har status par REJECT karta hai (404, 500, 401…). Isliye res.ok check karne ki zaroorat nahi.
+
+try {
+  const res = await axios.get('/api/user/999');   // server: 404
+  console.log(res.data);                          // ⛔ nahi chalega
+} catch (error) {
+  if (error.response) {
+    // Case 1: server ne jawab diya, par error status ke saath
+    console.log(error.response.status);   // 404
+    console.log(error.response.data);     // server ka error message
+  } else if (error.request) {
+    // Case 2: request gayi, par koi jawab nahi aaya (network / timeout)
+    console.log('No response from server');
+  } else {
+    // Case 3: request banate waqt hi galti hui
+    console.log(error.message);
+  }
+}
+
+
+
+Axios ke extra features
+1. Instance: base URL aur settings ek baar
+const api = axios.create({
+  baseURL: 'https://api.myshop.com',
+  timeout: 5000,                          // 5 sec mein jawab nahi → reject
+  headers: { 'X-App': 'shop' },
+});
+
+api.get('/products');   // https://api.myshop.com/products
+api.get('/users/1');    // base URL baar baar nahi likhna
+
+
+
+2. Interceptors: har request/response se pehle code chalana
+// REQUEST interceptor: har request mein token lagao
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;   // ⚠️ return karna zaroori hai, warna request nahi jaayegi
+});
+
+// RESPONSE interceptor: saare 401 ek jagah handle karo
+api.interceptors.response.use(
+  (response) => response,                  // success: aage bhejo
+  (error) => {
+    if (error.response?.status === 401) {
+      window.location.href = '/login';     // session expire → login page
+    }
+    return Promise.reject(error);          // error aage bhi bhejo
+  }
+);
+Real use: 50 API calls hain, toh 50 jagah token lagane ki jagah ek interceptor kaafi hai.
+
+3. Query params
+axios.get('/products', { params: { page: 2, sort: 'price' } });
+// → /products?page=2&sort=price  (automatic encode)
+4. Cancel request
+const controller = new AbortController();
+axios.get('/search', { signal: controller.signal });
+controller.abort();   // request cancel
+
+
+
+Common traps ⚠️
+res nahi, res.data: res.name → undefined, res.data.name ✅
+Network error par error.response undefined hota hai. error.response.status likha toh khud crash hoga. Use error.response?.status
+Interceptor mein return config bhool jaana: request kabhi nahi jaayegi
+Body ko khud JSON.stringify karna: zaroori nahi, axios khud karta hai
+Chhote project mein axios add karna: sirf 2–3 simple calls hain toh fetch kaafi hai
+Interview answer
+
+"Axios is a promise-based HTTP library. Compared to fetch, it parses JSON automatically into response.data, sends objects as JSON without stringify, and rejects on any non-2xx status, so I don't need to check response.ok. It also has built-in timeouts, base URLs with axios.create, and interceptors, which I use to attach auth tokens to every request and handle 401 errors in one place. Fetch is built in and has no extra bundle size, so for simple cases fetch is enough."
+```
 
 
 
@@ -22971,6 +24865,112 @@ try {
 
 
 ### 280. What is the error object?
+
+```js
+Error object ek JavaScript object hai jo batata hai ki kya galat hua, kis type ki galti hai, aur kahan hui. Jab bhi koi error aata hai, JS ek error object banakar throw karta hai, aur aap use catch mein pakad sakte ho.
+
+const err = new Error('Something went wrong');
+
+console.log(err.name);      // 'Error'               → error ka type
+console.log(err.message);   // 'Something went wrong' → kya galat hua
+console.log(err.stack);     // 'Error: Something went wrong\n    at file.js:1:13 ...'
+                            //                        → kahan hua (file, line, function chain)
+
+
+3 main properties
+Property	Kya batati hai	Example
+name	Error ka type	'TypeError'
+message	Kya galat hua	"Cannot read properties of undefined (reading 'name')"
+stack	Kis line par aur kaunse function calls se hua	Debugging ke liye (standard nahi hai, par har browser deta hai)
+cause (ES2022)	Kis doosre error ki wajah se hua	new Error('Save failed', { cause: err })
+Built-in error types
+Type	Kab aata hai	Example
+ReferenceError	Variable exist nahi karta / TDZ	console.log(x) (x declare nahi kiya)
+TypeError	Galat type par operation	undefined.name, 5(), const reassign
+SyntaxError	Code ka grammar galat (parse time)	JSON.parse('{bad}'), let let = 1
+RangeError	Value allowed range se bahar	new Array(-1), infinite recursion
+URIError	Galat URI encoding	decodeURIComponent('%')
+AggregateError	Kai errors ek saath	Promise.any jab saare reject hon
+
+Ye sab Error se inherit karte hain:
+
+
+const e = new TypeError('bad type');
+e instanceof TypeError;   // true
+e instanceof Error;       // true: prototype chain
+throw, try, catch, finally
+function divide(a, b) {
+  if (b === 0) {
+    throw new Error('Cannot divide by zero');   // function yahin ruk jaata hai
+  }
+  return a / b;
+}
+
+try {
+  divide(10, 0);
+  console.log('A');                  // ⛔ nahi chalega
+} catch (error) {
+  console.log(error.name);           // 'Error'
+  console.log(error.message);        // 'Cannot divide by zero'
+} finally {
+  console.log('Always runs');        // error aaye ya na aaye, hamesha chalega
+}
+Custom error class
+Apne error types bana sakte ho, taaki alag errors alag tareeke se handle ho sakein:
+
+class ValidationError extends Error {
+  constructor(message, field) {
+    super(message);                  // Error ka constructor: message set karta hai
+    this.name = 'ValidationError';   // default 'Error' hota, isliye badla
+    this.field = field;              // extra info
+  }
+}
+
+try {
+  throw new ValidationError('Email is required', 'email');
+} catch (err) {
+  if (err instanceof ValidationError) {
+    console.log(`${err.field}: ${err.message}`);   // 'email: Email is required'
+  } else {
+    throw err;   // jo samajh nahi aaya, use aage bhej do
+  }
+}
+Yeh inheritance ka sahi use hai (composition wale lesson mein class ValidationError extends Error ka example yahi tha).
+
+Common traps ⚠️
+1. String throw karna
+throw 'Something broke';   // ❌ chalega, par name, message, stack nahi milega
+throw new Error('Something broke');   // ✅
+catch (e) mein e.message → undefined.
+
+2. try/catch async callback ka error nahi pakadta
+try {
+  setTimeout(() => {
+    throw new Error('late');   // ❌ catch nahi chalega, uncaught error
+  }, 0);
+} catch (e) {
+  console.log('caught');
+}
+Kyun? Jab callback chalta hai tab tak try block khatam ho chuka hota hai (call stack khaali). Error ko callback ke andar pakdo, ya Promise + await use karo.
+
+3. Promise mein await bhool jaana
+try {
+  fetchData();         // ❌ await nahi lagaya, rejection catch nahi hoga
+} catch (e) {}
+
+try {
+  await fetchData();   // ✅
+} catch (e) {}
+Bina catch ke rejection → “Uncaught (in promise)” / unhandledrejection event.
+
+4. JSON.stringify(error) → '{}'
+message aur stack non-enumerable properties hain, isliye stringify unhe skip karta hai. Logging ke liye { message: err.message, stack: err.stack } manually banao.
+
+5. Error ko chup-chaap nigal jaana
+catch (e) {}   // ❌ bug chhup jaata hai, kam se kam log karo ya aage throw karo
+Interview answer
+“An Error object represents a runtime problem. It has a name for the type, a message describing what went wrong, and a stack showing where it happened. JavaScript has built-in types like TypeError, ReferenceError, SyntaxError and RangeError, all inheriting from Error. I throw errors with throw new Error(), handle them with try/catch/finally, and create custom errors by extending Error. I always throw Error objects instead of strings, so the stack trace is kept.”
+```
 
 [↑ Back to top](#table-of-contents)
 
