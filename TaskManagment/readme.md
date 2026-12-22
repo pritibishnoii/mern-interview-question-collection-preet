@@ -239,3 +239,80 @@ This is perfectly acceptable in our implementation because the accumulator is a 
 
 We are not modifying the original tasks array or its objects.
 ```
+
+
+
+
+
+Factory function kya hai?
+
+Ek line mein: Factory function ek normal function hai jo naya object banakar return karta hai. Isme new ya class ki zarurat nahi hoti.
+
+Naam se samjho: factory (kaarkhana) ek hi design se bahut saare products banata hai. Factory function bhi ek hi function se bahut saare objects banata hai.
+
+
+Data encapsulation using closures
+Now let's apply this concept to our task management application.
+6. Problem with our existing architecture
+Previously, we declared the tasks array globally.
+const tasks = [];
+
+function addTask(title) {
+    tasks.push(title);
+}
+
+
+The problem is that any code with access to this variable can modify it directly.
+tasks.push("Invalid task");
+tasks.length = 0;
+
+
+This makes it difficult to protect our application's internal state.
+7. Solution — Factory function
+A factory function is a function that creates and returns an object, typically without requiring the new keyword.
+```js
+function createTaskManager() {
+    const tasks = [];
+
+    return {
+        // Task management methods
+    };
+}
+
+```
+We can use closures to provide controlled access to the internal array without exposing the array itself.
+
+
+
+Exposing internal object references
+You wrote:
+tasks.push(task);
+return task;
+
+
+Although the array itself is private, returning the original task object allows external code to modify it.
+```js
+const newTask = manager1.addTask("Learn JavaScript");
+
+newTask.completed = true;
+newTask.title = "Modified externally";
+```
+
+These changes affect the object inside the private array.
+
+The same problem exists if we return:
+return [...tasks];
+
+
+The array is copied, but the task objects are still shared.
+
+Because our current task objects only contain primitive properties, we can protect them using:
+```js
+return tasks.map(task => ({ ...task }));
+
+
+And inside addTask():
+return { ...task };
+```
+
+If we introduce nested objects later, we will need to handle those nested references separately.

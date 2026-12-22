@@ -5927,3 +5927,186 @@ Instead of one large application (monolith), the system is split into small, ind
 - ❌ More operational complexity (networking, monitoring, distributed transactions, data consistency)
 
 Start with a well-structured monolith; split into services when scaling or team size actually needs it.
+
+
+
+
+
+```js
+
+Factory function
+
+Factory function kya hai?
+Ek line mein: Factory function ek normal function hai jo naya object banakar return karta hai. Isme new ya class ki zarurat nahi hoti.
+
+Naam se samjho: factory (kaarkhana) ek hi design se bahut saare products banata hai. Factory function bhi ek hi function se bahut saare objects banata hai.
+
+function createUser(name, age) {
+  return {
+    name,
+    age,
+    greet() {
+      return `Hi, I am ${name}`;
+    },
+  };
+}
+
+const u1 = createUser('Vinay', 25);
+const u2 = createUser('Raj', 30);
+
+u1.greet();      // 'Hi, I am Vinay'
+u2.greet();      // 'Hi, I am Raj'
+u1 === u2;       // false (har call pe naya object)
+Pehchaan: function ka naam aksar create... ya make... se shuru hota hai, aur andar ek object return hota hai.
+
+1. Factory ki zarurat kyun? Bina factory ke problem
+// ❌ Har user ke liye copy-paste
+const user1 = { name: 'Vinay', age: 25, greet() { return 'Hi, I am Vinay'; } };
+const user2 = { name: 'Raj',   age: 30, greet() { return 'Hi, I am Raj'; } };
+const user3 = { name: 'Amit',  age: 28, greet() { return 'Hi, I am Amit'; } };
+Code repeat ho raha hai (DRY toota)
+greet badalna ho to har jagah badalna padega
+Typo ka khatra (kisi object mein nmae likh diya)
+Factory se: structure ek jagah define hua, aur objects jitne chaho bana lo.
+
+2. Sabse bada fayda: private data (closure se) 🔒
+function createBankAccount(owner, initial = 0) {
+  let balance = initial;              // 🔒 PRIVATE: bahar se access nahi
+
+  return {
+    owner,                            // public
+    deposit(amount) {
+      if (amount <= 0) throw new Error('Invalid amount');
+      balance += amount;
+      return balance;
+    },
+    withdraw(amount) {
+      if (amount > balance) throw new Error('Insufficient balance');
+      balance -= amount;
+      return balance;
+    },
+    getBalance() {
+      return balance;
+    },
+  };
+}
+
+const acc = createBankAccount('Vinay', 1000);
+acc.deposit(500);          // 1500
+acc.getBalance();          // 1500
+acc.balance;               // undefined ❌ (direct access nahi)
+acc.balance = 999999;      // naya property bana, asli balance pe koi asar nahi
+acc.getBalance();          // 1500 ✅ safe
+Kaise kaam karta hai: balance function ka local variable hai. Return hue methods use closure se yaad rakhte hain. Har call pe naya balance banta hai, isliye har account alag hai (jaise Case C mein dekha tha).
+
+acc1 ──► { deposit, withdraw, getBalance } ──closure──► balance #1
+acc2 ──► { deposit, withdraw, getBalance } ──closure──► balance #2
+
+
+
+3. Factory vs Class vs Constructor function
+// 1️⃣ Factory function
+function createUser(name) {
+  return { name, greet: () => `Hi ${name}` };
+}
+const a = createUser('Vinay');          // new nahi
+
+// 2️⃣ Constructor function (purana tareeka)
+function User(name) {
+  this.name = name;
+}
+User.prototype.greet = function () { return `Hi ${this.name}`; };
+const b = new User('Vinay');            // new ZAROORI
+
+// 3️⃣ Class (ES6, constructor ka saaf syntax)
+class UserClass {
+  #secret = 'hidden';                   // private field (ES2022)
+  constructor(name) { this.name = name; }
+  greet() { return `Hi ${this.name}`; }
+}
+const c = new UserClass('Vinay');       // new ZAROORI
+
+this wali problem (interview favorite):
+
+class Counter {
+  count = 0;
+  inc() { this.count++; }
+}
+const c = new Counter();
+setTimeout(c.inc, 100);   // ❌ TypeError: 'this' undefined (method alag ho gaya)
+
+// Factory mein yeh problem hai hi nahi:
+function createCounter() {
+  let count = 0;
+  return { inc: () => ++count };
+}
+const f = createCounter();
+setTimeout(f.inc, 100);   // ✅ chalega, closure hai, 'this' nahi
+
+Memory wala nuksaan:
+
+const users = Array.from({ length: 100000 }, (_, i) => createUser('U' + i));
+// ⚠️ 1 lakh objects, har ek ke paas APNA greet function → 1 lakh functions
+
+const users2 = Array.from({ length: 100000 }, (_, i) => new UserClass('U' + i));
+// ✅ greet sirf EK baar prototype pe, sab share karte hain
+
+Kuch objects ho to farak nahi padta. Lakhon objects ho to class better hai.
+
+4. Composition: factory ka superpower 🧩
+
+Class mein inheritance (extends) hota hai: "kya hai (is-a)". Factory mein composition: "kya kar sakta hai (has-a / can-do)".
+
+// Chhote chhote "abilities" banao
+const canWalk = (state) => ({ walk: () => `${state.name} walk kar raha hai` });
+const canSwim = (state) => ({ swim: () => `${state.name} swim kar raha hai` });
+const canFly  = (state) => ({ fly:  () => `${state.name} udd raha hai` });
+
+// Jo chahiye, woh jodo
+function createDuck(name) {
+  const state = { name };
+  return { ...state, ...canWalk(state), ...canSwim(state), ...canFly(state) };
+}
+
+function createFish(name) {
+  const state = { name };
+  return { ...state, ...canSwim(state) };
+}
+
+createDuck('Donald').fly();   // 'Donald udd raha hai'
+createFish('Nemo').swim();    // 'Nemo swim kar raha hai'
+createFish('Nemo').fly;       // undefined (fish nahi udti ✅)
+
+Inheritance mein aksar ulta-seedha tree ban jaata hai ("Duck Bird hai, lekin swim bhi karta hai; Fish ko swim kahan se doon?"). Composition mein jo chahiye, jodo. Isi ko kehte hain: "Composition over inheritance."
+
+
+React developer ke liye: custom hook bhi factory jaisa hi hai, kyunki har component ko apna alag state milta hai:
+
+function useCounter() {
+  const [count, setCount] = useState(0);
+  return { count, inc: () => setCount(c => c + 1) };
+}
+Real Node example: API client factory
+
+// apiClient.js
+const axios = require('axios');
+
+module.exports = function createApiClient({ baseURL, token }) {
+  const client = axios.create({ baseURL, timeout: 5000 });
+
+  client.interceptors.request.use((config) => {
+    config.headers.Authorization = `Bearer ${token}`;   // 🔒 token private
+    return config;
+  });
+
+  return {
+    getUser: (id) => client.get(`/users/${id}`).then(r => r.data),
+    createOrder: (data) => client.post('/orders', data).then(r => r.data),
+  };
+};
+const createApiClient = require('./apiClient');
+
+const paymentApi = createApiClient({ baseURL: 'https://pay.example.com', token: process.env.PAY_TOKEN });
+const crmApi     = createApiClient({ baseURL: 'https://crm.example.com', token: process.env.CRM_TOKEN });
+// ✅ Ek code, do alag clients, alag settings, token bahar leak nahi hota
+```
