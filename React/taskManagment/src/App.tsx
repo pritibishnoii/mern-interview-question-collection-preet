@@ -4,8 +4,6 @@ import './App.css'
 import Login from './components/Login';
 
 function App() {
-
-
   const [ user, setUser ] = useState(null);
 
 
