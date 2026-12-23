@@ -90,17 +90,17 @@
 // module.exports.name = "case2";
 
 
-exports = {
-  add: (a, b) => a + b,
-  name: "case3",
-};//exports sirf ek local variable hai (wrapper function ka parameter). exports = {...} ne us variable ko naye object ki taraf mod diya. module.exports abhi bhi purane khaali {} pe hai, aur require() sirf module.exports dekhta hai.
+// exports = {
+//   add: (a, b) => a + b,
+//   name: "case3",
+// };//exports sirf ek local variable hai (wrapper function ka parameter). exports = {...} ne us variable ko naye object ki taraf mod diya. module.exports abhi bhi purane khaali {} pe hai, aur require() sirf module.exports dekhta hai.
 
-// exports.add = (a, b) => a + b;     // ① purane object mein gaya
-module.exports = {
-  //// ② naya object, purana phenk diya
-  add: (a, b) => a + b,
-  name: "case3",
-};
+// // exports.add = (a, b) => a + b;     // ① purane object mein gaya
+// module.exports = {
+//   //// ② naya object, purana phenk diya
+//   add: (a, b) => a + b,
+//   name: "case3",
+// };
 
 // function change(obj) {
 //   obj = { x: 99 };     // sirf local 'obj' badla
@@ -108,3 +108,11 @@ module.exports = {
 // const o = { x: 1 };
 // change(o);
 // console.log(o.x);      // 1 (bahar wale pe asar nahi)
+
+
+
+const EventEmitter = require('node:events');
+
+const bus = new EventEmitter();
+bus.on('greet', (name) => console.log(`Hello ${name}`));   // 👂 suno
+bus.emit('greet', 'Vipin');                                // 📢 bhejo → "Hello vipin"

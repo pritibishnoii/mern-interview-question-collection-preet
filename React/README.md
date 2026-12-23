@@ -326,6 +326,25 @@ setUser({
 });
 ```
 
+
+# state in react 
+```js
+1. State is a snapshot. During one render, count never changes, even after you call setCount.
+
+2. Batching. React waits for your event handler to finish, then processes all the state updates together, usually in one re-render.
+
+3. There are two ways to update state:
+
+setCount(count + 1);     // uses count from this render's snapshot
+setCount(c => c + 1);    // uses the latest queued value
+The second is called a functional update. Use it when the new state depends on the previous state.
+
+4. Objects and arrays need a new copy. React compares references, so changing the old object may not re-render.
+
+user.name = "Sam"; setUser(user);      // ❌ same object
+setUser({ ...user, name: "Sam" });     // ✅ new object
+```
+
 # What is Declarative/Imperative  Syntax 
 Declarative UI means we describe what the UI should look like based on the current state, while the framework handles the necessary updates. Imperative UI means we explicitly write the steps for how the UI or DOM should be changed. React primarily follows a declarative approach.
 
@@ -465,6 +484,23 @@ Not in the same sense as a class component. A function component is invoked as a
 
 # Where is Hook state stored?
 React maintains Hook state on the component's Fiber; the function reads the appropriate Hook state when React renders it.
+
+```js
+1. State is a snapshot. During one render, count never changes, even after you call setCount.
+
+2. Batching. React waits for your event handler to finish, then processes all the state updates together, usually in one re-render.
+
+3. There are two ways to update state:
+
+setCount(count + 1);     // uses count from this render's snapshot
+setCount(c => c + 1);    // uses the latest queued value
+The second is called a functional update. Use it when the new state depends on the previous state.
+
+4. Objects and arrays need a new copy. React compares references, so changing the old object may not re-render.
+
+user.name = "Sam"; setUser(user);      // ❌ same object
+setUser({ ...user, name: "Sam" });     // ✅ new object
+```
 
 # What are props in React, and why are they read-only?
 Props are read-only inputs passed from a parent component to a child component. They are represented as values on the component's props object and can contain any JavaScript value such as strings, numbers, objects, arrays, functions, or React elements. Props follow one-way data flow, meaning data flows from parent to child. A child should never mutate its props because the parent owns that data, and object or array props may reference the same underlying JavaScript object. If the child needs to change something, it should either request the parent to change it through a callback prop or maintain its own state.

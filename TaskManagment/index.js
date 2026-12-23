@@ -209,12 +209,27 @@ function createTaskManager() {
     //- map() naya array banayega.
     // - { ...task } har iteration mein naya object banayega.
   }
+  function displayTasks(){
+   tasks.forEach((item,index) => {
+          let status;
+          if(item.completed){
+              status="completed"
+          }else{
+              status="pending"
+          }
+          console.log(`${index + 1} . ${item.title}  -${status} `);
+
+  })
+  }
+
+
+  // delete task 
+
   return {
     addTask,
     getTask,
+    displayTasks,
   };
-
-
 }
 
 

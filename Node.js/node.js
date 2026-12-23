@@ -75,13 +75,11 @@
 //   });
 // }
 
-
 // const fn = require("./app.js")
 
 // console.log(fn.inc())
 
-
-// case 1 use 
+// case 1 use
 
 // const a1= require("./app.js"); //  () NAHI lagana, yeh object hai
 // const a2 = require("./app.js");
@@ -94,9 +92,7 @@
 
 // // console.log(a1.get());
 
-
-
-// // case 2  
+// // case 2
 // const makeB = require('./app.js');  // yeh FUNCTION hai
 // // console.log(makeB)
 // const b1 = makeB();                        // ✅ () lagake call karo
@@ -112,9 +108,6 @@
 // // b2.inc()  -> 3        ← count share ho gaya ❌
 // // b1 === b2 -> false    ← lekin objects ALAG hain!
 
-
-
-
 // const createCounter = require('./app.js');  // factory function
 // const c1 = createCounter();       // naya counter (0 se)
 // const c2 = createCounter();       // ek aur naya counter (0 se)
@@ -126,16 +119,80 @@
 // c3.inc();   // c3: 101
 // console.log(c1.get())
 
+// const math= require("./app.js");
+// const name= require("./app.js")
+// // console.log(math)// got a object {}
+// console.log(math)  //{}
+// console.log(math.add(2,3))
+// // console.log(name)
+// console.log(name.name)
 
-const math= require("./app.js");
-const name= require("./app.js")
-// console.log(math)// got a object {}
-console.log(math)  //{}
-console.log(math.add(2,3))
-// console.log(name)
-console.log(name.name)
+const crypto = require("crypto"); // built-in module: hashing ke liye
+const start = Date.now(); // timer shuru: har callback mein dekhenge kitna time laga
+
+// Loop 5 baar chalega → 5 hashing jobs banenge
+// ⚠️ 'let i' use kiya hai: har iteration ka apna alag 'i' banta hai (closure).
+//    'var i' hota to saare callbacks 6 print karte (Q1 wala concept!)
+for (let i = 1; i <= 5; i++) {
+  // crypto.pbkdf2 = password hashing (CPU-heavy kaam, ~1 second)
+  // Yeh ASYNC version hai → Node isse main thread pe NAHI chalata,
+  // balki libuv ke THREAD POOL ko de deta hai.
+  // Main thread turant aage badh jaata hai (loop ka agla round).
+  crypto.pbkdf2("pass", "salt", 1_000_000, 64, "sha512", () => {
+    // Yeh callback tab chalega jab hashing poori ho jaayegi.
+    // Callback hamesha MAIN THREAD pe chalta hai (event loop chalata hai),
+    // thread pool pe nahi.
+    console.log(i, Date.now() - start); // job number + kitne ms lage
+  });
+}
+// Loop ~1 ms mein khatam. Main thread ab free hai.
+// Heavy kaam background mein thread pool ke 4 threads kar rahe hain.
+
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const http = require("node:http");
+const os = require("node:os");
+const crypto = require("node:crypto");
+const { EventEmitter } = require("node:events");
+const { setTimeout: sleep } = require("node:timers/promises");
+const { promisify } = require("node:util");
+const zlib = require("node:zlib");
+const gzip = promisify(zlib.gzip);
+
+async function demo() {
+  // 📁 files + paths
+  const file = path.join(__dirname, "note.txt");
+  await fs.writeFile(file, "Hello core modules!");
+
+  // 🗜️ compression
+  const zipped = await gzip(await fs.readFile(file));
+  console.log("gzipped bytes:", zipped.length);
+
+  // 🔐 crypto
+  console.log("id:", crypto.randomUUID());
+
+  // ⚙️ system
+  console.log("cores:", os.cpus().length, "| platform:", os.platform());
+
+  // 🔔 events
+  const bus = new EventEmitter();
+  bus.on("done", (msg) => console.log("event:", msg));
+  bus.emit("done", "file processed");
+
+  // ⏱️ promise-based timer
+  await sleep(100);
+
+  await fs.unlink(file);
+}
+demo();
+
+// 🌐 network
+http.createServer((req, res) => res.end("ok")).listen(3000);
 
 
+// Check karna ho ki koi naam core module hai ya nahi:
 
-
-
+const { isBuiltin } = require('node:module');
+isBuiltin('fs');        // true
+isBuiltin('node:test'); // true
+isBuiltin('express');   // false
