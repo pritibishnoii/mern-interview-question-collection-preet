@@ -387,12 +387,6 @@
 
 // console.log(Object.getPrototypeOf(task1) === Task.prototype); // true   task1 ka prototype hai Task.prototype === Task.prototype
 
-
-
-
-
-
-
 class Task {
   // Implement constructor
 
@@ -410,16 +404,16 @@ class Task {
   static isValidPriority(priority) {
     // Your implementation
     // return priority==="high" || priority==="medium" || priority==="low"? true:false
-    return ["low", "medium", "high"].includes(priority) 
+    return ["low", "medium", "high"].includes(priority);
   }
 
   // Implement changePriority()
   changePriority(priority) {
     // this.priority = priority;
     // return this;
-    if(!Task.isValidPriority(priority))false;
-    this.priority=priority;
-    return true
+    if (!Task.isValidPriority(priority)) false;
+    this.priority = priority;
+    return true;
   }
 
   // Implement getDetails()
@@ -433,13 +427,11 @@ class Task {
   }
 }
 
-
-
 class RecurringTask extends Task {
   constructor(id, title, priority, frequency) {
     // Your implementation
-    super(id,title,priority);
-    this.frequency=frequency
+    super(id, title, priority);
+    this.frequency = frequency;
   }
 
   getDetails() {
@@ -451,7 +443,7 @@ class RecurringTask extends Task {
     //   completed:this.completed,
     //   frequency:this.frequency,
     // }
-    // inherit the Task class method 
+    // inherit the Task class method
     // return super.getDetails()
     return {
       ...super.getDetails(),
@@ -459,10 +451,9 @@ class RecurringTask extends Task {
     };
     // If we use the shorter version of the parent method, return { ...this }, it already includes the frequency property. However, explicitly extending the parent's returned object demonstrates method reuse and makes the child class's responsibility clearer.
     // RecurringTask.prototype
-// getDetails() — overridden method
+    // getDetails() — overridden method
   }
 }
-
 
 const task = new Task(1, "Learn JavaScript");
 console.log(task.changePriority("high"));
@@ -480,10 +471,7 @@ console.log(task.priority);
 
 // console.log(task.getDetails());
 
-
-
-// Task Manager class 
-
+// Task Manager class
 
 class TaskManager {
   #tasks = [];
@@ -520,28 +508,82 @@ class TaskManager {
 
     // Method chaining
     return task ? task.complete().getDetails() : false;
-  // return task.complete().changePriority("high").getDetails();
+    // return task.complete().changePriority("high").getDetails();
     // return task? task.complete():false
   }
-
-
 }
-
 
 const manager = new TaskManager();
 
 manager.addTask("Learn JavaScript", "high");
 manager.addTask("Learn Node.js");
 
-
 // console.log(manager.completeTask(1));
 // manager.completeTask(2)
 // console.log(manager.getTasks());
-
 
 // Task priority validation
 // Our application currently allows invalid priority values.
 // task.changePriority("something-invalid");
 
-
 // Let's introduce a static validation method.
+
+function saveTask(task) {
+  // Return a Promise
+  return new Promise((resolve, reject) => {
+    // if (!task.title) {
+    //   return reject(new Error("Task title is required"));
+    // }
+
+    // setTimeout(() => {
+    //   resolve("Task saved successfully");
+    // }, 1000);
+    setTimeout(() => {
+      task.title
+        ? resolve("Task saved successfully")
+        : reject(new Error("Task title is required"));
+    }, 1000);
+  });
+  // Simulate a database operation using setTimeout()
+}
+
+
+
+
+async function processTask(task) {
+  // Your implementation
+try {
+    const result = await saveTask(task);
+      return {
+        success: true,
+        message:  result
+      };
+    
+
+} catch (error) {
+  console.log(error.message)
+  return {
+    success: false,
+    message: "Task title is required",
+  };
+}
+
+}
+
+
+processTask({ title: "Learn Node.js" }).then(result=>console.log(result));
+
+// processTask({ title: "" }).then(result=>console.log(result));
+
+// const taskk = {
+//   id: 1,
+//   title: "Learn Node.js",
+//   completed: false,
+// };
+
+// saveTask(taskk)
+//   .then((result) => console.log(result))
+//   .catch((error) => console.log(error.message));
+
+// console.log("Saving task...");
+
